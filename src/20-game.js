@@ -322,6 +322,24 @@ function lights(dt) {
   const rate = Math.max(near, cl) * (S.stage === 'title' ? 0 : 1); if (rate > .08 && !cine) { S.pf = (S.pf || 0) + dt * rate * (44 + P.sp * .7); while (S.pf > 1) { S.pf--; const sd = Math.random() < .5 ? -1 : 1, o = 1.5 + Math.random() * 5; const q = P.p.clone().addScaledVector(right, sd * o).addScaledVector(fwd, 2 + Math.random() * 5); if (!cl) { q.addScaledVector(fwd, ahead); q.y = Math.min(q.y, top + Math.random() * 3); } puffs.add(q, new V3(right.x * sd * (6 + Math.random() * 9) + fwd.x * P.sp * .45, 5 + Math.random() * 9 * (cl ? .6 : 1), right.z * sd * (6 + Math.random() * 9) + fwd.z * P.sp * .45), 3.6 + Math.random() * 4.6, 1.1 + Math.random() * 1.3, -sd * (1.6 + Math.random() * 1.4)); } }
   // low over water: a soft spray folds up behind each wing
   if (P.alt < 12 && !cine && !R.on && S.stage !== 'title' && wetAt(P.p.x, P.p.z)) { S.sf = (S.sf || 0) + dt * smooth(12, 6, P.alt) * (16 + P.sp * .7); while (S.sf > 1) { S.sf--; const sd = Math.random() < .5 ? -1 : 1; puffs.add(P.p.clone().addScaledVector(right, sd * (3 + Math.random() * 3)).addScaledVector(fwd, 3).setY(P.p.y - P.alt + .6), new V3(right.x * sd * 6 + fwd.x * P.sp * .5, 6 + Math.random() * 5, right.z * sd * 6 + fwd.z * P.sp * .5), 1.5 + Math.random() * 1.8, .9 + Math.random() * .6, -sd * 2); } }
+  // vapor clings in cloud or mist, then peels off the wings for a couple of seconds after you punch out
+  const inDeck = inM * (P.p.y < top + 7 ? 1 : 0) * (dy < 12 ? 1 : 0), wetNow = Math.max(cl, inDeck);
+  if (!cine && S.stage !== 'title' && wetNow > .16) { S.wasWet = 1; S.cloudWet = Math.max(S.cloudWet || 0, wetNow); S.wetY = P.p.y; }
+  if (S.wasWet && wetNow < .10) { const climbed = P.p.y > (S.wetY || P.p.y) - .2 || P.vy > .15; S.cloudCling = Math.max(S.cloudCling || 0, (climbed ? 1.7 : 1.5) + (S.cloudWet || 0) * .8); S.wasWet = 0; S.cloudWet = 0; }
+  S.cloudCling = Math.max(0, (S.cloudCling || 0) - dt);
+  if ((S.cloudCling || 0) > .04 && !cine && !R.on && S.stage !== 'title') {
+    craft.position.copy(P.p); craft.rotation.set(-P.pitch, P.yaw, P.roll); craft.updateMatrixWorld();
+    S.cf = (S.cf || 0) + dt * (18 + P.sp * .26) * smooth(0, .28, S.cloudCling);
+    while (S.cf > 1 && puffs.L.length < 168) {
+      S.cf--; const tip = Math.random() < .62, sd = Math.random() < .5 ? -1 : 1, s = tip ? .88 + Math.random() * .12 : .30 + Math.random() * .54;
+      const ww = 4.3 * lerp(.17, 1, smooth(.02, .66, s)) * Math.sqrt(Math.max(.004, 1 - Math.pow(clamp((s - .66) / .34), 2.3)));
+      tmp.set(sd * (.25 + s * 5.5), .3 + 2.05 * Math.pow(s, 1.25) - ww * .16, .75 + .55 * Math.sin(s * 2.6) - ww);
+      const qp = craft.localToWorld(tmp.clone()), vel = fwd.clone().multiplyScalar(P.sp);
+      const ax = new V3().setFromMatrixColumn(craft.matrixWorld, 2).normalize(), rt = new V3().setFromMatrixColumn(craft.matrixWorld, 0).normalize();
+      const circ = (tip ? 2.55 : 1.15) * (.72 + P.sp / 48) * (1 + Math.abs(P.roll) * 1.35 + Math.abs(P.turn || 0) * .9) * (1 + Math.max(0, -sd * P.roll) * .55);
+      puffs.add(qp, vel, 2.35 + Math.random() * 1.55, 1.85 + Math.random() * .7, sd, 1, { ax, rt, circ, bank: P.roll, v0: P.sp, drag: 1.78 + Math.random() * .28 });
+    }
+  }
   vis.veil = S.wet * .30; puffs.update(dt);
   glows.end();
 }

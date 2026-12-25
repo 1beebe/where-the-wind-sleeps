@@ -44,27 +44,34 @@ const waterMat = mat({
  vec2 q=vW.xz;vec4 w1=texture2D(uNoise,q*.011+vec2(uTime*.008,uTime*.005));vec4 w2=texture2D(uNoise,q*.043-vec2(uTime*.012,-uTime*.009));vec4 w3=texture2D(uNoise,q*.16+vec2(-uTime*.03,uTime*.02));
  float ch=mix(.10,.035,smoothstep(50.,900.,dist))*(.6+uWind);
  vec2 wv=(w1.rg-.5)*.9+(w2.rg-.5)*.8+(w3.rg-.5)*.6*smoothstep(260.,20.,dist);
- vec2 pd=q-uPlayer.xz;float pl=length(pd);float low=smoothstep(26.,3.,uPlayer.y);wv+=low*normalize(pd+.001)*sin(pl*1.1-uTime*9.)*exp(-pl*.075)*2.2;
- // still water: long glassy reaches that hold the sky, broken by a few bands where the wind touches down
- float calm=smoothstep(.66,.52,w1.b+(uWind-.3)*.10);ch*=mix(1.,.13,calm);n=normalize(vec3(wv.x*ch*2.,1.,wv.y*ch*2.));
- float fr=mix(.05,.30,calm)+.70*pow(1.-max(dot(n,v),0.),mix(4.2,1.7,calm));fr=mix(fr,max(fr,.40+.10*calm),uNight);
+ vec2 pd=q-uPlayer.xz;float pl=length(pd);
+ vec2 fwdW=vec2(sin(uYaw),cos(uYaw)),sideW=vec2(fwdW.y,-fwdW.x);float along=dot(pd,fwdW),lat=dot(pd,sideW),behind=max(-along,0.);
+ float skim=smoothstep(14.,3.2,uPlayer.y)*smoothstep(8.,22.,uSpeed);float vArm=exp(-pow(abs(abs(lat)-behind*.37)-.08,2.)*3.4)*smoothstep(.4,4.6,behind)*exp(-behind*.028);
+ float tipW=exp(-pow(abs(lat)-5.2,2.)*.34)*smoothstep(.12,3.2,behind)*exp(-behind*.032);float hull=exp(-pl*pl*.048)*smoothstep(18.,4.,uPlayer.y);
+ float wake=skim*(vArm*1.05+tipW*.88)+hull*.36;
+ wv+=sideW*sign(lat+.0001)*sin(behind*.64-uTime*8.6)*wake*3.1;wv+=fwdW*cos(behind*.50-uTime*7.2)*wake*1.25;wv+=normalize(pd+.001)*sin(pl*1.05-uTime*8.)*hull*.55;
+ // still water: long glassy reaches that hold the sky, broken by breeze ribbons stretched along the wind
+ vec2 wd=vec2(.55,-.83);vec2 bq=vec2(dot(q,wd)*.0025,dot(q,vec2(-wd.y,wd.x))*.011)+wd*uTime*.006;
+ float band=texture2D(uNoise,bq).b*.64+texture2D(uNoise,bq*vec2(1.65,.52)+.37).g*.36;
+ float calm=smoothstep(.76,.24,band+(uWind-.3)*.08);ch*=mix(1.,.20,calm);n=normalize(vec3(wv.x*ch*2.,1.,wv.y*ch*2.));
+ float fr=mix(.20,.33,calm)+.62*pow(1.-max(dot(n,v),0.),mix(3.0,1.85,calm));fr=mix(fr,max(fr,.42+.08*calm),uNight);
  vec3 r=reflect(-v,n);r.y=abs(r.y);vec3 rc=skyCol(r);
  vec2 cu=r.xz/(r.y+.10);float ca=texture2D(uNoise,cu*.047+uTime*.0011).r*.68+texture2D(uNoise,cu*.17).g*.32;rc=mix(rc,uCloudL,smoothstep(1.-uCover,1.13-uCover,ca)*.45*smoothstep(.015,.16,r.y));{vec4 g=ringAt(r,0.);rc=mix(rc*.70,g.rgb,g.a*.95);}
  vec3 sh=vec3(.24,.70,.66),dp=vec3(.02,.22,.36);vec3 body=mix(sh,dp,smoothstep(0.,13.,dep));
  float lum=dot(uSunCol+uAmbS,vec3(.33));body*=mix(.55,1.,clamp(lum,0.,1.2))*(.6+.4*cloudShade(q));
 float nr=smoothstep(320.,30.,dist);{vec2 cq=q*.055+(w2.rg-.5)*.5;float c1=texture2D(uNoise,cq+uTime*.006).r,c2=texture2D(uNoise,cq*1.27-uTime*.007+.37).g;float lace=smoothstep(.045,.0,abs(c1-c2))*smoothstep(11.,1.5,dep)*nr;body+=vec3(.75,1.,.85)*lace*.34*lum;
- float bed=smoothstep(.50,.62,texture2D(uNoise,q*.017+3.1).g);body=mix(body,body*vec3(.55,.82,.80),bed*smoothstep(12.,2.,dep)*.8);}
- if(uReflectOn>.5){vec4 tw=uTexMat*vec4(vW,1.);vec2 ruv=tw.xy/max(tw.w,1e-4);ruv+=n.xz*mix(.052,.020,calm)*mix(1.15,.55,smoothstep(40.,420.,dist));
+ float bed=smoothstep(.28,.80,texture2D(uNoise,q*.013+3.1).g);body=mix(body,body*vec3(.76,.92,.90),bed*smoothstep(14.,1.2,dep)*.36);}
+ if(uReflectOn>.5){vec4 tw=uTexMat*vec4(vW,1.);vec2 ruv=tw.xy/max(tw.w,1e-4);ruv+=n.xz*mix(.072,.022,calm)*mix(1.15,.55,smoothstep(40.,420.,dist));ruv+=sideW*sin(behind*.72-uTime*8.2)*wake*.020+fwdW*cos(behind*.46-uTime*6.8)*wake*.010;
   float edge=smoothstep(0.,.04,ruv.x)*smoothstep(1.,.96,ruv.x)*smoothstep(0.,.04,ruv.y)*smoothstep(1.,.96,ruv.y);
   vec3 pr=texture2D(uReflect,clamp(ruv,vec2(.002),vec2(.998))).rgb;pr=mix(pr,pr*vec3(.78,1.05,1.08),.20);
   float glow=smoothstep(.18,.70,dot(pr,vec3(.30,.59,.11)));pr+=pr*glow*(.16+uNight*1.35);
-  rc=mix(rc,pr,clamp((.70+.16*calm)*edge+uNight*.24,0.,.98));}
+  rc=mix(rc,pr,clamp((.80+.08*calm)*edge+uNight*.24,0.,.98));}
  col=mix(body,rc,clamp(fr,0.,1.)*.92);
  float sp=pow(max(dot(r,uSun),0.),220.);float gl=smoothstep(.55,.75,w3.b)*pow(max(dot(r,uSun),0.),18.);
  float spark=step(.84,w3.b)*step(.52,w2.r)*pow(max(dot(r,uSun),0.),8.)*smoothstep(340.,16.,dist);
  col+=uSunCol*(sp*2.15+gl*.95+spark*1.85);
  float fo=smoothstep(1.7,.0,dep+(w2.g-.5)*2.2+sin(uTime*.9+w1.r*22.)*.35);col=mix(col,vec3(1.,.97,.9)*(uAmbS+uSunCol*.6),fo*.6);
- col+=vec3(.9,1.,.95)*low*exp(-pl*.16)*smoothstep(.45,.7,w3.r)*.5;
+ float foamW=smoothstep(.28,.78,wake)*(.38+.62*smoothstep(.40,.78,w3.r+w2.g*.18));col=mix(col,vec3(1.,.98,.93)*(uAmbS+uSunCol*.72),foamW*skim*.52);col+=vec3(.92,1.,.96)*foamW*skim*.18;
  al=mix(smoothstep(-.1,1.6,dep)*.62+fo*.3,1.,smoothstep(1.,8.,dep));al=max(al,smoothstep(200.,900.,dist)*.95);col*=1.-.45*gliderShade(vW);if(uEye>.01){vec3 te=uEyeP-vW;float dl=length(te);vec3 rr=normalize(vec3(r.x*.55-v.x*.45,r.y,r.z*.55-v.z*.45));float gd=max(dot(rr,te/dl),0.);col+=vec3(1.,.50,.14)*uEye*(pow(gd,60.)*1.5+pow(gd,9.)*.30)*(.35+1.3*smoothstep(.42,.62,w3.r));}`
 });
 const water = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000, 24, 24).rotateX(-Math.PI / 2), waterMat); water.renderOrder = 1; scene.add(water);
