@@ -4,10 +4,10 @@ vec4 ringAt(vec3 d,float fine){float el=asin(clamp(d.y,-1.,1.))/.7854;if(el<-.02
  vec2 uv=vec2(atan(d.x,d.z)/6.28318+.5+uTime*.00012,el);
  if(fine>.5){vec4 w=texture2D(uNoise,uv*vec2(34.,8.)+uTime*.0012);vec4 w2=texture2D(uNoise,uv*vec2(120.,28.));uv+=((w.rg-.5)*vec2(.0042,.018)+(w2.gb-.5)*vec2(.0012,.005));}
  vec4 t=texture2D(uRing,uv);float s=max(dot(d,uSun),0.);float l=t.r;
- vec3 c=mix(uCloudD,uCloudL,smoothstep(.12,.88,l));c=mix(c,uCloudD*vec3(.86,.93,1.06),smoothstep(.35,.0,l)*.45);
- c+=uSunCol*(pow(s,5.)*.30+.10*smoothstep(.75,1.,l));
- c=mix(c,mix(uHor,uMid,smoothstep(0.,.3,d.y)),clamp(t.b*.62+smoothstep(.20,.0,el)*.45,0.,.9));
- return vec4(c,smoothstep(.18,.72,t.g)*smoothstep(-.02,.05,el));}
+ vec3 c=mix(uCloudD,uCloudL,smoothstep(.22,.62,l));c=mix(c,uCloudD*vec3(.66,.82,1.18),smoothstep(.44,.02,l)*.68);
+ c+=uSunCol*(pow(s,5.)*.34+.14*smoothstep(.70,1.,l));
+ c=mix(c,mix(uHor,uMid,smoothstep(0.,.3,d.y)),clamp(t.b*.50+smoothstep(.20,.0,el)*.36,0.,.82));
+ return vec4(c,smoothstep(.30,.50,t.g)*smoothstep(-.02,.05,el));}
 `;
 const sky = new THREE.Mesh(new THREE.SphereGeometry(5000, 32, 20), mat({
   side: THREE.BackSide, nofog: true, depthWrite: false, fd: RING,
@@ -25,9 +25,9 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(5000, 32, 20), mat({
  float wv=texture2D(uNoise,uv*.021).g*.22;
  float a=texture2D(uNoise,uv*.047+uTime*.0011+wv).r*.68+texture2D(uNoise,uv*.17+uTime*.002).g*.32;
  float a2=texture2D(uNoise,(uv+o*8.)*.047+uTime*.0011+wv).r*.68+texture2D(uNoise,(uv+o*4.)*.17+uTime*.002).g*.32;
- float th=1.-uCover;float m=smoothstep(th,th+.13,a)*fade;float l=clamp(.62+(a-a2)*3.6-(a-th)*.9,0.,1.);
- vec3 cc=mix(uCloudD,uCloudL,l)+uSunCol*pow(s,8.)*.35*(1.-m*.5);
- col=mix(col,cc,m*.46*smoothstep(.10,.42,d.y));
+ float th=1.-uCover;float m=smoothstep(th,th+.08,a)*fade;float l=clamp(.62+(a-a2)*3.6-(a-th)*.9,0.,1.);
+ vec3 cc=mix(uCloudD*vec3(.78,.88,1.10),uCloudL,smoothstep(.18,.78,l))+uSunCol*pow(s,8.)*.38*(1.-m*.5);
+ col=mix(col,cc,m*.58*smoothstep(.10,.42,d.y));
  float ci=texture2D(uNoise,uv*vec2(.02,.09)+uTime*.0006).b*texture2D(uNoise,uv*.012+.3).r;col=mix(col,uCloudL,smoothstep(.26,.46,ci)*.15*fade*(1.-m));
  // the great painted clouds
  {vec4 g=ringAt(d,1.);col=mix(col,g.rgb,g.a);}
@@ -55,7 +55,9 @@ const waterMat = mat({
 float nr=smoothstep(320.,30.,dist);{vec2 cq=q*.055+(w2.rg-.5)*.5;float c1=texture2D(uNoise,cq+uTime*.006).r,c2=texture2D(uNoise,cq*1.27-uTime*.007+.37).g;float lace=smoothstep(.045,.0,abs(c1-c2))*smoothstep(11.,1.5,dep)*nr;body+=vec3(.75,1.,.85)*lace*.34*lum;
  float bed=smoothstep(.50,.62,texture2D(uNoise,q*.017+3.1).g);body=mix(body,body*vec3(.55,.82,.80),bed*smoothstep(12.,2.,dep)*.8);}
  col=mix(body,rc,clamp(fr,0.,1.)*.92);
- float sp=pow(max(dot(r,uSun),0.),220.);float gl=smoothstep(.55,.75,w3.b)*pow(max(dot(r,uSun),0.),18.);col+=uSunCol*(sp*1.7+gl*.75);
+ float sp=pow(max(dot(r,uSun),0.),220.);float gl=smoothstep(.55,.75,w3.b)*pow(max(dot(r,uSun),0.),18.);
+ float spark=step(.84,w3.b)*step(.52,w2.r)*pow(max(dot(r,uSun),0.),8.)*smoothstep(340.,16.,dist);
+ col+=uSunCol*(sp*2.15+gl*.95+spark*1.85);
  float fo=smoothstep(1.7,.0,dep+(w2.g-.5)*2.2+sin(uTime*.9+w1.r*22.)*.35);col=mix(col,vec3(1.,.97,.9)*(uAmbS+uSunCol*.6),fo*.6);
  col+=vec3(.9,1.,.95)*low*exp(-pl*.16)*smoothstep(.45,.7,w3.r)*.5;
  al=mix(smoothstep(-.1,1.6,dep)*.62+fo*.3,1.,smoothstep(1.,8.,dep));al=max(al,smoothstep(200.,900.,dist)*.95);col*=1.-.45*gliderShade(vW);if(uEye>.01){vec3 te=uEyeP-vW;float dl=length(te);vec3 rr=normalize(vec3(r.x*.55-v.x*.45,r.y,r.z*.55-v.z*.45));float gd=max(dot(rr,te/dl),0.);col+=vec3(1.,.50,.14)*uEye*(pow(gd,60.)*1.5+pow(gd,9.)*.30)*(.35+1.3*smoothstep(.42,.62,w3.r));}`
@@ -108,7 +110,7 @@ const MOODS = {
   morning: mood({ el: .52, sun: hex(0xfff0c8).multiplyScalar(.80), top: 0x1f629e, mid: 0x7fc6d6, hor: 0xe6efd2, ambS: 0x6f97ab, ambG: 0x5c6458, fogT: 0xa6cfdc, fog: .00043, cl: 0xffffff, cd: 0x6c8fb6, cover: .5, mist: 0xeaf3ec, glow: 0x86dccb, night: 0 }),
   gold: mood({ el: .27, sun: hex(0xffb056).multiplyScalar(1.12), top: 0x235f94, mid: 0xb9b4a4, hor: 0xffbb74, ambS: 0x6d84a8, ambG: 0x6d5049, fogT: 0xf2bd90, fog: .00045, cl: 0xfff0cc, cd: 0xa17f98, cover: .53, mist: 0xdcaa88, glow: 0xd98f7c, night: 0 }),
   dusk: mood({ el: .13, sun: hex(0xff7f62).multiplyScalar(.72), top: 0x1d3a63, mid: 0x5f6c97, hor: 0xf79a7c, ambS: 0x56699a, ambG: 0x4a3f5c, fogT: 0xa97d93, fog: .00052, cl: 0xffb59b, cd: 0x53587f, cover: .47, mist: 0x8ea3c4, glow: 0x4fe0cf, night: .9 }),
-  clear: mood({ el: .46, sun: hex(0xffe6b0).multiplyScalar(.88), top: 0x1c5c9e, mid: 0x7ac6dc, hor: 0xfff0c8, ambS: 0x78a4b8, ambG: 0x64705a, fogT: 0xa8d2de, fog: .00036, cl: 0xffffff, cd: 0x7197bc, cover: .46, mist: 0xeef4f5, glow: 0xa5efe0, night: 0 })
+  clear: mood({ el: .46, sun: hex(0xffe6b0).multiplyScalar(.88), top: 0x14549c, mid: 0x6ec4de, hor: 0xfff0c8, ambS: 0x78a4b8, ambG: 0x64705a, fogT: 0xa8d2de, fog: .00036, cl: 0xffffff, cd: 0x6a90ba, cover: .46, mist: 0xeef4f5, glow: 0xa5efe0, night: 0 })
 };
 // the very first light: a low sun, deep shadow, one great lit cloud
 MOODS.first = mood({ el: .15, sun: hex(0xffa25c).multiplyScalar(1.18), top: 0x0f3a62, mid: 0x4d93a4, hor: 0xffb87c, ambS: 0x4c6a8c, ambG: 0x4a3c50, fogT: 0xd49a86, fog: .00046, cl: 0xffe2b4, cd: 0x7d6590, cover: .45, mist: 0xd9b0a6, glow: 0x8fb8c4, night: .12 });

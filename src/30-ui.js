@@ -77,7 +77,7 @@ function density() { const hi = clamp((230 - P.alt || 0) / 110); grassNear.geome
 const NOTCH = [() => { scale *= .86; }, () => { grass *= .6; scale *= .92; }, () => { scale *= .86; }, () => { scale *= .88; grass *= .7; }, () => { paintOn = 0; }, () => { scale *= .82; }, () => { scale *= .85; }];
 function measure(ms) { if (TEST || document.hidden || ms > 400 || vis.fade < .9) return; Q.t += ms; Q.n++; if (Q.n >= 30 && Q.t > 700) { const a = Q.t / Q.n; Q.t = Q.n = 0; Q.bad = a > 20.5 ? (Q.bad || 0) + (a > 28 ? 2 : 1) : 0; if (Q.bad >= 2 && Q.drops < NOTCH.length) { Q.bad = 0; NOTCH[Q.drops++](); resize(); snapCam = false; try { localStorage.setItem('wind-pace', Q.drops); } catch { } } } }
 { let n = 0; try { n = Math.min(4, (+localStorage.getItem('wind-pace') || 0) - 1); } catch { } while (Q.drops < n) NOTCH[Q.drops++](); }
-function draw() { density(); const q = isTouch ? .8 : 1.1; updateChunks(q); updateTrees(q); lens.render(S.t); }
+function draw() { density(); const q = isTouch ? .8 : 1.1; updateChunks(q); updateTrees(q); updateMills(S.t); lens.render(S.t); }
 moodName = 'first'; updateMood(0, true); resize(); renderer.setRenderTarget(null); renderer.compile(scene, camera); cloth.forEach(([r]) => r.reset(P.p)); wake.forEach(([r]) => r.reset(P.p));
 let last = 0;
 function frame(now) { requestAnimationFrame(frame); const ms = now - last; last = now; if (document.hidden || paused) return; measure(ms); const d = Math.min(.05, ms / 1000), late = Math.min(.5, ms / 1000) - d; if (late > 0) { sayT -= late; if (hintT > .1) hintT = Math.max(.1, hintT - late); } step(d); // words keep real time, even on a slow device

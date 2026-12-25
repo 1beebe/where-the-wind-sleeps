@@ -9,7 +9,7 @@ function paintLobes(W, H, lobes, light, wrap) { // lobes: x,y,r,z,far  (y up)
       if (!wrap && (i < 0 || i >= W)) continue; const I = ((i % W) + W) % W, wob = nq(i * 3.1 + z * 60, j * 3.1, 0) * .13 + nq(i * 2.4, j * 2.4 + z * 40, 2) * .06, dx = (i - x) / r, dy = (j - y) / r, d2 = dx * dx + dy * dy, d = Math.sqrt(d2) + wob; if (d >= 1) continue;
       const k = j * W + I, nz = Math.sqrt(1 - d * d), dep = z + nz * r, a = clamp((1 - d) * r * .5); if (dep < Z[k]) { A[k] = Math.max(A[k], a); continue; }
       const gx = (i - tx) / tr, gy = (j - ty) / tr; let l = (dx * lx + dy * ly + nz * lz) * .62 + (gx * lx + gy * ly) * .55 + .42 - .16 * smooth(.5, 0, nz) * (dy < 0 ? 1 : 0);
-      l += nq(i * 4 + 90, j * 2, 1) * .07; l = clamp(l); l = lerp(l, l < .3 ? .2 : l < .62 ? .5 : .92, .38); // a painter's three tones, not quite mixed
+      l += nq(i * 4 + 90, j * 2, 1) * .07; l = clamp(l); l = lerp(l, l < .26 ? .12 : l < .58 ? .46 : .96, .68); // a painter's three tones, not quite mixed
       const old = A[k]; Lm[k] = old > .02 ? lerp(Lm[k], l, a) : l; F[k] = old > .02 ? lerp(F[k], far, a) : far; A[k] = Math.max(old, a); if (a > .5) Z[k] = dep;
     }
   }

@@ -63,10 +63,10 @@ const objMat = (o = {}) => mat({
  float gu=texture2D(uNoise,wp.xz*.004-vec2(.55,-.83)*uTime*(.015+.04*uWind)).r-.3;float ph=wp.x*.13+wp.z*.11;
  wp+=aK.x*(vec3(.55,0.,-.83)*(gu*(1.+3.*uWind)+sin(uTime*1.7+ph)*.25*(.4+uWind))+vec3(0.,sin(uTime*2.6+ph*2.)*.12,0.));${o.v1 || ''}`,
   f: `if(drowned(vW)){gl_FragColor=vec4(uMistCol,0.);return;}` + (o.f0 || '') + `${o.leaf ? 'vec3 cv=vW-cameraPosition;float cd=length(cv);vec3 cp=uPlayer-cameraPosition;float cl=length(cp);if(cl<40.&&cd<cl+22.){cp/=cl;float ca=dot(cv,cp);float keep=max(smoothstep(8.,16.,length(cv-cp*ca)*cl/max(ca,4.)),smoothstep(cl-1.,cl+3.,ca));keep=min(keep,smoothstep(7.,22.,cd));if(fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))>keep*.92+.08)discard;}' : ''}vec3 c=vC;${o.leaf ? 'float gy=dot(c,vec3(.35));c=mix(mix(vec3(gy)*vec3(1.02,.92,.88),c,.46)*.95,c,vB);' : ''}
- vec4 tn=texture2D(uNoise,vW.xz*.05+vW.y*.043);c*=1.+(tn.b-.5)*.45;n=normalize(n+(tn.rgb-.5)*${o.bump ?? '.5'});${o.f1 || ''}
+ vec4 tn=texture2D(uNoise,vW.xz*.05+vW.y*.043);c*=1.+(tn.b-.5)*.45;float plaster=texture2D(uNoise,vec2(vW.x*.11+vW.z*.03,vW.y*.19)).r;c*=1.+(plaster-.5)*.24;n=normalize(n+(tn.rgb-.5)*${o.bump ?? '.5'});${o.f1 || ''}
  col=lit(c,n,vSh*cloudShade(vW.xz));vec3 v=normalize(vW-cameraPosition);float bs=pow(max(dot(v,uSun),0.),3.);
  col+=c*uSunCol*bs*(vK.x>0.?.55:.1);float rim=pow(1.-abs(dot(n,v)),3.);col+=mix(uAmbS,uSunCol,.5+.5*dot(v,uSun))*rim*.22;
- col+=vC*vK.y*(1.+uNight*1.2);${o.f2 || ''}`
+ col+=vC*vK.y*(.72+uNight*1.48);${o.f2 || ''}`
 });
 const leafMat = objMat({ leaf: true, side: 2, bump: '0.', f1: `if(vK.x>.9){float t=(vK.x-.95)*10.;c=tones(c,t+dot(normalize(n),uSun)*.10,vB)*(gl_FrontFacing?1.:.86);n=normalize(mix(n,uSun,.6));al=.25;}else if(vK.x>.1){foliage(c,n,vW,vB);al=.25;}else{vec4 k=cut(vW,n,.16);c=mix(c*vec3(.80,.84,.92),vec3(.93,.82,.64),smoothstep(.4,.6,k.a)*.8);c=mix(c,INK,k.b*.7);}` });
 const PAL = { bark: hex(0x7d6a62), bark2: hex(0x8a6a5c), coral: hex(0xf0836c), blush: hex(0xf6b39a), teal: hex(0x2f9c8b), jade: hex(0x69b77d), gold: hex(0xf2c25a), cream: hex(0xfbe9cc), wine: hex(0x9c4560) };

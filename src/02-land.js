@@ -133,6 +133,8 @@ const terrainMat = mat({
  vec3 lush=mix(vec3(.15,.42,.36),vec3(.36,.58,.32),smoothstep(.32,.68,t1.g));lush=mix(lush,vec3(.66,.72,.36),smoothstep(.52,.72,t2.r)*.55);
  lush=mix(lush,vec3(.95,.60,.52),smoothstep(.60,.70,t1.b)*.35*smoothstep(.4,.6,t2.b));
  vec3 g=mix(dry,lush,b);g*=1.+(t3.r-.5)*.5*near+(t3.b-.5)*.35*near;
+ float brush=texture2D(uNoise,vec2(suv.x*.07+t2.r*.04,suv.y*.28)).g;g*=1.+(brush-.5)*.34*near;
+ float blades=texture2D(uNoise,vec2(suv.x*.42,suv.y*.09+t3.g*.08)).r;g*=1.+(blades-.5)*.18*near2;
  vec3 rc0=rockCol(vW,t1.r);rc0=mix(rc0,mix(vec3(.58,.56,.60),vec3(.80,.52,.42),smoothstep(-330.,-520.,vW.x)*smoothstep(480.,300.,abs(vW.z))),smoothstep(450.,1300.,dist)*.65);vec3 rc=rc0*(1.+(t2.b-.5)*.45);rc=mix(rc,rc*vec3(.8,.95,.86)+vec3(-.02,.05,.02),b*.35);
  float vil=smoothstep(262.,200.,length(vec2(vW.x*.8,vW.z+880.)))*step(vW.z,-640.)*smoothstep(.22,.4,slope);
  if(vil>.01){float al2=vW.x+vW.z*.35;float ry=vW.y*.42+(t2.r-.5)*.7;float row=floor(ry);float cx=al2*.24+row*.5+(fract(sin(row*7.7)*43.)-.5)*.6+(t2.b-.5)*.5;vec2 cell=vec2(floor(cx),row);float id=fract(sin(dot(cell,vec2(12.9,78.2)))*4375.5);vec2 e2=vec2(fract(cx),fract(ry));e2=min(e2,1.-e2);float jo=smoothstep(.0,.12,min(e2.x*2.4,e2.y));
