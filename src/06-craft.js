@@ -55,7 +55,7 @@ class Ribbon {
     this.n = n; this.pts = Array.from({ length: n }, () => new V3()); this.w = w; this.o = o; const g = new THREE.BufferGeometry(); this.pos = new Float32Array(n * 6); const k = new Float32Array(n * 4), idx = [];
     for (let i = 0; i < n; i++) { k[i * 4] = i / (n - 1); k[i * 4 + 1] = 0; k[i * 4 + 2] = i / (n - 1); k[i * 4 + 3] = 1; if (i < n - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 6).fill(.577), 3)); g.setAttribute('aK', new THREE.BufferAttribute(k, 2)); g.setIndex(idx);
-    this.u = { uA: { value: colA }, uB: { value: colB }, uO: { value: 1 } };
+    this.u = { uA: { value: colA }, uB: { value: colB }, uO: { value: o.light ? 0 : 1 } };
     this.mesh = new THREE.Mesh(g, mat({ side: 2, transparent: !!o.light, add: o.light, nofog: o.light, uniforms: this.u, vd: 'attribute vec2 aK;varying vec2 vK;', fd: 'varying vec2 vK;uniform vec3 uA,uB;uniform float uO;', v1: 'vK=aK;', f: o.light ? 'col=mix(uA,uB,vK.x);al=pow(1.-vK.x,1.4)*smoothstep(0.,.08,vK.x)*(1.-abs(vK.y*2.-1.))*uO*smoothstep(5.,17.,length(vW-cameraPosition));' : 'vec3 c=mix(uA,uB,smoothstep(.2,1.,vK.x))*(1.+.2*step(.5,fract(vK.x*6.)));n=vec3(0.,1.,0.);col=lit(c,n,.9)+c*uSunCol*.25*pow(max(dot(normalize(vW-cameraPosition),uSun),0.),2.);' }));
     this.mesh.frustumCulled = false; if (o.light) this.mesh.renderOrder = 8; scene.add(this.mesh); this.side = new V3(1, 0, 0);
   }

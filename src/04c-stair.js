@@ -28,13 +28,15 @@ town = (x, z) => { if (x < TOWN.x0 || x > TOWN.x1 || z < TOWN.z0 || z > TOWN.z1)
     } }
   // the lamp-house at the top: round, like the towers on the Sill, so everyone knows whose cousins they are
   { const U = 97, v = 6, y = rise(U), x = X0 + U, z = Z0 + v; g.add(new THREE.CylinderGeometry(3.7, 5, 30, 14, 4), M4(x, y + 13, z), walls[3], [0, 0], (X, Y) => ({ c: walls[3].clone().lerp(walls[0], clamp(.3 - Y / 30)) })); g.add(new THREE.CylinderGeometry(5.2, 4, 1.4, 14), M4(x, y + 28.4, z), stone); for (let k = 0; k < 6; k++) g.add(new THREE.CylinderGeometry(.22, .26, 5, 6), M4(x + Math.sin(k * 1.047) * 3.7, y + 31.5, z + Math.cos(k * 1.047) * 3.7), PAL.bark2); g.add(new THREE.SphereGeometry(1.5, 10, 8), M4(x, y + 31.2, z), hex(0xffc46b), [0, .9]); g.add(new THREE.LatheGeometry([[6.2, -.6], [5, .5], [2.6, 2.6], [.9, 5.4], [.02, 8]].map(q => new THREE.Vector2(...q)), 16), M4(x, y + 34.4, z), hex(0x5e8f88)); TOWN.houses.push({ x, z, hx: 4.4, hz: 4.4, top: y + 38 }); STAIR.lamp = new V3(x, y + 31.2, z); }
-  // washing across the gap
-  for (const [u, n] of [[33, 6], [45.5, 5], [58, 6], [71, 5]]) { const c = stairV(u), y0 = rise(u) + 9.4, L = 13; for (let q = 0; q < 12; q++) { const t = q / 11 * 2 - 1; g.add(new THREE.CylinderGeometry(.04, .04, L * 2 / 11, 3), M4(X0 + u, y0 + t * t * 1.4, Z0 + c + t * L * .5, 1, 1, .52, Math.PI / 2), PAL.cream); } for (let q = 0; q < n; q++) { const t = (q + .5) / n * 2 - 1, w = 1.1 + r() * .8, h = 1.5 + r() * 1.3, col = [PAL.cream, walls[1], hex(0x9fc4b4), PAL.cream, hex(0xb7a6c9), walls[2]][(q + n) % 6]; const p = new THREE.PlaneGeometry(1, 1, 1, 3).rotateY(Math.PI / 2); g.add(p, M4(X0 + u, y0 + t * t * 1.4 - h / 2, Z0 + c + t * L * .5, 1, h, w), col, [0, 0], (X, Y) => ({ c: col, k: [(.5 - Y) * .8, .22] })); } }
+  // washing across the gap: lines stay put; cloth hangs still until the wind returns
+  const wash = new GB();
+  for (const [u, n] of [[33, 6], [45.5, 5], [58, 6], [71, 5]]) { const c = stairV(u), y0 = rise(u) + 9.4, L = 13; for (let q = 0; q < 12; q++) { const t = q / 11 * 2 - 1; g.add(new THREE.CylinderGeometry(.04, .04, L * 2 / 11, 3), M4(X0 + u, y0 + t * t * 1.4, Z0 + c + t * L * .5, 1, 1, .52, Math.PI / 2), PAL.cream); } for (let q = 0; q < n; q++) { const t = (q + .5) / n * 2 - 1, w = 1.1 + r() * .8, h = 1.5 + r() * 1.3, col = [PAL.cream, walls[1], hex(0x9fc4b4), PAL.cream, hex(0xb7a6c9), walls[2]][(q + n) % 6]; const p = new THREE.PlaneGeometry(1, 1, 2, 5).rotateY(Math.PI / 2); wash.add(p, M4(X0 + u, y0 + t * t * 1.4 - h / 2, Z0 + c + t * L * .5, 1, h, w), col, [0, 0], (X, Y) => ({ c: col, k: [clamp(.5 - Y), .08] })); } }
   // boats, lamps, nets
   for (const [u, v, a, c] of [[-13, 15, .4, walls[4]], [-17, 23, .15, hex(0x3d7f8a)], [-11, -26, -.5, walls[1]]]) { const hull = []; for (let i = 0; i <= 10; i++) hull.push(new THREE.Vector2(.05 + 1.5 * Math.pow(Math.sin(Math.PI * i / 10), .7), i - 5)); g.add(new THREE.LatheGeometry(hull, 10, 0, Math.PI), M4(X0 + u, 1.05, Z0 + v, 1, 1, .95, Math.PI / 2, 0, a), c, [0, 0], (x, y, z) => ({ c: z < .35 ? PAL.cream : c })); B(X0 + u, .75, Z0 + v, 1.9, .18, .7, PAL.bark2, [0, 0], -a); }
   STAIR.lamps = []; for (const v of [-31, -12, 5, 19]) { g.add(new THREE.CylinderGeometry(.14, .22, 6.4, 6), M4(X0 + 1.6, 5.6, Z0 + v), hex(0x3c5a5c)); g.add(new THREE.CylinderGeometry(.55, .4, 1.1, 6), M4(X0 + 1.6, 9.2, Z0 + v), hex(0xffd9a0), [0, .88]); g.add(new THREE.ConeGeometry(.95, .7, 6), M4(X0 + 1.6, 10.1, Z0 + v), hex(0x3c5a5c)); STAIR.lamps.push([X0 + 1.6, 9.2, Z0 + v]); }
   for (let i = 0; i < 7; i++) { const v = -30 + i * 9.5 + r() * 3; if (Math.abs(v - stairV(14)) < 6) continue; g.add(new THREE.CylinderGeometry(.7, .55, 1, 10), M4(X0 + 13.6, 3.1, Z0 + v), hex(0xc99a5c)); const q = leaf[i % 3]; g.add(weld(new THREE.IcosahedronGeometry(1, 1)), M4(X0 + 13.6, 4.5, Z0 + v, 1.2, 1.3, 1.2), q, [.1, 0], shadeBlob(q)); }
   const geo = g.build(); geo.computeBoundingSphere(); geo.boundingSphere.radius += 4; STAIR.mesh = new THREE.Mesh(geo, objMat({ side: 2, bump: '.22' })); scene.add(STAIR.mesh); STAIR.tris = geo.index.count / 3 | 0;
+  clothMesh(wash, '.14');
 }
 /* two coastal windmills on the hill above the stair: plaster towers, red caps, slow linen sails */
 const MILLS = [];
@@ -67,4 +69,4 @@ const MILLS = [];
     MILLS.push(blades); SPIRES.push({ x, z, r: 6.0, top: h + 22 }); stampShadow(x, z, 13, .48);
   }
 }
-function updateMills(t) { for (let i = 0; i < MILLS.length; i++) MILLS[i].rotation.z = t * (.26 + i * .04); }
+function updateMills(dt = 0) { const spin = U.uBreeze.value * U.uBreeze.value; for (let i = 0; i < MILLS.length; i++) { MILLS[i].userData.a = (MILLS[i].userData.a || 0) + dt * spin * (.72 + i * .1); MILLS[i].rotation.z = MILLS[i].userData.a; } }

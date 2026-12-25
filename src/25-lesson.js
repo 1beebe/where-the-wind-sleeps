@@ -34,4 +34,4 @@ Object.assign(STAGES.launch, {
   target() { return this.goal() || (S.auto ? new V3(690, 30, -20) : null); }, label: () => 'Fly here', auto: () => STREAM.reeds.P[Math.min(STREAM.reeds.n, STREAM.reeds.near(P.p)[1] + 8)]
 });
 function passed(q) { L.wait = 2.6; $('teach').classList.add('done'); setTimeout(() => $('teach').classList.remove('done'), 1500); sound.note(L.i); S.kin = Math.min(1, S.kin + .01); if (q.k !== 'light') burst(P.p, 16, [1, .9, .6], 12, .9); if (q.say) sayNow(q.say); }
-function finishLesson() { teach(-1); L.light = null; go('reeds'); }
+function finishLesson() { teach(-1); L.light = null; go('reeds'); first('flare-hint', () => hint(isTouch ? 'Hold Float, or pull hard to climb, to slow down and drift.' : 'Hold Ctrl, or pull hard to climb, to slow down and float.', 7)); }

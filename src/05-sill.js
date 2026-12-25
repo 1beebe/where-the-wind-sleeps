@@ -4,7 +4,7 @@ const HUTS = []; const villageMat = objMat({ side: 2, bump: '.22' }); let TOWER 
 {
   const r = rng(31), g = new GB(), wall = [hex(0xfbeedb), hex(0xf7e0c8), hex(0xf3ead8)], roofs = [hex(0xcf7a62), hex(0x5e8f88), hex(0xd2a866), hex(0xb96a5c), hex(0x86a592)], lampC = hex(0xffc46b);
   const spots = [];
-  const flag = (x, y, z, a, len, col, s = 1) => { const p = [], ix = [], n = 7; for (let i = 0; i <= n; i++) { const t = i / n, w = .8 * (1 - t * .75); p.push(t * len, w, 0, t * len, -w, 0); if (i < n) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } const f = new THREE.BufferGeometry(); f.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); f.setIndex(ix); f.computeVertexNormals(); g.add(f, M4(x, y, z, s, s, s, 0, a, 0), col, [1, 0], X => ({ c: Math.floor(X / len * 5) % 2 ? col : PAL.cream, k: [X / len * 2.6 + .05, 0] })); };
+  const FLAGS = []; const flag = (x, y, z, a, len, col, s = 1) => FLAGS.push([x, y, z, a, len, col, s]);
   for (let t = 0; t < 9000 && spots.length < 70; t++) {
     const x = (r() - .5) * 330, z = -660 - r() * 300, h = heightAt(x, z); if (h < 58 || Math.abs(heightAt(x + 7, z) - h) + Math.abs(heightAt(x, z + 7) - h) + Math.abs(heightAt(x, z - 7) - h) > 2.4) continue;
     const s = 1.05 + r() * .85; if (spots.some(q => Math.hypot(q[0] - x, q[1] - z) < 7.2 * (s + q[2]))) continue; if (Math.hypot(x, z + 770) < 26 || (Math.abs(x - 62) < 44 && z > -746 && z < -690)) continue; spots.push([x, z, s]); HUTS.push([x, z, 5.6 * s, h]);
@@ -42,12 +42,14 @@ const HUTS = []; const villageMat = objMat({ side: 2, bump: '.22' }); let TOWER 
   }
   g.add(new THREE.LatheGeometry([[13, -1.5], [11.5, .5], [7, 4], [3, 9], [.4, 16], [.02, 17]].flatMap((q, i, A) => { if (i > 3) return [q]; const n = A[i + 1], o = []; for (let k = 0; k < 3; k++) { const t = k / 3, u = t + .3; o.push([lerp(q[0], n[0], t) + .22, lerp(q[1], n[1], t)], [lerp(q[0], n[0], u), lerp(q[1], n[1], u)]); } return o; }).map(q => new THREE.Vector2(...q)), 40), M4(0, y + 74, -770), roofs[1], [0, 0], (X, Y, Z) => { const a = Math.atan2(X, Z); return { c: roofs[1].clone().multiplyScalar((.86 + .3 * clamp(Y / 12)) * (1 + .1 * Math.sin(a * 20 + Math.floor(Y * 1.1) * 1.57))) }; });
   g.add(new THREE.ConeGeometry(12.6, 7.5, 32, 1, true), M4(0, y + 76.2, -770), hex(0xb98a6a)); g.add(new THREE.TorusGeometry(13.1, .22, 6, 48), M4(0, y + 72.5, -770, 1, 1, 1, Math.PI / 2), hex(0xe9b793));
-  for (let i = 0; i < 4; i++) flag(0, y + 90 - i * 2.4, -770, -.95 + i * .16, 15 - i * 2, roofs[[0, 2, 3, 4][i]], 1.2);
+  g.add(new THREE.CylinderGeometry(.08, .11, 16, 5), M4(0, y + 97, -770), PAL.bark);
+  for (let i = 0; i < 4; i++) flag(1.7, y + 104 - i * 2.2, -770, -.95 + i * .16, 12 - i * 1.3, roofs[[0, 2, 3, 4][i]], 1.15);
   // people of the Sill, watching the sky
   for (let i = 0; i < 46; i++) { const [x0, z0, s0] = spots[(r() * spots.length) | 0], a = r() * TAU, x = x0 + Math.cos(a) * 8 * s0, z = z0 + Math.sin(a) * 8 * s0, y = heightAt(x, z), c = [hex(0x7a4a4a), hex(0x35606a), hex(0xb98a4a), hex(0x8a9a78), hex(0xa8705a)][(r() * 5) | 0], k = 1.15 + r() * .5; if (y < 55 || Math.abs(y - heightAt(x0, z0)) > 4) continue; g.add(new THREE.ConeGeometry(.62, 2, 7), M4(x, y + 1 * k, z, k), c, [.02, 0]); g.add(new THREE.SphereGeometry(.34, 8, 6), M4(x, y + 2.15 * k, z, k), [hex(0xa86b4c), hex(0x7d4d38), hex(0xd9a27c)][i % 3], [.05, 0]); g.add(new THREE.CylinderGeometry(.09, .09, 1.1, 4), M4(x + .55 * k, y + 2.2 * k, z, k, k, k, 0, 0, -.5), c, [.35, 0]); }
   // strings of pennants between roofs
   for (let i = 0; i < 16; i++) { const [x, z] = spots[i], ax = x, ay = heightAt(x, z) + 13, az = z, bx = 0, by = y + 56, bz = -770; if (Math.hypot(ax, az + 770) > 120) continue; for (let q = 1; q < 22; q++) { const t = q / 22, X = lerp(ax, bx, t), Z = lerp(az, bz, t), Y = lerp(ay, by, t) - 14 * Math.sin(Math.PI * t); const f = new THREE.BufferGeometry(); f.setAttribute('position', new THREE.Float32BufferAttribute([-.8, 0, 0, .8, 0, 0, 0, -2, 0], 3)); f.setIndex([0, 1, 2]); f.computeVertexNormals(); g.add(f, M4(X, Y, Z, 1, 1, 1, 0, Math.atan2(bx - ax, bz - az) + 1.57, 0), roofs[q % 5], [.25, .05]); } }
   scene.add(new THREE.Mesh(g.build(), villageMat));
+  { const fg = new GB(); for (const q of FLAGS) hangFlag(fg, ...q); clothMesh(fg, '.12'); }
 }
 /* running water */
 const riverMat = mat({ side: 2, offset: -2, uniforms: { uFlow: { value: .35 } }, vd: 'attribute vec3 aK;varying vec3 vK;', fd: 'varying vec3 vK;uniform float uFlow;', v0: 'vK=aK;', f: `float st=smoothstep(.10,.5,vK.z);float sp=mix(.9,2.6,st);vec2 q=vec2(vK.x*.35+sin(vK.y*.05)*.2,vK.y*.022*mix(1.,.45,st)-uTime*sp*.12);

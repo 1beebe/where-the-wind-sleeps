@@ -14,7 +14,7 @@ function patch(geo, count, L, body, frag, seed, size, rush) { // rush: smears al
  float ok=smoothstep(1.2,2.6,h)*smoothstep(.70,.82,ny2)*smoothstep(235.,190.,h)*ed*(1.-step(abs(q.x-536.),13.)*step(abs(q.y-742.),39.));
  float ca=cos(iO.z*6.283),sa=sin(iO.z*6.283);vec3 lp=p;lp.xz=mat2(ca,sa,-sa,ca)*lp.xz;
  ${body}
- vec2 wd=vec2(.55,-.83);float gust=texture2D(uNoise,q*.006-wd*uTime*(.02+.05*uWind)).r;float bend=(gust-.32)*(.5+1.6*uWind)+sin(uTime*2.3+iO.z*20.+q.x*.1)*.07;
+ vec2 wd=vec2(.55,-.83);float wk=.03+.97*uBreeze;float gust=texture2D(uNoise,q*.006-wd*uTime*(.01+.06*uWind)*wk).r;float bend=((gust-.32)*(.22+1.7*uWind)+sin(uTime*2.3+iO.z*20.+q.x*.1)*(.015+.06*uBreeze))*wk;
  vec2 pd=q-uPlayer.xz;float pl=length(pd);float push=smoothstep(26.,2.,pl)*smoothstep(24.,4.,uPlayer.y-h)*(1.-uMow);{float wa=smoothstep(205.,150.,length(q-vec2(-590.,-385.)));bl=mix(bl,.62,wa);vB=bl;vS*=mix(1.,.34,wa);}vS*=1.-.75*gliderShade(vec3(q.x,h+.3,q.y));float pu=pulseAt(q);vS+=pu*.9;bend+=pu*1.1;
  lp.xz+=(wd*bend*1.3+normalize(pd+.001)*push*2.1)*lp.y*lp.y*${size};lp.y*=1.-push*.45;
  float cn=distance(vec3(q.x,h+1.,q.y),cameraPosition);lp*=smoothstep(${rush ? '5.,15.' : '4.,16.'},cn);${rush ? 'vec2 rd=normalize(uPlayer.xz-cameraPosition.xz+.001);lp.xz+=rd*dot(lp.xz,rd)*smoothstep(60.,12.,cn)*smoothstep(26.,64.,uSpeed)*2.2;' : ''}wp=vec3(q.x,h-.1,q.y)+lp;wn=normalize(vec3(bk.r*2.-1.,1.4,bk.g*2.-1.));`,
@@ -60,8 +60,8 @@ const objMat = (o = {}) => mat({
   vd: 'attribute vec3 aC;attribute vec2 aK;varying vec3 vC;varying vec2 vK;varying float vL;varying float vB;varying float vSh;' + (o.vd || ''),
   fd: 'varying vec3 vC;varying vec2 vK;varying float vL;varying float vB;varying float vSh;' + (o.fd || ''),
   v0: o.v0, v1: `vC=aC;vK=aK;vL=p.y;vec2 rt=(M*vec4(0.,0.,0.,1.)).xz;${o.leaf ? 'vB=smoothstep(.12,.5,bloomAt(rt));' : 'vB=1.;'}vSh=${o.nosh ? '1.' : 'mix(bake(wp.xz).b,1.,smoothstep(0.,40.,wp.y-hTex(wp.xz)))*.7+.3'};
- float gu=texture2D(uNoise,wp.xz*.004-vec2(.55,-.83)*uTime*(.015+.04*uWind)).r-.3;float ph=wp.x*.13+wp.z*.11;
- wp+=aK.x*(vec3(.55,0.,-.83)*(gu*(1.+3.*uWind)+sin(uTime*1.7+ph)*.25*(.4+uWind))+vec3(0.,sin(uTime*2.6+ph*2.)*.12,0.));${o.v1 || ''}`,
+ float wk=${o.cloth ? 'uBreeze' : '.04+.96*uBreeze'};float gu=texture2D(uNoise,wp.xz*.004-vec2(.55,-.83)*uTime*(.008+.045*uWind)*wk).r-.3;float ph=wp.x*.13+wp.z*.11;
+ wp+=aK.x*wk*(vec3(.55,0.,-.83)*(gu*(1.+3.*uWind)+sin(uTime*1.7+ph)*.25*(.4+uWind))+vec3(0.,sin(uTime*2.6+ph*2.)*.12,0.));${o.cloth ? `float hang=clamp(aK.x,0.,1.35);float br=uBreeze;float lift=br*br;vec3 wd=vec3(.55,0.,-.83);wp.y+=hang*hang*lift*1.42;wp+=wd*(hang*lift*1.95+hang*br*sin(uTime*(2.3+br*4.1)+ph)*.48);wp.y+=hang*br*sin(uTime*3.2+ph*1.6)*.17;wp.x+=hang*br*cos(uTime*2.6+ph)*.13;` : ''}${o.v1 || ''}`,
   f: `if(drowned(vW)){gl_FragColor=vec4(uMistCol,0.);return;}` + (o.f0 || '') + `${o.leaf ? 'vec3 cv=vW-cameraPosition;float cd=length(cv);vec3 cp=uPlayer-cameraPosition;float cl=length(cp);if(cl<40.&&cd<cl+22.){cp/=cl;float ca=dot(cv,cp);float keep=max(smoothstep(8.,16.,length(cv-cp*ca)*cl/max(ca,4.)),smoothstep(cl-1.,cl+3.,ca));keep=min(keep,smoothstep(7.,22.,cd));if(fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))>keep*.92+.08)discard;}' : ''}vec3 c=vC;${o.leaf ? 'float gy=dot(c,vec3(.35));c=mix(mix(vec3(gy)*vec3(1.02,.92,.88),c,.46)*.95,c,vB);' : ''}
  vec4 tn=texture2D(uNoise,vW.xz*.05+vW.y*.043);c*=1.+(tn.b-.5)*.45;float plaster=texture2D(uNoise,vec2(vW.x*.11+vW.z*.03,vW.y*.19)).r;c*=1.+(plaster-.5)*.24;n=normalize(n+(tn.rgb-.5)*${o.bump ?? '.5'});${o.f1 || ''}
  col=lit(c,n,vSh*cloudShade(vW.xz));vec3 v=normalize(vW-cameraPosition);float bs=pow(max(dot(v,uSun),0.),3.);
@@ -69,6 +69,22 @@ const objMat = (o = {}) => mat({
  col+=vC*vK.y*(.72+uNight*1.48);${o.f2 || ''}`
 });
 const leafMat = objMat({ leaf: true, side: 2, bump: '0.', f1: `if(vK.x>.9){float t=(vK.x-.95)*10.;c=tones(c,t+dot(normalize(n),uSun)*.10,vB)*(gl_FrontFacing?1.:.86);n=normalize(mix(n,uSun,.6));al=.25;}else if(vK.x>.1){foliage(c,n,vW,vB);al=.25;}else{vec4 k=cut(vW,n,.16);c=mix(c*vec3(.80,.84,.92),vec3(.93,.82,.64),smoothstep(.4,.6,k.a)*.8);c=mix(c,INK,k.b*.7);}` });
+const clothMat = (o = {}) => objMat({ cloth: true, side: 2, bump: o.bump || '.16' });
+function clothMesh(g, bump) { if (!g.p.length) return null; const m = new THREE.Mesh(g.build(), clothMat({ bump })); m.frustumCulled = false; scene.add(m); return m; }
+function hangFlag(g, x, y, z, a, len, col, s = 1, glow = 0) {
+  const strip = swap => {
+    const p = [], ix = [], n = 8;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, w = .82 * s * (1 - t * .68);
+      if (swap) p.push(0, -t * len * s, -w, 0, -t * len * s, w);
+      else p.push(-w, -t * len * s, 0, w, -t * len * s, 0);
+      if (i < n) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+    }
+    const f = new THREE.BufferGeometry(); f.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); f.setIndex(ix); f.computeVertexNormals();
+    g.add(f, M4(x, y, z, 1, 1, 1, 0, a, 0), col, [0, glow], (X, Y) => ({ c: Math.floor((-Y) / (len * s) * 5) % 2 ? col : PAL.cream, k: [clamp(-Y / (len * s)), glow] }));
+  };
+  strip(false); strip(true);
+}
 const PAL = { bark: hex(0x7d6a62), bark2: hex(0x8a6a5c), coral: hex(0xf0836c), blush: hex(0xf6b39a), teal: hex(0x2f9c8b), jade: hex(0x69b77d), gold: hex(0xf2c25a), cream: hex(0xfbe9cc), wine: hex(0x9c4560) };
 function shadeBlob(col, lo = .62) { return (x, y) => ({ c: col.clone().multiplyScalar(lerp(lo, 1.12, clamp(y * .5 + .5))) }); }
 function leafFringe(g, r, n, size, col, at) { // single leaves, each folded along its spine, breaking the outline of a crown

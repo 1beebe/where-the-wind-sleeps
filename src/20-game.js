@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id), UP = new V3(0, 1, 0);
 const S = { stage: 'title', kin: 0, seeds: new Set(), notes: 0, arch: 0, auto: false, breath: 1, done: false, sky: 0, t: 0, st: 0 };
 const P = { p: new V3(TOWER.x, TOWER.y + 4, TOWER.z + 14), yaw: 0, pitch: 0, roll: 0, sp: 30, ix: 0, iy: 0, gust: 0, dive: 0, low: 99, vy: 0, stream: 0 };
-const input = { x: 0, y: 0, gust: false, touched: false };
+const input = { x: 0, y: 0, gust: false, flare: false, touched: false };
 const vis = { mist: 1, hole: 0, rain: 0, bow: 0, fade: 0, fadeT: 1, white: 0 };
 
 /* --- trails of lights and rivers of wind between places --- */
@@ -221,10 +221,10 @@ function autoAim() {
 }
 const tmp = new V3(), fwd = new V3(), right = new V3();
 function flight(dt) {
-  let ix = input.x, iy = climbIn(), gust = input.gust;
+  let ix = input.x, iy = climbIn(), gust = input.gust, flare = input.flare;
   if (cine || S.auto || S.stage === 'title') { // hands off: glide toward the next thing
     let t = cine ? tmp.set(P.p.x + Math.sin(P.yaw - .35) * 60, Math.max(groundAt(P.p.x, P.p.z) + 38, Math.min(P.p.y, 120)), P.p.z + Math.cos(P.yaw - .35) * 60) : autoAim();
-    if (t && !(S.auto && !cine && (Math.abs(ix) > .25 || Math.abs(iy) > .25))) { [ix, iy] = steer(t); gust = false; }
+    if (t && !(S.auto && !cine && (Math.abs(ix) > .25 || Math.abs(iy) > .25))) { [ix, iy] = steer(t); gust = false; flare = false; }
   }
   else if (G2.t) { // a light hand on the lines: soft near a light, firmer if you have been circling, always yours if you push
     const act = Math.min(1, Math.hypot(ix, iy)), k = G2.goal ? Math.max(S.stage === 'launch' ? 0 : smooth(150, 60, G2.d) * .4, smooth(4, 13, G2.help) * .92) * (1 - act * .6 * (1 - smooth(16, 28, G2.help))) : smooth(8, 15, G2.help) * .75 * (1 - Math.min(1, act * 2.5) * (1 - .6 * smooth(22, 34, G2.help)));
@@ -239,13 +239,15 @@ function flight(dt) {
   turn += streetTurn(P.p, P.yaw, P.sp);
   let edge = Math.max(0, Math.hypot(P.p.x, P.p.z * (P.p.z > 0 ? .86 : 1)) - 1090) / 90; if (edge > 0) { let a = Math.atan2(-P.p.x, -P.p.z) - P.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); turn += clamp(a, -1, 1) * Math.min(edge, 1.6); first('edge', () => say('Not that way yet. Lean back into me.')); }
   P.turn = damp(P.turn || 0, turn, 5, dt); P.yaw += P.turn * dt * (1 - .18 * smooth(50, 100, P.sp));
-  let pt = P.iy * (P.iy > 0 ? .62 : .72); if (P.p.y > 300) pt = Math.min(pt, (330 - P.p.y) / 50); const near = Math.max(at(0, P.sp * .28), gh); const clear = near + 4.2 - P.p.y; if (clear > -5) pt = Math.max(pt, clamp((clear + 5) * .075, 0, .75)); P.pitch = damp(P.pitch, pt, 2.7, dt);
-  // dives give more than climbs take
-  const s = Math.sin(P.pitch); P.sp += (s < 0 ? -s * 54 : -s * 18) * dt; const cruise = (S.stage === 'launch' ? 25 : 30) + P.gust * 38; P.sp += (cruise - P.sp) * (P.sp > cruise ? .22 : .9 + P.gust) * dt;
+  let pt = P.iy * (P.iy > 0 ? .62 : .72); if (P.p.y > 300) pt = Math.min(pt, (330 - P.p.y) / 50); const near = Math.max(at(0, P.sp * .28), gh); const clear = near + 4.2 - P.p.y; if (clear > -5) pt = Math.max(pt, clamp((clear + 5) * .075, 0, .75));
+  const flareWant = !gust && (flare || climbIn() > .82); P.flare = damp(P.flare || 0, flareWant ? 1 : 0, 3.1, dt); const diveKeep = smooth(-.04, -.30, P.pitch), flareK = (P.flare || 0) * (1 - diveKeep * .88); if (flareK > .04) pt = Math.max(pt, .10 * flareK); P.pitch = damp(P.pitch, pt, 2.7, dt);
+  // dives give more than climbs take; a held flare eases you into a slow float without stalling
+  const s = Math.sin(P.pitch); P.sp += (s < 0 ? -s * 54 : -s * 18) * dt; const cruise0 = (S.stage === 'launch' ? 25 : 30) + P.gust * 38, cruise = lerp(cruise0, 13.2, flareK); P.sp += (cruise - P.sp) * (P.sp > cruise ? .24 + flareK * .62 : .9 + P.gust) * dt;
+  if (flareK > .2) first('flare', () => hint(isTouch ? 'Hold Float to slow down and drift.' : 'Hold Ctrl to slow down and float.', 5));
   // streams carry you
   let st = 0; for (const k in STREAM) { const q = STREAM[k]; if (q.vis < .3) continue; const [d, i] = q.near(P.p); if (d < 17) { st = 1; const n = q.P[Math.min(q.n, i + 4)]; if (i < q.n - 5) { let a = Math.atan2(n.x - P.p.x, n.z - P.p.z) - P.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) < 1.3) { P.yaw += clamp(a, -1, 1) * dt * 1.0 * (1 - Math.abs(ix) * .8); P.p.y += clamp(n.y - P.p.y, -8, 8) * dt * .8 * (1 - Math.abs(iy) * .7); } else st = 0; } } }
   P.stream = damp(P.stream, st, 2, dt); if (st) { P.sp += (52 - P.sp) * dt * 1.1 * (P.sp < 52 ? 1 : 0); first('stream', () => hint('A thread of old wind, still going round. It will carry you.', 5)); }
-  P.sp = clamp(P.sp, 17, 100);
+  P.sp = clamp(P.sp, lerp(17, 11.4, P.flare || 0), 100);
   fwd.set(Math.sin(P.yaw) * Math.cos(P.pitch), Math.sin(P.pitch), Math.cos(P.yaw) * Math.cos(P.pitch)); P.p.addScaledVector(fwd, P.sp * dt); P.float = damp(P.float || 0, P.lift || 0, 2, dt); P.lift = damp(P.lift || 0, 0, 1.2, dt); P.p.y += P.float * dt;
   for (const q of SPIRES) { if (P.p.y > q.top) continue; const dx = P.p.x - q.x, dz = P.p.z - q.z, d = Math.hypot(dx, dz), R = q.r + 3; if (d < R && d > .01) { P.p.x += dx / d * (R - d) * Math.min(1, dt * 9); P.p.z += dz / d * (R - d) * Math.min(1, dt * 9); let a = Math.atan2(dx, dz) - P.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); P.yaw += clamp(a, -1, 1) * dt * 1.4; } }
   const g2 = groundAt(P.p.x, P.p.z); P.alt = P.p.y - g2; if (P.alt < 2.6) { P.p.y = damp(P.p.y, g2 + 2.7, 9, dt); if (P.p.y < g2 + 1.3) P.p.y = g2 + 1.3; P.alt = P.p.y - g2; }
@@ -342,11 +344,13 @@ const waits = []; function later(s, f) { waits.push({ s, f }); }
 let murmurAt = 70;
 function step(dt) {
   S.t += dt; S.st += dt; U.uTime.value = S.t; if (S.stage !== 'title' && S.stage !== 'intro') { if (R.on) resting(dt); else { guide(dt); flight(dt); } if (!R.on && (!cine || S.stage === 'great')) STAGES[S.stage].update(dt); }
-  craft.position.copy(P.p); craft.rotation.set(-P.pitch, P.yaw, P.roll + (P.spin ? smooth(0, 1, 1 - P.spin) * TAU * P.spinD : 0)); craft.position.y += Math.sin(S.t * 1.3) * .12; if (S.wet > .05 && !CALM) { craft.rotation.z += Math.sin(S.t * 31) * .022 * S.wet; craft.rotation.x += Math.sin(S.t * 23) * .012 * S.wet; } craft.updateMatrixWorld(); craftU.uFlex.value = damp(craftU.uFlex.value, .28 + P.pitch * .7 + (P.kick || 0) * .4, 5, dt); craftU.uTurn.value = P.turn || 0; craftU.uGust.value = P.gust;
-  tmp.copy(fwd).negate(); const v = new V3(); for (const [r, o] of cloth) r.update(craft.localToWorld(v.copy(o)), tmp, Math.min(dt, .033), S.t); const tr = R.on || cine ? 0 : .58 + smooth(38, 62, P.sp) * .4 + smooth(.12, .7, Math.abs(P.turn || 0)) * .4 + smooth(-.1, -.45, P.pitch) * .3, fat = .3 + smooth(.25, .9, Math.abs(P.turn || 0)) + smooth(-.15, -.55, P.pitch) * .6; for (const [r, o] of wake) { r.fat = damp(r.fat || 0, fat, 3, dt); r.u.uO.value = damp(r.u.uO.value, tr, 3, dt); r.update(craft.localToWorld(v.copy(o)), tmp, dt, S.t); }
+  craft.position.copy(P.p); craft.rotation.set(-P.pitch, P.yaw, P.roll + (P.spin ? smooth(0, 1, 1 - P.spin) * TAU * P.spinD : 0)); craft.position.y += Math.sin(S.t * 1.3) * .12; if (S.wet > .05 && !CALM) { craft.rotation.z += Math.sin(S.t * 31) * .022 * S.wet; craft.rotation.x += Math.sin(S.t * 23) * .012 * S.wet; } craft.updateMatrixWorld(); craftU.uFlex.value = damp(craftU.uFlex.value, .28 + P.pitch * .7 + (P.kick || 0) * .4 + (P.flare || 0) * .22, 5, dt); craftU.uTurn.value = P.turn || 0; craftU.uGust.value = P.gust;
+  tmp.copy(fwd).negate(); const v = new V3(); for (const [r, o] of cloth) r.update(craft.localToWorld(v.copy(o)), tmp, Math.min(dt, .033), S.t);
+  const dive = smooth(-.08, -.40, P.pitch), rush = smooth(48, 72, P.sp), bank = smooth(.34, .80, Math.abs(P.turn || 0)), misty = Math.max(S.wet || 0, smooth(.22, .58, U.uCamMist.value));
+  const tr = R.on || cine || S.stage === 'title' ? 0 : Math.max(dive * Math.max(rush, .62), rush * .9, bank, misty), fat = .18 + smooth(.25, .9, Math.abs(P.turn || 0)) + smooth(-.15, -.55, P.pitch) * .6 + misty * .35; for (const [r, o] of wake) { r.fat = damp(r.fat || 0, fat, 3, dt); r.u.uO.value = damp(r.u.uO.value, tr, 3.4, dt); r.mesh.visible = r.u.uO.value > .02; r.update(craft.localToWorld(v.copy(o)), tmp, dt, S.t); }
   if (STAGES[S.stage]) wander(dt); riverMat.uniforms.uFlow.value = S.kin; streaks.userData.u.uDir.value.copy(fwd); streaks.userData.u.uO.value = cine ? 0 : Math.max(smooth(38, 74, P.sp) * .34, (S.wet || 0) * .5);
   if (Math.random() < dt * 9) { const q = SECRETS[1]; if (Math.hypot(P.p.x - q.x, P.p.z - q.z) < 260 && sparks.length < 300) sparks.push({ p: new V3(q.x + (Math.random() - .5) * 44, q.h + 40, q.z + (Math.random() - .5) * 44), v: new V3(3, -4, -4), c: [1, .62, .6], t: 0, l: 5, s: .9 }); }
-  signs(dt); relics(); restNear(dt); beasts(dt); cam(dt); lights(dt); flock.update(dt, S.t, cYaw.v, (!cine || S.stage === 'intro') && U.uDeep.value < .3 && U.uCamMist.value < .3 && U.uWoodA.value < .3); updateBirds(dt, S.t, S.stage === 'title' ? 0 : Math.floor(clamp(S.kin * 1.25 - .12) * smooth(.4, .1, U.uDeep.value) * birds.n));
+  signs(dt); relics(); restNear(dt); beasts(dt); cam(dt); lights(dt); updateMills(dt); flock.update(dt, S.t, cYaw.v, (!cine || S.stage === 'intro') && U.uDeep.value < .3 && U.uCamMist.value < .3 && U.uWoodA.value < .3); updateBirds(dt, S.t, S.stage === 'title' ? 0 : Math.floor(clamp(S.kin * 1.25 - .12) * smooth(.4, .1, U.uDeep.value) * birds.n));
   for (let i = growers.length - 1; i >= 0; i--) { const g = growers[i]; g.t += dt; g.k += dt; if (g.k > .1 || g.t >= g.d) { g.k = 0; paintBloom(g.x, g.z, g.r * smooth(0, g.d, g.t)); } if (g.t >= g.d) growers.splice(i, 1); }
   if (maskDirty && (S.mt = (S.mt || 0) + dt) > .05) { maskTex.needsUpdate = true; maskDirty = false; S.mt = 0; }
   const pu = U.uPulse.value; pu.z += dt * 95; pu.w = Math.max(0, pu.w - dt * .42);
@@ -354,7 +358,7 @@ function step(dt) {
   rainMesh.visible = vis.rain > .02; rainMesh.userData.u.uO.value = vis.rain;
   { const c = camera.position, r = Math.hypot(c.x, c.z - 60), y = c.y - U.uDome.value * smooth(480, 40, r), k = smooth(510, 367, r) * smooth(vis.hole - 90, vis.hole + 60, r) * vis.mist * smooth(U.uMist.value.w + 9, U.uMist.value.w - 7, y); U.uCamMist.value = damp(U.uCamMist.value, S.stage === 'great' && S.gt < 16 ? lerp(.9, .42, smooth(3, 9, S.gt)) : k, 3, dt); }
   { const c = camera.position, k = smooth(225, 160, Math.hypot(c.x - WOOD.x, c.z - WOOD.z)) * smooth(125, 78, c.y); U.uWoodA.value = snapCam || cine ? k : damp(U.uWoodA.value, k, 2, dt); for (const m of HUSH.sheets) m.visible = U.uWoodA.value > .02; flowers.visible = U.uWoodA.value < .9; }
-  U.uPlayer.value.copy(P.p); U.uYaw.value = P.yaw; U.uSpeed.value = P.sp; U.uWind.value = damp(U.uWind.value, .16 + S.kin * .5 + P.stream * .3 + (S.done ? .3 : 0), .8, dt); tmp.set(camera.position.x, 0, camera.position.z); camera.getWorldDirection(v); U.uFocus.value.copy(tmp).addScaledVector(v.setY(0).normalize(), 68); if (U.uMow.value > .5) U.uFocus.value.set(U.uMowAt.value.x, 0, U.uMowAt.value.y);
+  U.uPlayer.value.copy(P.p); U.uYaw.value = P.yaw; U.uSpeed.value = P.sp; U.uBreeze.value = damp(U.uBreeze.value, S.done || S.stage === 'free' ? 1 : clamp(S.kin), .62, dt); U.uWind.value = damp(U.uWind.value, .03 + U.uBreeze.value * .78 + P.stream * .22 + (S.done ? .08 : 0), .8, dt); tmp.set(camera.position.x, 0, camera.position.z); camera.getWorldDirection(v); U.uFocus.value.copy(tmp).addScaledVector(v.setY(0).normalize(), 68); if (U.uMow.value > .5) U.uFocus.value.set(U.uMowAt.value.x, 0, U.uMowAt.value.y);
   for (const k in STREAM) STREAM[k].update(dt); for (const q of veils) { q.hit = damp(q.hit, 0, 1.3, dt); q.u.uHit.value = q.hit; const on = S.stage === 'canyon' && !q.done ? 1 : q.done ? q.hit : S.stage === 'arches' ? .5 : 0; q.u.uO.value = damp(q.u.uO.value, on, 2, dt); q.m.visible = q.u.uO.value > .01; }
   const tg = !cine && STAGES[S.stage] ? STAGES[S.stage].target() : null, bu = beacon.material.uniforms.uO; if (tg) beacon.position.set(tg.x, groundAt(tg.x, tg.z) - 5, tg.z); bu.value = damp(bu.value, tg ? smooth(90, 260, Math.hypot(tg.x - P.p.x, tg.z - P.p.z)) : 0, 1.5, dt); beacon.visible = bu.value > .01;
   vis.white = damp(vis.white, 0, 1.8, dt); vis.fade = damp(vis.fade, vis.fadeT, 1.6, dt); lens.out.uniforms.white.value = vis.white + (vis.veil || 0); lens.out.uniforms.fade.value = vis.fade;

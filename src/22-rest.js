@@ -9,10 +9,10 @@ const RESTS = [
   { n: 'The Middle Stone', x: -371, z: 413, yaw: .9, say: ['This is the place furthest from any of my edges.', 'When it rains, I can feel it arrive from every side at once.', 'You are very light. Has anyone told you?'] }
 ];
 S.rests = new Set();
-{ const g = new GB(), r = rng(66); for (const q of RESTS) { q.h = Math.max(.3, heightAt(q.x, q.z)); q.fx = Math.sin(q.yaw); q.fz = Math.cos(q.yaw); q.sx = q.fz; q.sz = -q.fx; q.cx = q.x + q.fx * (q.cf ?? -7) + q.sx * (q.cs ?? -8); q.cz = q.z + q.fz * (q.cf ?? -7) + q.sz * (q.cs ?? -8); // a cairn with one long pale streamer marks each place
+{ const g = new GB(), socks = new GB(), r = rng(66); for (const q of RESTS) { q.h = Math.max(.3, heightAt(q.x, q.z)); q.fx = Math.sin(q.yaw); q.fz = Math.cos(q.yaw); q.sx = q.fz; q.sz = -q.fx; q.cx = q.x + q.fx * (q.cf ?? -7) + q.sx * (q.cs ?? -8); q.cz = q.z + q.fz * (q.cf ?? -7) + q.sz * (q.cs ?? -8); // a cairn with one long pale streamer marks each place
     const cx = q.cx, cz = q.cz, cy = Math.max(0, heightAt(cx, cz)); for (let i = 0; i < 5; i++) g.add(weld(new THREE.IcosahedronGeometry(1, 1)), M4(cx + (r() - .5) * .3, cy + .5 + i * .85, cz + (r() - .5) * .3, 1.35 - i * .22, .55, 1.25 - i * .2, 0, r() * 3), hex(0xb9b2ac));
-    g.add(new THREE.CylinderGeometry(.09, .13, 11, 5), M4(cx, cy + 7, cz), PAL.bark); const p = [], ix = [], n = 14; for (let i = 0; i <= n; i++) { p.push(i * .62, .42 * (1 - i / n * .6), 0, i * .62, -.42 * (1 - i / n * .6), 0); if (i < n) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } const f = new THREE.BufferGeometry(); f.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); f.setIndex(ix); f.computeVertexNormals(); g.add(f, M4(cx, cy + 12, cz, 1, 1, 1, 0, -.95, 0), hex(0xdff3f6), [1, 0], X => ({ k: [X * .18, .12] })); }
-  const m = new THREE.Mesh(g.build(), objMat({ side: 2, bump: '.2' })); m.frustumCulled = false; scene.add(m); }
+    g.add(new THREE.CylinderGeometry(.09, .13, 11, 5), M4(cx, cy + 7, cz), PAL.bark); hangFlag(socks, cx, cy + 12, cz, -.95, 8.6, hex(0xdff3f6), 1, .12); }
+  const m = new THREE.Mesh(g.build(), objMat({ side: 2, bump: '.2' })); m.frustumCulled = false; scene.add(m); clothMesh(socks, '.12'); }
 const R = { on: null, ph: '', t: 0, near: null, from: new V3(), a: new V3(), b: new V3(), end: new V3(), yaw0: 0, dur: 4, line: 0, lt: 0, cam: 0 };
 const W = { p: new V3(), yaw: 0, sp: 0, ph: 0, cy: 0, near: null };
 const turnTo = (a, b, k) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; };
@@ -29,7 +29,7 @@ function seat() { const q = R.on, x = q.x + q.sx * 5 + q.fx * 1.5, z = q.z + q.s
 function startWalk() { if (R.ph !== 'sit' || !R.on.walk) return; R.ph = 'walk'; const T = traveller; $('card').classList.remove('on'); T.torso.rotation.set(0, 0, 0); T.legL.rotation.set(0, 0, 0); T.legR.rotation.set(0, 0, 0); T.armL.rotation.set(0, 0, 0); T.armR.rotation.set(0, 0, 0); W.p.copy(T.g.position); W.p.y = walkY(W.p.x, W.p.z); W.yaw = R.on.yaw; W.cy = R.on.yaw - .9; W.sp = 0; sayQ = []; hint(isTouch ? 'Slide your thumb to walk. Go and say hello.' : 'Walk with the arrow keys or the mouse. Go and say hello.', 7); restUI(); }
 function resting(dt) {
   if (R.ph === 'sit' || R.ph === 'walk') { R.bird = (R.bird ?? 3) - dt; if (R.bird <= 0) { R.bird = 2.5 + Math.random() * 6; sound.chirp(); } }
-  const q = R.on; U.uMow.value = damp(U.uMow.value, R.ph === 'out' ? 0 : R.ph === 'in' ? smooth(.6, 1, R.t / R.dur) : 1, 3, dt); grassRest.visible = true; R.t += dt; P.turn = P.roll = 0; P.gust = 0; P.stream = 0; P.kick = 0; P.ix = P.iy = 0;
+  const q = R.on; U.uMow.value = damp(U.uMow.value, R.ph === 'out' ? 0 : R.ph === 'in' ? smooth(.6, 1, R.t / R.dur) : 1, 3, dt); grassRest.visible = true; R.t += dt; P.turn = P.roll = 0; P.gust = 0; P.flare = 0; P.stream = 0; P.kick = 0; P.ix = P.iy = 0;
   if (R.ph === 'in') {
     const u = clamp(R.t / R.dur), e = u * (2 - u) * .75 + u * .25, a = 1 - e, last = tmp.copy(P.p).clone(); P.p.set(0, 0, 0).addScaledVector(R.from, a * a * a).addScaledVector(R.a, 3 * a * a * e).addScaledVector(R.b, 3 * a * e * e).addScaledVector(R.end, e * e * e);
     const m = P.p.clone().sub(last); P.sp = m.length() / Math.max(dt, .001); const face = m.x * m.x + m.z * m.z > 1e-5 ? Math.atan2(m.x, m.z) : q.yaw; P.yaw = turnTo(P.yaw, u > .8 ? q.yaw : face, 1 - Math.exp(-dt * 4)); P.pitch = damp(P.pitch, u > .75 ? .16 : clamp(m.y / Math.max(m.length(), .01), -.5, .3), 4, dt); P.roll = 0;
@@ -85,4 +85,4 @@ addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyR') 
 
 /* supper smoke from a few chimneys: thin, pale, and leaning with the wind */
 const HEARTHS = HUTS.filter((_, i) => i % 5 === 2).slice(0, 9); let smokeT = 0;
-function smoke(dt) { smokeT -= dt; if (smokeT > 0) return; smokeT = .16; const d = Math.hypot(camera.position.x, camera.position.z + 740); if (d > 520 || puffs.L.length > 150) return; const q = HEARTHS[(Math.random() * HEARTHS.length) | 0]; puffs.add(new V3(q[0], q[3] + q[2] * 2.35, q[1]), new V3(1.6, 8.5, -2.4), 1.7, 6.5); }
+function smoke(dt) { smokeT -= dt; if (smokeT > 0) return; smokeT = .16; const d = Math.hypot(camera.position.x, camera.position.z + 740); if (d > 520 || puffs.L.length > 150) return; const q = HEARTHS[(Math.random() * HEARTHS.length) | 0], w = .12 + .88 * U.uBreeze.value; puffs.add(new V3(q[0], q[3] + q[2] * 2.35, q[1]), new V3(1.6 * w, 8.5, -2.4 * w), 1.7, 6.5); }

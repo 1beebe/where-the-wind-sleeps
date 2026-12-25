@@ -36,12 +36,13 @@ const CITY = { all: [], lines: [], lamps: [], bus: null, meshes: [] };
     tower(x, z, w, d, top, { yaw: yaw + (r() - .5) * .1, tx: (r() - .5) * 2 * lean, tz: (r() - .5) * 2 * lean });
   }
   // washing lines, still strung between the roofs
-  const cloths = [hex(0xf6ead2), hex(0xe9b7a0), hex(0xbcd3cf), hex(0xf0d79a), hex(0xd9c3d6)];
+  const cloths = [hex(0xf6ead2), hex(0xe9b7a0), hex(0xbcd3cf), hex(0xf0d79a), hex(0xd9c3d6)], wash = new GB();
   for (const a of CITY.all) { if (CITY.lines.length > 8) break; const b = CITY.all.filter(b => b !== a && !b.line && !a.line && Math.hypot(a.x - b.x, a.z - b.z) < 62 && Math.abs(a.top - b.top) < 14 && a.top < mistAt(a.x, a.z) + 4 && Math.min(a.top, b.top) > 26)[0]; if (!b) continue; a.line = b.line = true; g = gs[(a.x > CX ? 1 : 0) + (a.z > CZ ? 2 : 0)];
     const A = new V3(a.x, a.top - 1, a.z), B = new V3(b.x, b.top - 1, b.z), D = B.clone().sub(A), L = D.length(); D.normalize(); A.addScaledVector(D, a.r * .8); B.addScaledVector(D, -b.r * .8); const l = A.distanceTo(B), n = 10, at = t => A.clone().lerp(B, t).setY(lerp(A.y, B.y, t) - Math.sin(t * Math.PI) * 3), th = Math.atan2(D.x, D.z);
     for (let i = 0; i < n; i++) { const p = at(i / n), q = at((i + 1) / n), v = q.clone().sub(p), Lq = v.length(), m = new THREE.Matrix4().compose(p.clone().add(q).multiplyScalar(.5), new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), v.normalize()), new V3(1, Lq, 1)); put(new THREE.CylinderGeometry(.09, .09, 1, 3, 1, true), m, PAL.cream); }
-    for (let i = 0; i < 6; i++) if (r() < .85) { const p = at((i + .7) / 6.6), cw = 2.2 + r() * 1.2, ch = 3 + r() * 1.6, c = cloths[(r() * 5) | 0]; put(new THREE.PlaneGeometry(1, 1, 3, 4), M4(p.x, p.y - ch / 2, p.z, cw, ch, 1, 0, th + Math.PI / 2, 0), c, [.1, 0], (X, Y) => ({ k: [.02 + (.5 - Y) * .07, .05] })); }
+    for (let i = 0; i < 6; i++) if (r() < .85) { const p = at((i + .7) / 6.6), cw = 2.2 + r() * 1.2, ch = 3 + r() * 1.6, c = cloths[(r() * 5) | 0]; wash.add(new THREE.PlaneGeometry(1, 1, 3, 5), M4(p.x, p.y - ch / 2, p.z, cw, ch, 1, 0, th + Math.PI / 2, 0), c, [0, 0], (X, Y) => ({ c, k: [clamp(.5 - Y), .04] })); }
     CITY.lines.push(at(.5)); }
+  clothMesh(wash, '.14');
   // the raised railway: it leans, it breaks, and one carriage never made up its mind
   g = gs[2]; const seg = (a, b, w, h, col, dy = 0) => { const v = b.clone().sub(a), l = v.length(), m = new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(.5).add(new V3(0, dy, 0)), new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.asin(v.y / l), Math.atan2(v.x, v.z), 0, 'YXZ')), new V3(w, h, l * 1.02)); put(cube, m, col); };
   const conc = hex(0xc9beb0), rust = hex(0xa8644a), curve = new THREE.CatmullRomCurve3(RAIL), RN = 46, pt = Array.from({ length: RN + 1 }, (_, i) => curve.getPointAt(i / RN)), gap = i => i >= 27 && i <= 29;
