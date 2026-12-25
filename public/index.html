@@ -156,7 +156,8 @@ const U = {
   uMist: { value: new THREE.Vector4(0, 60, 510, 24) }, uMistAmt: { value: 1 }, uCamMist: { value: 0 }, uMistHole: { value: 0 }, uDome: { value: 72 }, uDeep: { value: 0 }, uEye: { value: 0 }, uEyeP: { value: new THREE.Vector3() }, uBlow: { value: 0 }, uShade: { value: new THREE.Vector4(0, 60, 2.9, 0) },
   uNight: { value: 0 }, uRain: { value: 0 },
   uH: { value: null }, uBake: { value: null }, uMask: { value: null }, uNoise: { value: null }, uLeaf: { value: null }, uYaw: { value: 0 }, uWoodA: { value: 0 },
-  uPlayer: { value: new V3() }, uSpeed: { value: 0 }, uFocus: { value: new V3() }, uWind: { value: .04 }, uBreeze: { value: 0 }, uPulse: { value: new THREE.Vector4(0, 0, 0, 0) }, uFurrow: { value: null }, uMow: { value: 0 }, uMowAt: { value: new THREE.Vector2() }
+  uPlayer: { value: new V3() }, uSpeed: { value: 0 }, uFocus: { value: new V3() }, uWind: { value: .04 }, uBreeze: { value: 0 }, uPulse: { value: new THREE.Vector4(0, 0, 0, 0) }, uFurrow: { value: null }, uMow: { value: 0 }, uMowAt: { value: new THREE.Vector2() },
+  uClipY: { value: -9999 }, uReflectOn: { value: 0 }, uReflect: { value: null }, uTexMat: { value: new THREE.Matrix4() }
 };
 const SIZE = 2816, N = 512, CELL = SIZE / N, MASKN = 256;
 
@@ -165,7 +166,8 @@ precision highp float; precision highp int; precision highp sampler2D;
 uniform float uYaw,uWoodA;uniform vec4 uShade;uniform float uBlow,uDome,uDeep,uEye;uniform vec3 uEyeP;uniform float uTime,uFog,uCover,uMistAmt,uCamMist,uNight,uSpeed,uWind,uBreeze,uRain,uMistHole,uMow;
 uniform vec3 uSun,uSunCol,uTop,uMid,uHor,uAmbS,uAmbG,uFogTint,uCloudL,uCloudD,uMistCol,uMistGlow,uPlayer,uFocus;
 uniform vec4 uMist,uPulse;uniform vec2 uMowAt;
-uniform sampler2D uH,uBake,uMask,uNoise,uFurrow,uLeaf;
+uniform sampler2D uH,uBake,uMask,uNoise,uFurrow,uLeaf,uReflect;
+uniform float uClipY,uReflectOn;uniform mat4 uTexMat;
 float domeY(vec2 p){return uDome*smoothstep(480.,40.,length(p-uMist.xy));}
 // the outline of something very large, seen from above; 1 inside, 0 outside
 float seg(vec2 p,vec2 a,vec2 b,float ra,float rb){vec2 q=b-a;float h=clamp(dot(p-a,q)/dot(q,q),0.,1.);return length(p-a-q*h)/mix(ra,rb,h);}
@@ -255,7 +257,7 @@ function mat(o) {
  vec3 wp=(M*vec4(p,1.)).xyz;vec3 wn=normalize(mat3(M)*n);
  ${o.v1 || ''}
  vW=wp;vN=wn;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);${o.v2 || ''}}`,
-    fragmentShader: GLSL + 'varying vec3 vW;varying vec3 vN;\n' + FRAG + (o.fd || '') + `void main(){vec3 n=normalize(vN);vec3 col=vec3(1.);float al=1.;${o.f}
+    fragmentShader: GLSL + 'varying vec3 vW;varying vec3 vN;\n' + FRAG + (o.fd || '') + `void main(){${o.noclip ? '' : 'if(uClipY>-900.&&vW.y<uClipY)discard;'}vec3 n=normalize(vN);vec3 col=vec3(1.);float al=1.;${o.f}
  ${o.nofog ? '' : 'col=fogged(col,vW);'}gl_FragColor=vec4(col,al);}`,
     side: o.side ?? THREE.FrontSide, transparent: !!o.transparent, ...(o.transparent && !o.add ? { blending: THREE.CustomBlending, blendSrc: 204, blendDst: 205, blendSrcAlpha: 200, blendDstAlpha: 205 } : {}), depthWrite: o.depthWrite ?? !o.transparent,
     ...(o.add ? { blending: THREE.AdditiveBlending } : {}), vertexColors: false
@@ -565,7 +567,7 @@ vec4 ringAt(vec3 d,float fine){float el=asin(clamp(d.y,-1.,1.))/.7854;if(el<-.02
  return vec4(c,smoothstep(.30,.50,t.g)*smoothstep(-.02,.05,el));}
 `;
 const sky = new THREE.Mesh(new THREE.SphereGeometry(5000, 32, 20), mat({
-  side: THREE.BackSide, nofog: true, depthWrite: false, fd: RING,
+  side: THREE.BackSide, nofog: true, noclip: true, depthWrite: false, fd: RING,
   v1: 'wp=p+cameraPosition;', v2: 'gl_Position.z=gl_Position.w*.99999;',
   f: `vec3 d=normalize(vW-cameraPosition);col=skyCol(d);float s=max(dot(d,uSun),0.);
  float y=max(d.y,0.);
@@ -602,13 +604,18 @@ const waterMat = mat({
  vec2 pd=q-uPlayer.xz;float pl=length(pd);float low=smoothstep(26.,3.,uPlayer.y);wv+=low*normalize(pd+.001)*sin(pl*1.1-uTime*9.)*exp(-pl*.075)*2.2;
  // still water: long glassy reaches that hold the sky, broken by a few bands where the wind touches down
  float calm=smoothstep(.66,.52,w1.b+(uWind-.3)*.10);ch*=mix(1.,.13,calm);n=normalize(vec3(wv.x*ch*2.,1.,wv.y*ch*2.));
- float fr=mix(.05,.30,calm)+.70*pow(1.-max(dot(n,v),0.),mix(4.2,1.7,calm));
+ float fr=mix(.05,.30,calm)+.70*pow(1.-max(dot(n,v),0.),mix(4.2,1.7,calm));fr=mix(fr,max(fr,.40+.10*calm),uNight);
  vec3 r=reflect(-v,n);r.y=abs(r.y);vec3 rc=skyCol(r);
  vec2 cu=r.xz/(r.y+.10);float ca=texture2D(uNoise,cu*.047+uTime*.0011).r*.68+texture2D(uNoise,cu*.17).g*.32;rc=mix(rc,uCloudL,smoothstep(1.-uCover,1.13-uCover,ca)*.45*smoothstep(.015,.16,r.y));{vec4 g=ringAt(r,0.);rc=mix(rc*.70,g.rgb,g.a*.95);}
  vec3 sh=vec3(.24,.70,.66),dp=vec3(.02,.22,.36);vec3 body=mix(sh,dp,smoothstep(0.,13.,dep));
  float lum=dot(uSunCol+uAmbS,vec3(.33));body*=mix(.55,1.,clamp(lum,0.,1.2))*(.6+.4*cloudShade(q));
 float nr=smoothstep(320.,30.,dist);{vec2 cq=q*.055+(w2.rg-.5)*.5;float c1=texture2D(uNoise,cq+uTime*.006).r,c2=texture2D(uNoise,cq*1.27-uTime*.007+.37).g;float lace=smoothstep(.045,.0,abs(c1-c2))*smoothstep(11.,1.5,dep)*nr;body+=vec3(.75,1.,.85)*lace*.34*lum;
  float bed=smoothstep(.50,.62,texture2D(uNoise,q*.017+3.1).g);body=mix(body,body*vec3(.55,.82,.80),bed*smoothstep(12.,2.,dep)*.8);}
+ if(uReflectOn>.5){vec4 tw=uTexMat*vec4(vW,1.);vec2 ruv=tw.xy/max(tw.w,1e-4);ruv+=n.xz*mix(.052,.020,calm)*mix(1.15,.55,smoothstep(40.,420.,dist));
+  float edge=smoothstep(0.,.04,ruv.x)*smoothstep(1.,.96,ruv.x)*smoothstep(0.,.04,ruv.y)*smoothstep(1.,.96,ruv.y);
+  vec3 pr=texture2D(uReflect,clamp(ruv,vec2(.002),vec2(.998))).rgb;pr=mix(pr,pr*vec3(.78,1.05,1.08),.20);
+  float glow=smoothstep(.18,.70,dot(pr,vec3(.30,.59,.11)));pr+=pr*glow*(.16+uNight*1.35);
+  rc=mix(rc,pr,clamp((.70+.16*calm)*edge+uNight*.24,0.,.98));}
  col=mix(body,rc,clamp(fr,0.,1.)*.92);
  float sp=pow(max(dot(r,uSun),0.),220.);float gl=smoothstep(.55,.75,w3.b)*pow(max(dot(r,uSun),0.),18.);
  float spark=step(.84,w3.b)*step(.52,w2.r)*pow(max(dot(r,uSun),0.),8.)*smoothstep(340.,16.,dist);
@@ -680,6 +687,67 @@ function updateMood(dt, snap) {
   for (const q of ['el', 'fog', 'cover', 'night']) moodNow[q] = lerp(moodNow[q], m[q], k);
   U.uFog.value = moodNow.fog; U.uCover.value = moodNow.cover; U.uNight.value = moodNow.night;
   const a = Math.atan2(-.5, .75), e = moodNow.el; U.uSun.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+}
+/* ===== planar water reflections: mirror the camera across sea level ===== */
+const WATER_Y = 0;
+const reflectOn = !QS.has('noreflect');
+const reflCam = new THREE.PerspectiveCamera(62, 1, .5, 6000);
+const reflRT = new THREE.WebGLRenderTarget(4, 4, {
+  minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
+  format: THREE.RGBAFormat, type: THREE.UnsignedByteType,
+  depthBuffer: true, stencilBuffer: false, generateMipmaps: false
+});
+{
+  const d = new Uint8Array([18, 72, 78, 255]);
+  const t = new THREE.DataTexture(d, 1, 1, THREE.RGBAFormat);
+  t.needsUpdate = true;
+  U.uReflect.value = t;
+}
+const _rl = new V3(), _ru = new V3(), _rt = new V3();
+function sizeReflect(w, h) {
+  const s = LITE ? .38 : .5;
+  reflRT.setSize(Math.max(2, w * s | 0), Math.max(2, h * s | 0));
+  U.uReflect.value = reflRT.texture;
+}
+function renderReflect() {
+  U.uReflectOn.value = 0;
+  if (!reflectOn || camera.position.y < WATER_Y + .28) return;
+  // geometry bake already laid the sea in XZ, so mirror across world Y, not the mesh axes
+  reflCam.position.set(camera.position.x, 2 * WATER_Y - camera.position.y, camera.position.z);
+  camera.getWorldDirection(_rl); _rl.y *= -1;
+  _ru.copy(camera.up); _ru.y *= -1;
+  if (_ru.lengthSq() < 1e-6) _ru.set(0, -1, 0);
+  reflCam.up.copy(_ru);
+  reflCam.lookAt(_rt.copy(reflCam.position).add(_rl));
+  reflCam.near = camera.near; reflCam.far = camera.far;
+  reflCam.fov = camera.fov; reflCam.aspect = camera.aspect;
+  reflCam.updateMatrixWorld();
+  reflCam.projectionMatrix.copy(camera.projectionMatrix);
+  reflCam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+  U.uTexMat.value.set(
+    .5, 0, 0, .5,
+    0, .5, 0, .5,
+    0, 0, .5, .5,
+    0, 0, 0, 1
+  );
+  U.uTexMat.value.multiply(reflCam.projectionMatrix);
+  U.uTexMat.value.multiply(reflCam.matrixWorldInverse);
+  const hid = [];
+  const hide = (o) => { if (o && o.visible) { o.visible = false; hid.push(o); } };
+  hide(water);
+  if (typeof mistMats !== 'undefined') for (const m of mistMats) hide(m.mesh);
+  if (typeof rainMesh !== 'undefined') hide(rainMesh);
+  const clipWas = U.uClipY.value;
+  U.uClipY.value = WATER_Y - .05;
+  const prev = renderer.getRenderTarget();
+  renderer.setRenderTarget(reflRT);
+  renderer.clear();
+  renderer.render(scene, reflCam);
+  renderer.setRenderTarget(prev);
+  U.uClipY.value = clipWas;
+  for (const o of hid) o.visible = true;
+  U.uReflect.value = reflRT.texture;
+  U.uReflectOn.value = 1;
 }
 /* ===== grass and flowers that travel with you, trees that stay ===== */
 const GRASS_VS = (L, far) => `
@@ -1426,9 +1494,9 @@ const lens = (() => {
   let W = 4, Hh = 4; const go = (m, src, dst, w, h) => { m.uniforms.t.value = src.texture; m.uniforms.px.value.set(1 / w, 1 / h); tri.material = m; renderer.setRenderTarget(dst); renderer.render(sc, cam); };
   const sp = new V3();
   return {
-    out, size(w, h) { W = w; Hh = h; main.setSize(w, h); if (fin) fin.setSize(w, h); const q = (s) => [Math.max(2, w / s | 0), Math.max(2, h / s | 0)]; a.setSize(...q(4)); b.setSize(...q(4)); ry.setSize(...q(4)); c.setSize(...q(12)); d.setSize(...q(12)); out.uniforms.asp.value = w / h; out.uniforms.paint.value = QS.has('nopaint') ? 0 : paintOn * clamp(h / 820, .7, 2); out.uniforms.ink.value = QS.has('noink') ? 0 : clamp(h / 900, .8, 1.8); glows.u.uPx.value = h / (2 * Math.tan(camera.fov * Math.PI / 360)); },
+    out, size(w, h) { W = w; Hh = h; main.setSize(w, h); if (fin) fin.setSize(w, h); const q = (s) => [Math.max(2, w / s | 0), Math.max(2, h / s | 0)]; a.setSize(...q(4)); b.setSize(...q(4)); ry.setSize(...q(4)); c.setSize(...q(12)); d.setSize(...q(12)); out.uniforms.asp.value = w / h; out.uniforms.paint.value = QS.has('nopaint') ? 0 : paintOn * clamp(h / 820, .7, 2); out.uniforms.ink.value = QS.has('noink') ? 0 : clamp(h / 900, .8, 1.8); glows.u.uPx.value = h / (2 * Math.tan(camera.fov * Math.PI / 360)); if (typeof sizeReflect === 'function') sizeReflect(w, h); },
     render(t) {
-      renderer.info.reset(); renderer.setRenderTarget(main); renderer.render(scene, camera);
+      renderer.info.reset(); if (typeof renderReflect === 'function') renderReflect(); renderer.setRenderTarget(main); renderer.render(scene, camera);
       go(bright, main, a, W, Hh); sp.copy(U.uSun.value).multiplyScalar(1000).add(camera.position).project(camera); const front = camera.getWorldDirection(new V3()).dot(U.uSun.value); rays.uniforms.sun.value.set(sp.x * .5 + .5, sp.y * .5 + .5, smooth(.15, .75, front) * (1 - U.uCamMist.value * .8)); go(rays, a, ry, a.width, a.height);
       blur.uniforms.dir.value.set(1, 0); go(blur, a, b, a.width, a.height); blur.uniforms.dir.value.set(0, 1); go(blur, b, a, a.width, a.height);
       blur.uniforms.dir.value.set(1.4, 0); go(blur, a, c, c.width, c.height); blur.uniforms.dir.value.set(0, 1.4); go(blur, c, d, c.width, c.height); blur.uniforms.dir.value.set(2.6, 0); go(blur, d, c, c.width, c.height); blur.uniforms.dir.value.set(0, 2.6); go(blur, c, d, c.width, c.height);

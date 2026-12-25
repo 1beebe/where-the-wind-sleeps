@@ -10,7 +10,7 @@ vec4 ringAt(vec3 d,float fine){float el=asin(clamp(d.y,-1.,1.))/.7854;if(el<-.02
  return vec4(c,smoothstep(.30,.50,t.g)*smoothstep(-.02,.05,el));}
 `;
 const sky = new THREE.Mesh(new THREE.SphereGeometry(5000, 32, 20), mat({
-  side: THREE.BackSide, nofog: true, depthWrite: false, fd: RING,
+  side: THREE.BackSide, nofog: true, noclip: true, depthWrite: false, fd: RING,
   v1: 'wp=p+cameraPosition;', v2: 'gl_Position.z=gl_Position.w*.99999;',
   f: `vec3 d=normalize(vW-cameraPosition);col=skyCol(d);float s=max(dot(d,uSun),0.);
  float y=max(d.y,0.);
@@ -47,13 +47,18 @@ const waterMat = mat({
  vec2 pd=q-uPlayer.xz;float pl=length(pd);float low=smoothstep(26.,3.,uPlayer.y);wv+=low*normalize(pd+.001)*sin(pl*1.1-uTime*9.)*exp(-pl*.075)*2.2;
  // still water: long glassy reaches that hold the sky, broken by a few bands where the wind touches down
  float calm=smoothstep(.66,.52,w1.b+(uWind-.3)*.10);ch*=mix(1.,.13,calm);n=normalize(vec3(wv.x*ch*2.,1.,wv.y*ch*2.));
- float fr=mix(.05,.30,calm)+.70*pow(1.-max(dot(n,v),0.),mix(4.2,1.7,calm));
+ float fr=mix(.05,.30,calm)+.70*pow(1.-max(dot(n,v),0.),mix(4.2,1.7,calm));fr=mix(fr,max(fr,.40+.10*calm),uNight);
  vec3 r=reflect(-v,n);r.y=abs(r.y);vec3 rc=skyCol(r);
  vec2 cu=r.xz/(r.y+.10);float ca=texture2D(uNoise,cu*.047+uTime*.0011).r*.68+texture2D(uNoise,cu*.17).g*.32;rc=mix(rc,uCloudL,smoothstep(1.-uCover,1.13-uCover,ca)*.45*smoothstep(.015,.16,r.y));{vec4 g=ringAt(r,0.);rc=mix(rc*.70,g.rgb,g.a*.95);}
  vec3 sh=vec3(.24,.70,.66),dp=vec3(.02,.22,.36);vec3 body=mix(sh,dp,smoothstep(0.,13.,dep));
  float lum=dot(uSunCol+uAmbS,vec3(.33));body*=mix(.55,1.,clamp(lum,0.,1.2))*(.6+.4*cloudShade(q));
 float nr=smoothstep(320.,30.,dist);{vec2 cq=q*.055+(w2.rg-.5)*.5;float c1=texture2D(uNoise,cq+uTime*.006).r,c2=texture2D(uNoise,cq*1.27-uTime*.007+.37).g;float lace=smoothstep(.045,.0,abs(c1-c2))*smoothstep(11.,1.5,dep)*nr;body+=vec3(.75,1.,.85)*lace*.34*lum;
  float bed=smoothstep(.50,.62,texture2D(uNoise,q*.017+3.1).g);body=mix(body,body*vec3(.55,.82,.80),bed*smoothstep(12.,2.,dep)*.8);}
+ if(uReflectOn>.5){vec4 tw=uTexMat*vec4(vW,1.);vec2 ruv=tw.xy/max(tw.w,1e-4);ruv+=n.xz*mix(.052,.020,calm)*mix(1.15,.55,smoothstep(40.,420.,dist));
+  float edge=smoothstep(0.,.04,ruv.x)*smoothstep(1.,.96,ruv.x)*smoothstep(0.,.04,ruv.y)*smoothstep(1.,.96,ruv.y);
+  vec3 pr=texture2D(uReflect,clamp(ruv,vec2(.002),vec2(.998))).rgb;pr=mix(pr,pr*vec3(.78,1.05,1.08),.20);
+  float glow=smoothstep(.18,.70,dot(pr,vec3(.30,.59,.11)));pr+=pr*glow*(.16+uNight*1.35);
+  rc=mix(rc,pr,clamp((.70+.16*calm)*edge+uNight*.24,0.,.98));}
  col=mix(body,rc,clamp(fr,0.,1.)*.92);
  float sp=pow(max(dot(r,uSun),0.),220.);float gl=smoothstep(.55,.75,w3.b)*pow(max(dot(r,uSun),0.),18.);
  float spark=step(.84,w3.b)*step(.52,w2.r)*pow(max(dot(r,uSun),0.),8.)*smoothstep(340.,16.,dist);
