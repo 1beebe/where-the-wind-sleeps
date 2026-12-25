@@ -174,11 +174,13 @@ vec2 wuv(vec2 p){return p/SIZE+.5+.5/N;}
 vec4 bake(vec2 p){return texture2D(uBake,wuv(p));}
 float bloomAt(vec2 p){return texture2D(uMask,p/SIZE+.5).r;}
 // the craft's own shadow, cut out along the sun: two seed-shaped wings and a hull
-float gliderShade(vec3 w){float up=uPlayer.y-w.y;if(up<-.5||up>120.)return 0.;vec3 s=normalize(vec3(uSun.x,max(uSun.y,.42),uSun.z));vec2 d=w.xz+s.xz/s.y*up-uPlayer.xz;if(dot(d,d)>90.)return 0.;
+float gliderShade(vec3 w){float up=uPlayer.y-w.y;if(up<-.5||up>130.)return 0.;
+ // it leans a little with the sun, but mostly runs just ahead, where the one flying can see it
+ vec2 d=w.xz+uSun.xz*min(up,14.)*.7-vec2(sin(uYaw),cos(uYaw))*max(up-3.,0.)*1.6-uPlayer.xz;float gr=1.+up*.02;if(dot(d,d)>90.*gr*gr)return 0.;d/=gr;
  float c=cos(uYaw),n=sin(uYaw);vec2 l=vec2(abs(d.x*c-d.y*n),d.x*n+d.y*c)/1.2;float sf=.06+up*.012,a=clamp((l.x-.25)/5.5,0.,1.);
  float wd=4.3*mix(.17,1.,smoothstep(.02,.66,a))*sqrt(max(.0,1.-pow(max((a-.66)/.34,0.),2.3))),z0=.75+.55*sin(a*2.6)-wd*.5;
  float wing=smoothstep(sf,-sf,abs(l.y-z0)-wd*.5)*smoothstep(5.75+sf,5.75-sf,l.x),hull=smoothstep(sf*2.,-sf*2.,length(l/vec2(.55,3.4))-1.);
- return max(wing,hull)*smoothstep(120.,30.,up);}
+ return max(wing,hull)*smoothstep(130.,50.,up);}
 float pulseAt(vec2 p){float d=(length(p-uPulse.xy)-uPulse.z)/(9.+uPulse.z*.06);return exp(-d*d)*uPulse.w;}
 float hTex(vec2 p){vec2 t=clamp((p/SIZE+.5)*N,vec2(0.),vec2(N-2.));ivec2 i=ivec2(t);vec2 f=t-vec2(i);
  float a=texelFetch(uH,i,0).r,b=texelFetch(uH,i+ivec2(1,0),0).r,c=texelFetch(uH,i+ivec2(0,1),0).r,d=texelFetch(uH,i+ivec2(1,1),0).r;
@@ -630,6 +632,7 @@ for (const [lvl, sc, ro] of [[0, 1, 4], [7, 1.7, 5]]) {
   if(uShade.w>.01){float rr=length(q-uShade.xy)+(texture2D(uNoise,q*.006).r-.5)*46.;float wv=sin(rr*.058-uTime*1.5),rf=smoothstep(110.,190.,rr)*smoothstep(520.,300.,rr)*uShade.w;col=mix(col,col*vec3(.70,.77,.90),smoothstep(.15,.65,-wv)*rf*.75);col+=(uSunCol*.16+.05)*smoothstep(.55,.95,wv)*rf;
   float bs=bodyS(q+(texture2D(uNoise,q*.004+uTime*.004).rg-.5)*40.,uShade.xy,uShade.z,17.,.32)*uShade.w;col=mix(col,shd*vec3(.34,.44,.56),bs*.92);}
   float fw=furrow(q);col=mix(col,uMistCol*.74+uMistGlow*.22,smoothstep(.25,.9,fw)*.75);col+=(uSunCol*.22+.06)*smoothstep(.02,.16,fw)*(1.-smoothstep(.18,.42,fw))*(.5+nl);col+=uMistGlow*smoothstep(8.,-16.,vH)*.20;
+  col*=mix(vec3(1.),vec3(.52,.62,.80),gliderShade(vW));
   float ed=mistR(q+(texture2D(uNoise,q*.006).rg-.5)*120.);
   al=thick*ed*${lvl ? 'smoothstep(-3.,13.,vH)*.5' : '.97'}*smoothstep(${lvl ? '30.,130.' : '6.,60.'},dist);`
   });
@@ -1020,13 +1023,14 @@ const craftU = { uFlex: { value: 0 }, uTurn: { value: 0 }, uGust: { value: 0 } }
   const body = new THREE.Mesh(b.build(), objMat({ nosh: true, bump: '.12' })); body.frustumCulled = false; craft.add(body); pilot = new THREE.Mesh(pb.build(), body.material); pilot.frustumCulled = false; craft.add(pilot);
 }
 /* cloth and light trails that remember where you have been */
+const P_YAW = () => U.uYaw.value;
 class Ribbon {
   constructor(n, w, colA, colB, o = {}) {
     this.n = n; this.pts = Array.from({ length: n }, () => new V3()); this.w = w; this.o = o; const g = new THREE.BufferGeometry(); this.pos = new Float32Array(n * 6); const k = new Float32Array(n * 4), idx = [];
     for (let i = 0; i < n; i++) { k[i * 4] = i / (n - 1); k[i * 4 + 1] = 0; k[i * 4 + 2] = i / (n - 1); k[i * 4 + 3] = 1; if (i < n - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 6).fill(.577), 3)); g.setAttribute('aK', new THREE.BufferAttribute(k, 2)); g.setIndex(idx);
     this.u = { uA: { value: colA }, uB: { value: colB }, uO: { value: 1 } };
-    this.mesh = new THREE.Mesh(g, mat({ side: 2, transparent: !!o.light, add: o.light, nofog: o.light, uniforms: this.u, vd: 'attribute vec2 aK;varying vec2 vK;', fd: 'varying vec2 vK;uniform vec3 uA,uB;uniform float uO;', v1: 'vK=aK;', f: o.light ? 'col=mix(uA,uB,vK.x);al=pow(1.-vK.x,1.4)*smoothstep(0.,.08,vK.x)*(1.-abs(vK.y*2.-1.))*uO*smoothstep(9.,26.,length(vW-cameraPosition));' : 'vec3 c=mix(uA,uB,smoothstep(.2,1.,vK.x))*(1.+.2*step(.5,fract(vK.x*6.)));n=vec3(0.,1.,0.);col=lit(c,n,.9)+c*uSunCol*.25*pow(max(dot(normalize(vW-cameraPosition),uSun),0.),2.);' }));
+    this.mesh = new THREE.Mesh(g, mat({ side: 2, transparent: !!o.light, add: o.light, nofog: o.light, uniforms: this.u, vd: 'attribute vec2 aK;varying vec2 vK;', fd: 'varying vec2 vK;uniform vec3 uA,uB;uniform float uO;', v1: 'vK=aK;', f: o.light ? 'col=mix(uA,uB,vK.x);al=pow(1.-vK.x,1.4)*smoothstep(0.,.08,vK.x)*(1.-abs(vK.y*2.-1.))*uO*smoothstep(5.,17.,length(vW-cameraPosition));' : 'vec3 c=mix(uA,uB,smoothstep(.2,1.,vK.x))*(1.+.2*step(.5,fract(vK.x*6.)));n=vec3(0.,1.,0.);col=lit(c,n,.9)+c*uSunCol*.25*pow(max(dot(normalize(vW-cameraPosition),uSun),0.),2.);' }));
     this.mesh.frustumCulled = false; if (o.light) this.mesh.renderOrder = 8; scene.add(this.mesh); this.side = new V3(1, 0, 0);
   }
   reset(p) { this.pts.forEach(q => q.copy(p)); }
@@ -1034,7 +1038,7 @@ class Ribbon {
     const L = this.o.len || .3, P = this.pts, v = new V3(), v2 = new V3();
     if (this.o.light) { this.acc = (this.acc || 0) + dt; P[0].copy(head); if (this.acc > (this.o.rate || .03)) { this.acc = 0; for (let i = this.n - 1; i > 0; i--) P[i].copy(P[i - 1]); } }
     else { P[0].copy(head); for (let i = 1; i < this.n; i++) { const q = P[i], f = i / this.n; q.addScaledVector(back, dt * 14); q.y += Math.sin(t * 5 - i * .55 + (this.o.ph || 0)) * dt * 1.7 * f - dt * .6 * f; q.x += Math.cos(t * 4.1 - i * .5 + (this.o.ph || 0)) * dt * 1.5 * f; v.subVectors(q, P[i - 1]); const l = v.length() || 1; q.copy(P[i - 1]).addScaledVector(v, L / l); } }
-    for (let i = 0; i < this.n; i++) { v.subVectors(P[Math.min(this.n - 1, i + 1)], P[Math.max(0, i - 1)]); v2.subVectors(camera.position, P[i]); if (this.o.light) v.cross(v2); else v.cross(new V3(.2, 1, .1)); v.normalize().multiplyScalar(this.w * (this.o.light ? 1 + (this.fat || 0) * (1.6 + 5 * i / this.n) : (1 - .75 * i / this.n))); const k = i * 6, q = P[i]; this.pos[k] = q.x - v.x; this.pos[k + 1] = q.y - v.y; this.pos[k + 2] = q.z - v.z; this.pos[k + 3] = q.x + v.x; this.pos[k + 4] = q.y + v.y; this.pos[k + 5] = q.z + v.z; }
+    for (let i = 0; i < this.n; i++) { v.subVectors(P[Math.min(this.n - 1, i + 1)], P[Math.max(0, i - 1)]); v2.subVectors(camera.position, P[i]); if (this.o.light) v.cross(v2); else v.cross(new V3(.2, 1, .1)); v.normalize().multiplyScalar(this.w * (this.o.light ? 1.2 + (this.fat || 0) * (1.6 + 5 * i / this.n) : (1 - .75 * i / this.n))); const k = i * 6, q = this.o.light ? v2.copy(P[i]) : P[i]; if (this.o.light) { const f = i / this.n, a = i * .42 * this.o.sd - t * 5 * this.o.sd, r = .85 * f * (1.2 - f) * (.5 + (this.fat || 0)); q.x += Math.cos(P_YAW()) * Math.cos(a) * r; q.z -= Math.sin(P_YAW()) * Math.cos(a) * r; q.y += Math.sin(a) * r; } /* the air rolls up behind each tip */ this.pos[k] = q.x - v.x; this.pos[k + 1] = q.y - v.y; this.pos[k + 2] = q.z - v.z; this.pos[k + 3] = q.x + v.x; this.pos[k + 4] = q.y + v.y; this.pos[k + 5] = q.z + v.z; }
     this.mesh.geometry.attributes.position.needsUpdate = true;
   }
 }
@@ -1043,7 +1047,7 @@ const cloth = [
   [new Ribbon(16, .075, hex(0xd9bfa0), hex(0xefe3c8), { len: .12, ph: 2.4 }), new V3(-.06, 1.1, -.08)],
   [new Ribbon(24, .07, hex(0x7f9a86), hex(0xe6d6ae), { len: .2, ph: 0 }), new V3(.5, .4, -3.1)],
   [new Ribbon(24, .07, hex(0xc9b083), hex(0xd9765c), { len: .2, ph: 3 }), new V3(-.5, .4, -3.1)]];
-const wake = [[new Ribbon(40, .06, new V3(1, .95, .8), new V3(.7, .95, .95), { light: true, rate: .035 }), new V3(5.4, 2.1, -.6)], [new Ribbon(40, .06, new V3(1, .95, .8), new V3(.7, .95, .95), { light: true, rate: .035 }), new V3(-5.4, 2.1, -.6)]];
+const wake = [[new Ribbon(40, .06, new V3(1, .95, .8), new V3(.7, .95, .95), { light: true, rate: .035, sd: 1 }), new V3(5.4, 2.1, -.6)], [new Ribbon(40, .06, new V3(1, .95, .8), new V3(.7, .95, .95), { light: true, rate: .035, sd: -1 }), new V3(-5.4, 2.1, -.6)]];
 /* ===== tidebacks: gentle giants with gardens on their backs ===== */
 const curve = (T, Y) => t => { let i = 0; while (i < T.length - 2 && t > T[i + 1]) i++; const u = clamp((t - T[i]) / (T[i + 1] - T[i])), a = Y[Math.max(0, i - 1)], b = Y[i], c = Y[i + 1], d = Y[Math.min(Y.length - 1, i + 2)]; return Math.max(.01, .5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u * u * u)); };
 const TB_T = [0, .03, .08, .15, .22, .31, .45, .6, .75, .88, 1];
@@ -1501,7 +1505,9 @@ const meadowPct = () => MEADOW.pts.filter(p => maskAt(p.x, p.z) > 110).length / 
 let sayQ = [], sayT = 0, sayLast = -99; const lineEl = $('line');
 function say(...a) { sayQ.push(...a); }
 function sayNow(...a) { sayQ = a; sayT = Math.min(sayT, .4); }
-function updateSay(dt) { sayT -= dt; if (sayT <= .6 && lineEl.classList.contains('on') && (sayT <= 0 || sayQ.length)) lineEl.classList.remove('on'); if (sayT <= 0 && sayQ.length) { const s = sayQ.shift(); lineEl.textContent = s; lineEl.classList.add('on'); sayT = 2.6 + s.length * .062; sayLast = S.t; } }
+function aside(k, s) { if (!sayQ.length && sayT <= 0 && S.t - sayLast > 22 && hintT <= 0) first(k, () => say(s)); } // small remarks wait for a silence, and are let go if there is none
+const HUSHED = 1.3; // the quiet left after every line
+function updateSay(dt) { sayT -= dt; if (sayT <= HUSHED && lineEl.classList.contains('on')) lineEl.classList.remove('on'); if (sayT <= 0 && sayQ.length) { const s = sayQ.shift(); lineEl.textContent = s; lineEl.classList.add('on'); sayT = HUSHED + 1.7 + s.length * .05; sayLast = S.t; } }
 let hintT = 0; function hint(s, d = 7) { $('hint').textContent = s; $('hint').classList.add('on'); hintT = d; }
 const once = new Set(), first = (k, f) => { if (!once.has(k)) { once.add(k); f(); } };
 const MURMUR = {
@@ -1529,75 +1535,73 @@ const overMist = (a0, R0, y0, y1) => (t, d, pos, look) => { const u = smooth(0, 
 const STAGES = {
   launch: { path: 'reeds', enter() { P.p.set(TOWER.x, TOWER.y + 3, TOWER.z + 24); P.yaw = 0; P.pitch = 0; P.sp = 30; STREAM.reeds.on = true; }, update() { if (S.st > 11) go('reeds'); }, target: () => new V3(690, 30, -20) },
   reeds: {
-    enter() { STREAM.reeds.on = true; say('Follow the lights. They are old rain, and they know the way.'); }, target: () => { const n = nextNote(); return S.near && n ? n.p : new V3(690, 40, -20); }, goal: () => S.near ? nextNote()?.p : null, count: () => S.notes, label: () => S.near && nextLamp() ? `Next note · ${S.notes + 1} of 7` : 'The Reedspires',
+    enter() { STREAM.reeds.on = true; say('Follow the lights. They know the way.'); }, target: () => { const n = nextNote(); return S.near && n ? n.p : new V3(690, 40, -20); }, goal: () => S.near ? nextNote()?.p : null, count: () => S.notes, label: () => S.near && nextLamp() ? `Next note · ${S.notes + 1} of 7` : 'The Reedspires',
     path: 'reeds', update(dt) {
-      const d = Math.hypot(P.p.x - 690, P.p.z + 20); if (!S.near && d < 270) { S.near = true; S.autoI = 99; STREAM.reeds.on = false; say('Something used to sing at night. The song broke, and the pieces blew in here.', 'Seven notes. I would like to hear it whole again. I think.'); }
+      const d = Math.hypot(P.p.x - 690, P.p.z + 20); if (!S.near && d < 270) { S.near = true; S.autoI = 99; STREAM.reeds.on = false; say('Something used to sing here at night. The song broke.', 'Seven notes. I would like to hear it whole again.'); }
       if (S.near) { drift(NOTES, dt); if (!S.notes && hintT <= 0) hint('Each big coral light is a note. Follow the gold arrow. Get close, and it will come to you.', 14); }
       if (S.near) for (const n of NOTES) if (!n.got && n.p.distanceTo(P.p) < 18) {
         n.got = true; S.notes++; if (S.notes === 1) hint('That is one! Six more, just like that.', 5); sound.note(S.notes - 1); burst(n.p, 40, [1, .6, .45], 18); ripple(n.p.x, n.p.z, 1); vis.white = .12; paintBloom(n.p.x, n.p.z, 90);
         if (S.notes === 2) say('Those are not rocks, out in the mist. Rocks do not have windows.');
         if (S.notes === 3) later(2.2, () => { sound.deep(0, .16); sayNow('That was not me.'); });
-        if (S.notes === 5) later(2, () => { if (S.notes > 6) return; sound.deep(1, .22); stir(.45, 6); sayNow('There it is again. An echo is never late.'); });
-        if (S.notes === 6) say('It is under the mist. It has always been under the mist.');
+        if (S.notes === 5) later(2, () => { if (S.notes > 6) return; sound.deep(1, .22); stir(.45, 6); });
+        if (S.notes === 6) say('It is under the mist. It always has been.');
       }
-      if (S.notes === 7 && !S.lock) { S.lock = true; later(1.2, () => { sound.deep(2, .34); stir(1, 9); }); setMood('morning'); grow(690, -20, 420, 9); play(14, overMist(.90, 560, 205, 238), () => yardScene(() => { S.lock = false; go('flats'); }), { btn: true }); sayNow('Something heard you.', 'Look at the mist. That hill was not there yesterday.'); }
+      if (S.notes === 7 && !S.lock) { S.lock = true; later(1.2, () => { sound.deep(2, .34); stir(1, 9); }); setMood('morning'); grow(690, -20, 420, 9); play(14, overMist(.90, 560, 205, 238), () => yardScene(() => { S.lock = false; go('flats'); }), { btn: true }); sayNow('Something heard you.', 'That hill was not there yesterday.'); }
     }
   },
   flats: {
-    enter() { STREAM.flats.on = true; sound.layer(1); say('One breath of wind, after a hundred days. It took a bedsheet with it.', 'They will want that back. It went south, where my rivers meet the sea.'); }, path: 'flats', target: () => new V3(205, 20, 800), label: () => 'The Saltglass',
-    update() { if (Math.hypot(P.p.x - 205, P.p.z - 800) < 180 + Math.max(0, G2.help - 9) * 12) { STREAM.flats.on = false; say('The sand is a strange shape here. No matter.'); go('calf'); } }
+    enter() { STREAM.flats.on = true; sound.layer(1); say('One breath of wind. It took a bedsheet south, to the sea.'); }, path: 'flats', target: () => new V3(205, 20, 800), label: () => 'The Saltglass',
+    update() { if (Math.hypot(P.p.x - 205, P.p.z - 800) < 180 + Math.max(0, G2.help - 9) * 12) { STREAM.flats.on = false; go('calf'); } }
   },
   calf: {
     enter() { say('There, by the water. It thinks it is a bird.'); }, target: () => S.found ? new V3(205, 22, 800) : sheet.pos, goal: () => S.found ? null : sheet.pos, count: () => S.hop || 0, label: () => 'Catch the bedsheet',
     update() {
       const near = !S.found && S.t - (S.hopT ?? -9) > 3.5 && sheet.pos.distanceTo(P.p) < 50 + Math.max(0, G2.help - 9) * 6; if (!near) return; S.hop = (S.hop || 0) + 1; S.hopT = S.t; burst(sheet.pos, 24, [1, .9, .7], 14); ripple(sheet.pos.x, sheet.pos.z, .6); sound.note(S.hop);
-      if (S.hop === 1) { say('Oh. Nearly.'); hint('Almost! Chase the sheet. Follow the gold arrow.', 6); }
+      if (S.hop === 1) { hint('Almost! Chase the sheet. Follow the gold arrow.', 6); }
       if (S.hop === 2) { say('There is no wind to carry it. So what is pulling it?'); hint('Once more. Catch the bedsheet.', 6); }
-      if (S.hop === 3) { S.found = true; S.lock = true; sound.chord(); setMood('gold'); grow(60, 860, 470, 9); sayNow('Got it. Now come up a little. Higher.', 'That is not a sandbar.', 'Something lay down here to sleep, once. And then it got up.'); later(6.5, () => sound.deep(1, .3));
+      if (S.hop === 3) { S.found = true; S.lock = true; sound.chord(); setMood('gold'); grow(60, 860, 470, 9); sayNow('Now come up a little. Higher.', 'Something lay down here to sleep, once. And then it got up.'); later(6.5, () => sound.deep(1, .3));
         play(17, (t, d, pos, look) => { const u = smooth(1, 11, t), tall = camera.aspect < 1; pos.set(205 + 20 * (1 - u), lerp(34, tall ? 400 : 270, u), 800 + lerp(120, 78, u)); look.set(205, 0, lerp(780, 800, u)); }, () => { S.lock = false; go('meadow'); }, { btn: true }); }
     }
   },
   meadow: {
-    enter() { sound.layer(2); S.near = false; say('I know what made it. I would rather you met it yourself.', 'First, may I ask for something? I had a meadow, west of here. It was my favorite.'); }, path: null, target: () => { if (!S.near) return new V3(MEADOW.x, groundAt(MEADOW.x, MEADOW.z) + 22, MEADOW.z); return STAGES.meadow.auto(); }, goal: () => S.near ? STAGES.meadow.auto() : null, count: () => meadowPct() * 12 | 0, label: () => S.near ? `Brown grass · ${Math.min(99, Math.round(meadowPct() / .62 * 100))}% awake` : 'The dry meadow',
+    enter() { sound.layer(2); S.near = false; say('I know what made it. I would rather you met it yourself.', 'I had a meadow, west of here. It was my favorite.'); }, path: null, target: () => { if (!S.near) return new V3(MEADOW.x, groundAt(MEADOW.x, MEADOW.z) + 22, MEADOW.z); return STAGES.meadow.auto(); }, goal: () => S.near ? STAGES.meadow.auto() : null, count: () => meadowPct() * 12 | 0, label: () => S.near ? `Brown grass · ${Math.min(99, Math.round(meadowPct() / .62 * 100))}% awake` : 'The dry meadow',
     auto() { if (!S.near) return STAGES.meadow.target(); if (!S.mp || S.mp.distanceTo(P.p) < 45 || S.st - S.mpT > 9) { const l = MEADOW.pts.filter(p => maskAt(p.x, p.z) < 110 && p.distanceTo(P.p) > 50); S.mp = (l.length ? l[(Math.random() * l.length) | 0] : MEADOW.pts[0]).clone(); S.mp.y += 7; S.mpT = S.st; } return S.mp; },
-    update() { const d = Math.hypot(P.p.x - MEADOW.x, P.p.z - MEADOW.z); if (!S.near && d < MEADOW.r + 30 + Math.max(0, S.st - 60) * 5) { S.near = true; hint('Fly low over the brown grass. It turns green under you.', 9); } if (S.near) { if (P.alt < 90) paintBloom(P.p.x, P.p.z, 46); if (G2.help > 14 && S.mp && S.t - (S.mg || -9) > 2) { S.mg = S.t; grow(S.mp.x, S.mp.z, 75, 2); } const m = meadowPct(); if (m > .3) first('m1', () => say('Yes. There. I remember that one, the little violet.')); if (m > .62 && !S.lock) { S.lock = true; sound.chord(); ripple(P.p.x, P.p.z, 1); grow(MEADOW.x, MEADOW.z, 260, 5); petals(60); S.kin = Math.min(1, S.kin + .1); sayNow('Thank you. I had been ashamed of it.'); later(4, () => { sound.deep(3, .34); stir(.8, 8); sayNow('Hold still.', 'It breathed in. Did you feel it? Everything leaned.'); }); later(11, () => { S.lock = false; S.near = false; go('arches'); }); } } }
+    update() { const d = Math.hypot(P.p.x - MEADOW.x, P.p.z - MEADOW.z); if (!S.near && d < MEADOW.r + 30 + Math.max(0, S.st - 60) * 5) { S.near = true; hint('Fly low over the brown grass. It turns green under you.', 9); } if (S.near) { if (P.alt < 90) paintBloom(P.p.x, P.p.z, 46); if (G2.help > 14 && S.mp && S.t - (S.mg || -9) > 2) { S.mg = S.t; grow(S.mp.x, S.mp.z, 75, 2); } const m = meadowPct(); if (m > .62 && !S.lock) { S.lock = true; sound.chord(); ripple(P.p.x, P.p.z, 1); grow(MEADOW.x, MEADOW.z, 260, 5); petals(60); S.kin = Math.min(1, S.kin + .1); sayNow('Thank you.'); later(4, () => { sound.deep(3, .34); stir(.8, 8); sayNow('It breathed in. Did you feel it?'); }); later(11, () => { S.lock = false; S.near = false; go('arches'); }); } } }
   },
-  arches: { enter() { STREAM.arches.on = true; say('Come away from the mist for a while. The red canyon has high walls.'); }, path: 'arches', target: () => new V3(-330, 26, 92), label: () => 'The Red Arches', update() { if (Math.hypot(P.p.x + 345, P.p.z - 88) < 75 + Math.max(0, G2.help - 14) * 10) { STREAM.arches.on = false; go('canyon'); } } },
+  arches: { enter() { STREAM.arches.on = true; say('Come away from the mist for a while.'); }, path: 'arches', target: () => new V3(-330, 26, 92), label: () => 'The Red Arches', update() { if (Math.hypot(P.p.x + 345, P.p.z - 88) < 75 + Math.max(0, G2.help - 14) * 10) { STREAM.arches.on = false; go('canyon'); } } },
   canyon: {
-    enter() { hint('Follow the canyon through the rings of light. The gold arrow points to the next one.', 9); say('I will tell you what they tell their children, on the Sill.'); }, target: () => { const v = veils.find(v => !v.done); return v ? new V3(v.a.x, 26, v.a.z) : new V3(-900, 24, -60); }, goal: () => { const v = veils.find(v => !v.done); return v ? (S.ring = S.ring || new V3()).set(v.a.x, 26, v.a.z) : null; }, count: () => veils.filter(v => v.done).length, label: () => veils.some(v => !v.done) ? 'Next ring' : 'The far pool',
+    enter() { hint('Follow the canyon through the rings of light. The gold arrow points to the next one.', 9); say('I will tell you what they tell their children.'); }, target: () => { const v = veils.find(v => !v.done); return v ? new V3(v.a.x, 26, v.a.z) : new V3(-900, 24, -60); }, goal: () => { const v = veils.find(v => !v.done); return v ? (S.ring = S.ring || new V3()).set(v.a.x, 26, v.a.z) : null; }, count: () => veils.filter(v => v.done).length, label: () => veils.some(v => !v.done) ? 'Next ring' : 'The far pool',
     update() {
-      for (let i = 0; i < veils.length; i++) { const v = veils[i]; if (v.done) continue; const dx = P.p.x - v.a.x, dz = P.p.z - v.a.z, al = dx * Math.sin(v.a.ang) + dz * Math.cos(v.a.ang), ac = Math.hypot(dx * Math.cos(v.a.ang) - dz * Math.sin(v.a.ang), P.p.y - 26); if (Math.abs(al) < 14 && ac < 85) { for (let j = 0; j <= i; j++) { if (!veils[j].done) { veils[j].done = true; veils[j].hit = 1; } } if (ac < 38) { sound.note(i); P.sp = Math.min(96, P.sp + 16); P.kick = 1; ripple(v.a.x, v.a.z, 1); burst(P.p, 26, [1, .8, .5], 22); } paintBloom(v.a.x, v.a.z, 110); if (i === 1) sayNow('One night they heard something under the mist. Very large. Very slow.'); if (i === 3) sayNow('Nobody went to look. They hung bells, and rang them until it stopped.'); } }
-      if (!S.lock && Math.hypot(P.p.x + 900, P.p.z + 60) < 130) { S.lock = true; veils.forEach(v => { if (!v.done) { v.done = true; v.hit = .6; } }); setMood('night'); grow(-820, -20, 460, 9); later(2, () => { sound.deep(4, .42); stir(1.35, 10); }); play(14, overMist(-1.36, 560, 238, 205), () => towerScene(() => { S.lock = false; go('wood'); }), { btn: true }); sayNow('It never stopped. It only got quieter.', 'There. It knows someone is coming.'); }
+      for (let i = 0; i < veils.length; i++) { const v = veils[i]; if (v.done) continue; const dx = P.p.x - v.a.x, dz = P.p.z - v.a.z, al = dx * Math.sin(v.a.ang) + dz * Math.cos(v.a.ang), ac = Math.hypot(dx * Math.cos(v.a.ang) - dz * Math.sin(v.a.ang), P.p.y - 26); if (Math.abs(al) < 14 && ac < 85) { for (let j = 0; j <= i; j++) { if (!veils[j].done) { veils[j].done = true; veils[j].hit = 1; } } if (ac < 38) { sound.note(i); P.sp = Math.min(96, P.sp + 16); P.kick = 1; ripple(v.a.x, v.a.z, 1); burst(P.p, 26, [1, .8, .5], 22); } paintBloom(v.a.x, v.a.z, 110); if (i === 1) sayNow('One night they heard something under the mist. Very large. Very slow.'); if (i === 3) sayNow('Nobody went to look. They rang bells until it stopped.'); } }
+      if (!S.lock && Math.hypot(P.p.x + 900, P.p.z + 60) < 130) { S.lock = true; veils.forEach(v => { if (!v.done) { v.done = true; v.hit = .6; } }); setMood('night'); grow(-820, -20, 460, 9); later(2, () => { sound.deep(4, .42); stir(1.35, 10); }); play(14, overMist(-1.36, 560, 238, 205), () => towerScene(() => { S.lock = false; go('wood'); }), { btn: true }); sayNow('It never stopped. It only got quieter.'); }
     }
   },
   // the way round: a wood with lanterns nobody has lit in a long time
   wood: {
-    enter() { STREAM.wood.on = true; S.near = false; for (const l of [...HUSH.lamps, ...HUSH.far]) l.got = l.lit = false; setMood('wood'); sound.layer(1); say('They are ringing for you to come back.', 'Go round by the Hush instead. They do not like it in there. They will not follow.'); },
+    enter() { STREAM.wood.on = true; S.near = false; for (const l of [...HUSH.lamps, ...HUSH.far]) l.got = l.lit = false; setMood('wood'); sound.layer(1); say('They are ringing for you to come back.', 'Go round by the Hush. They will not follow you there.'); },
     path: 'wood', target: () => nextLamp()?.p || new V3(-405, 34, -358), goal: () => S.near ? nextLamp()?.p : null, count: () => HUSH.lamps.filter(l => l.got).length, label: () => S.near && nextLamp() ? `Dark lantern · ${Math.min(4, HUSH.lamps.filter(l => l.got).length + 1)} of 4` : S.near ? 'Toward the lake' : 'The Hush',
     auto() { if (S.near) return STAGES.wood.target(); const c = STREAM.wood, [, i] = c.near(P.p); S.autoI = Math.max(S.autoI || 0, i); return S.autoI < c.n - 3 ? c.P[Math.min(c.n, S.autoI + 8)] : HUSH.lamps[0].p; },
     update(dt) {
       const d = Math.hypot(P.p.x - WOOD.x, P.p.z - WOOD.z); if (!S.near && d < 200 + Math.max(0, S.st - 60) * 5 && P.p.y < 140) { S.near = true; STREAM.wood.on = false; hint('Somebody hung lanterns here. Fly close to light them.', 8); }
       if (!S.near) return; const n = nextLamp(); if (n && (Math.hypot(n.p.x - P.p.x, n.p.z - P.p.z) < 18 + Math.max(0, G2.help - 9) * 5 && Math.abs(P.p.y - n.p.y) < 34 + G2.help)) {
         n.got = n.lit = true; const k = HUSH.lamps.filter(l => l.got).length; sound.note(k); burst(n.at, 26, [1, .66, .3], 9, 1.3);
-        if (k === 1) sayNow('So they could find the way out again. That was the idea.');
-        if (k === 2) say('Look how the trees lean. Every one the same way. Toward the lake.');
-        if (k === 3) { say('This is not a road. Nobody made it. Something came through, once, being careful.'); later(2.5, () => sound.deep(3, .26)); }
+        if (k === 2) say('Every tree leans the same way. Toward the lake.');
+        if (k === 3) { later(2.5, () => sound.deep(3, .26)); }
         if (k === 4) { S.lock = true; sayNow('Shh.'); HUSH.far.forEach((l, i) => later(.4 + i * .3, () => { l.lit = true; sound.note(i); })); // the rest light by themselves, then something breathes out
-          later(2.6, () => { sound.breathe(); sound.deep(4, .42); stir(.9, 7); [...HUSH.far].reverse().concat([...HUSH.lamps].reverse()).forEach((l, i) => later(.4 + i * .38, () => { l.lit = false; burst(l.at, 8, [.5, .5, .5], 4, 1); })); }); later(5.6, () => sayNow('It breathed out. All that way off, and it put out the lights.')); later(9.5, () => { S.lock = false; S.near = false; go('mist'); }); }
+          later(2.6, () => { sound.breathe(); sound.deep(4, .42); stir(.9, 7); [...HUSH.far].reverse().concat([...HUSH.lamps].reverse()).forEach((l, i) => later(.4 + i * .38, () => { l.lit = false; burst(l.at, 8, [.5, .5, .5], 4, 1); })); }); later(5.6, () => sayNow('It breathed out.')); later(9.5, () => { S.lock = false; S.near = false; go('mist'); }); }
       }
     }
   },
   mist: {
-    enter() { STREAM.mist.on = true; setMood('night'); sound.layer(1); say('There is the lake.', 'You can turn back. I would not mind. But I think you should go down.'); }, path: 'mist', target: () => { const n = nextDream(); return S.deep && n ? n.p : new V3(0, 30, 60); }, goal: () => S.deep ? nextDream()?.p : null, count: () => S.dreams || 0, label: () => S.deep ? `Deeper · ${(S.dreams || 0) + 1} of 5` : 'Into the mist',
+    enter() { STREAM.mist.on = true; setMood('night'); sound.layer(1); say('You can turn back. I would not mind. But I think you should go down.'); }, path: 'mist', target: () => { const n = nextDream(); return S.deep && n ? n.p : new V3(0, 30, 60); }, goal: () => S.deep ? nextDream()?.p : null, count: () => S.dreams || 0, label: () => S.deep ? `Deeper · ${(S.dreams || 0) + 1} of 5` : 'Into the mist',
     update(dt) {
-      if (U.uCamMist.value > .5) first('inmist', () => sayNow('Trail your hand in it. It is only rain, waiting.')); if (!S.deep && Math.hypot(P.p.x, P.p.z - 60) < 290 + Math.max(0, G2.help - 14) * 6) { S.deep = true; great.hidden = false; STREAM.mist.on = false; hint('Follow each green light down. Get close, and it will come to you.', 9); }
+      if (!S.deep && Math.hypot(P.p.x, P.p.z - 60) < 290 + Math.max(0, G2.help - 14) * 6) { S.deep = true; great.hidden = false; STREAM.mist.on = false; hint('Follow each green light down. Get close, and it will come to you.', 9); }
       if (S.deep) drift(DREAMS, dt); if (!S.deep) return;
       for (const n of DREAMS) if (!n.got && n === DREAMS.cur && n.p.distanceTo(P.p) < 21) {
         n.got = true; S.dreams = (S.dreams || 0) + 1; sound.note(5 - S.dreams); burst(n.p, 44, [.45, 1, .8], 18); vis.white = .06; const k = S.dreams;
-        if (k === 1) { sayNow('Lower. It is all right. There used to be streets here.'); later(3, () => sound.deep(2, .2)); }
-        if (k === 2) { sayNow('They were always in a hurry. They built up, and up. Then one day it was quiet.'); }
+        if (k === 1) { sayNow('Lower. There used to be streets here.'); later(3, () => sound.deep(2, .2)); }
         if (k === 3) { sayNow('That was very close.'); sound.deep(4, .4); great.u.uGlow.value = 1; }
-        if (k === 4) { sayNow('Keep going. Do not turn around.', 'It is all right. I would tell you.'); later(2, () => { sound.deep(5, .34); great.u.uGlow.value = 1.2; }); }
+        if (k === 4) { sayNow('Keep going. Do not turn around.'); later(2, () => { sound.deep(5, .34); great.u.uGlow.value = 1.2; }); }
       }
       if (S.dreams === 5) go('great');
     }
@@ -1615,23 +1619,22 @@ const STAGES = {
     },
     update(dt) {
       const t = S.gt += dt, out = tmp.set(-Math.cos(great.yaw), 0, Math.sin(great.yaw)); if (t < 16) { const e = eyeAt(13 + Math.sin(t * .5) * 1.2, (camera.aspect < 1 ? -5.2 : -4.2) + Math.sin(t * .8) * .7, camera.aspect < 1 ? -.6 : -2); P.p.copy(e); P.yaw = Math.atan2(-out.x, -out.z) - .35; P.pitch = .06; P.roll = Math.sin(t * .7) * .05; P.sp = 17; }
-      U.uEyeP.value.copy(eyeAt(0)); U.uEye.value = smooth(4, 7, t) * smooth(15.5, 14.5, t); great.u.uWave.value = Math.max(0, t - .6) * 1.15; if (t > 3.6) first('eye', () => { great.wakeT = 1; sound.deep(2, .3); }); if (t > 7.4) first('g0', () => sayNow('There.', 'She heard the bells, and thought she was hurting them. So she held her breath.'));
+      U.uEyeP.value.copy(eyeAt(0)); U.uEye.value = smooth(4, 7, t) * smooth(15.5, 14.5, t); great.u.uWave.value = Math.max(0, t - .6) * 1.15; if (t > 3.6) first('eye', () => { great.wakeT = 1; sound.deep(2, .3); }); if (t > 7.4) first('g0', () => sayNow('She heard the bells, and thought she was hurting them. So she held her breath.'));
       if (t > 14.4) first('exhale', () => { sound.breathe(); sound.song(38, .26); vis.white = .45; const e = eyeAt(10, -6, 26); for (let i = 0; i < 70; i++) sparks.push({ p: e.clone().add(new V3((Math.random() - .5) * 30, Math.random() * 16, (Math.random() - .5) * 30)), v: new V3(Math.sin(great.yaw) * 18 + (Math.random() - .5) * 20, 5 + Math.random() * 14, Math.cos(great.yaw) * 18 + (Math.random() - .5) * 20), c: [[1, .82, .5], [.6, 1, .8]][i % 2], t: 0, l: 3 + Math.random() * 2, s: 1.2 }); });
       if (t < 14.9) vis.holeT = 0; else { vis.holeT = 760; vis.holeK = .45; first('open', () => { sound.chord(); setMood('clear'); vis.rainT = 1; sound.layer(4); }); }
-      if (t > 16) first('g1', () => grow(0, 60, 760, 16)); if (t > 18.5) first('g4', () => sayNow('That is all the wind ever was. Her, asleep, and happy.', 'Nobody had ever come close enough to see.'));
-      if (t > 30.6) first('g2', () => { later(6, () => sound.chord()); sayNow('Someone has climbed the bell tower.', 'They are taking the bells down.', 'No. They are tuning them, to her.'); }); if (t > 30) { vis.rainT = 0; vis.bowT = 1; } if (t > 43.5) first('g3', () => sayNow('There. That is what I sound like.', 'You can let that small breeze out of your sails now. It knows the way home.'));
+      if (t > 16) first('g1', () => grow(0, 60, 760, 16)); if (t > 18.5) first('g4', () => sayNow('That is all the wind ever was. Her, asleep, and happy.'));
+      if (t > 30.6) first('g2', () => { later(6, () => sound.chord()); sayNow('They are taking the bells down.', 'No. They are tuning them, to her.'); }); if (t > 30) { vis.rainT = 0; vis.bowT = 1; } if (t > 43.5) first('g3', () => sayNow('You can let that small breeze out of your sails now. It knows the way home.'));
     }, target: () => null
   },
-  free: { enter() { S.kin = Math.max(S.kin, .8); vis.mistT = .0; for (const k in STREAM) STREAM[k].on = true; sound.layer(4); if (!S.resumed) { card('The wind is home', 'Stay as long as you like. The valley has more to show you.'); say('Stay as long as you like. I have so much more to show you.'); } document.body.classList.add('free'); }, target: () => null, update() { if (bloomPct() > .9) first('full', () => { sayNow('You have touched every part of me. I will know your shadow anywhere.'); sound.chord(); }); } }
+  free: { enter() { S.kin = Math.max(S.kin, .8); vis.mistT = .0; for (const k in STREAM) STREAM[k].on = true; sound.layer(4); if (!S.resumed) { card('The wind is home', 'Stay as long as you like. The valley has more to show you.'); } document.body.classList.add('free'); }, target: () => null, update() { if (bloomPct() > .9) first('full', () => { sayNow('You have touched every part of me. I will know your shadow anywhere.'); sound.chord(); }); } }
 };
 /* the old city, noticed in passing and never explained */
 function relics() {
   if (cine || S.stage === 'title' || S.stage === 'launch') return; const near = (q, d) => q && q.distanceTo(P.p) < d;
-  if (CITY.lines.some(q => near(q, 48))) first('c-line', () => say('Look. They had washing lines too.'));
-  if (near(CITY.train, 95)) first('c-train', () => say('It is still waiting for someone to get on.'));
-  if (near(CITY.lamps[0], 70)) first('c-lamp', () => say('One of these still comes on at dusk. I have never found the switch.'));
-  if (near(CITY.bus, 60)) first('c-bus', () => say('It stopped here to let somebody off. I grew round it, so it would not be lonely.'));
-  if (near(CITY.hill, 90)) first('c-hill', () => say('That one had a very good view, once. It still does. It is only lower.'));
+  if (CITY.lines.some(q => near(q, 48))) aside('c-line', 'They had washing lines too.');
+  if (near(CITY.train, 95)) aside('c-train', 'It is still waiting for someone to get on.');
+  if (near(CITY.lamps[0], 70)) aside('c-lamp', 'One of these still comes on at dusk. I have never found the switch.');
+  if (near(CITY.bus, 60)) aside('c-bus', 'I grew round it, so it would not be lonely.');
 }
 /* everything that breathes, breathes together */
 function signs(dt) {
@@ -1708,11 +1711,11 @@ function flight(dt) {
   P.turn = damp(P.turn || 0, turn, 5, dt); P.yaw += P.turn * dt * (1 - .18 * smooth(50, 100, P.sp));
   let pt = P.iy * (P.iy > 0 ? .62 : .72); if (P.p.y > 300) pt = Math.min(pt, (330 - P.p.y) / 50); const near = Math.max(at(0, P.sp * .28), gh); const clear = near + 4.2 - P.p.y; if (clear > -5) pt = Math.max(pt, clamp((clear + 5) * .075, 0, .75)); P.pitch = damp(P.pitch, pt, 2.7, dt);
   // dives give more than climbs take
-  const s = Math.sin(P.pitch); P.sp += (s < 0 ? -s * 38 : -s * 18) * dt; const cruise = (S.stage === 'launch' ? 25 : 30) + P.gust * 38; P.sp += (cruise - P.sp) * (P.sp > cruise ? .26 : .9 + P.gust) * dt;
+  const s = Math.sin(P.pitch); P.sp += (s < 0 ? -s * 54 : -s * 18) * dt; const cruise = (S.stage === 'launch' ? 25 : 30) + P.gust * 38; P.sp += (cruise - P.sp) * (P.sp > cruise ? .22 : .9 + P.gust) * dt;
   // streams carry you
   let st = 0; for (const k in STREAM) { const q = STREAM[k]; if (q.vis < .3) continue; const [d, i] = q.near(P.p); if (d < 17) { st = 1; const n = q.P[Math.min(q.n, i + 4)]; if (i < q.n - 5) { let a = Math.atan2(n.x - P.p.x, n.z - P.p.z) - P.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) < 1.3) { P.yaw += clamp(a, -1, 1) * dt * 1.0 * (1 - Math.abs(ix) * .8); P.p.y += clamp(n.y - P.p.y, -8, 8) * dt * .8 * (1 - Math.abs(iy) * .7); } else st = 0; } } }
   P.stream = damp(P.stream, st, 2, dt); if (st) { P.sp += (52 - P.sp) * dt * 1.1 * (P.sp < 52 ? 1 : 0); first('stream', () => hint('A thread of old wind, still going round. It will carry you.', 5)); }
-  P.sp = clamp(P.sp, 17, 90);
+  P.sp = clamp(P.sp, 17, 100);
   fwd.set(Math.sin(P.yaw) * Math.cos(P.pitch), Math.sin(P.pitch), Math.cos(P.yaw) * Math.cos(P.pitch)); P.p.addScaledVector(fwd, P.sp * dt); P.float = damp(P.float || 0, P.lift || 0, 2, dt); P.lift = damp(P.lift || 0, 0, 1.2, dt); P.p.y += P.float * dt;
   for (const q of SPIRES) { if (P.p.y > q.top) continue; const dx = P.p.x - q.x, dz = P.p.z - q.z, d = Math.hypot(dx, dz), R = q.r + 3; if (d < R && d > .01) { P.p.x += dx / d * (R - d) * Math.min(1, dt * 9); P.p.z += dz / d * (R - d) * Math.min(1, dt * 9); let a = Math.atan2(dx, dz) - P.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); P.yaw += clamp(a, -1, 1) * dt * 1.4; } }
   const g2 = groundAt(P.p.x, P.p.z); P.alt = P.p.y - g2; if (P.alt < 2.6) { P.p.y = damp(P.p.y, g2 + 2.7, 9, dt); if (P.p.y < g2 + 1.3) P.p.y = g2 + 1.3; P.alt = P.p.y - g2; }
@@ -1720,10 +1723,10 @@ function flight(dt) {
   // the valley notices how you fly
   if (!cine) {
     if (P.pitch < -.22) { P.dive = Math.min(1.5, P.dive + dt * 1.6); P.low = 99; } else P.dive = Math.max(0, P.dive - dt * .55); P.low = Math.min(P.low, P.alt);
-    if (P.dive > .35 && P.pitch > .04 && P.low < 17) { P.dive = 0; P.low = 99; P.lift = 11; P.sp = Math.min(100, P.sp + 13); P.kick = 1; S.kin = Math.min(1, S.kin + .045); S.breath = 1; ripple(P.p.x, P.p.z, 1); sound.note((Math.random() * 6) | 0); petals(34); if (Math.random() < .4) flourish(); paintBloom(P.p.x, P.p.z, 78); first('swoop', () => sayNow('Oh! Again. Do that again.')); }
+    if (P.dive > .35 && P.pitch > .04 && P.low < 17) { P.dive = 0; P.low = 99; P.lift = 11; P.sp = Math.min(100, P.sp + 13); P.kick = 1; S.kin = Math.min(1, S.kin + .045); S.breath = 1; ripple(P.p.x, P.p.z, 1); sound.note((Math.random() * 6) | 0); petals(34); if (Math.random() < .4) flourish(); paintBloom(P.p.x, P.p.z, 78); first('swoop', () => sayNow('Oh! Again.')); }
     if (P.alt < 16) S.kin = Math.min(1, S.kin + dt * .0045);
   }
-  const br = P.alt < 70 ? 24 + (70 - P.alt) * .34 + S.kin * 10 : 0; if (br && S.stage !== 'title') { paintBloom(P.p.x, P.p.z, br, clamp((80 - P.alt) / 40)); if (!cine && P.alt < 40 && g2 > 2 && S.st > 6) first('bloom', () => say('That tickles. Look behind you.')); }
+  const br = P.alt < 70 ? 24 + (70 - P.alt) * .34 + S.kin * 10 : 0; if (br && S.stage !== 'title') { paintBloom(P.p.x, P.p.z, br, clamp((80 - P.alt) / 40)); if (!cine && P.alt < 40 && g2 > 2 && S.st > 6) aside('bloom', 'That tickles. Look behind you.'); }
 }
 const wetAt = (x, z) => heightAt(x, z) < .5 || RIVERS.some((R, k) => { const L = R.P; for (let i = 0; i < L.length; i += 2) if (Math.abs(L[i].x - x) < 13 && Math.abs(L[i].z - z) < 13) return true; return false; });
 const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -1757,7 +1760,7 @@ function beasts(dt) {
 const fire = [];
 function lights(dt) {
   const t = S.t; glows.begin(); let best = null;
-  for (const s of SEEDS) { if (S.seeds.has(s.i)) continue; const d = s.p.distanceTo(P.p); if (d > 620) continue; if (d < 13 && !cine && S.stage !== 'title') { S.seeds.add(s.i); sound.pick(); S.run = S.t - (S.runT || 0) < 3 ? (S.run || 0) + 1 : 1; S.runT = S.t; if (S.run % 7 === 0) flourish(); burst(s.p, 12, [1, .88, .5], 10, .9); P.sp = Math.min(92, P.sp + 3); P.kick = Math.max(P.kick || 0, .3); S.kin = Math.min(1, S.kin + .006); S.breath = Math.min(1, S.breath + .2); P.lift = Math.max(P.lift || 0, 2.5); if (S.seeds.size <= 3) { ripple(s.p.x, s.p.z, 1); grow(s.p.x, s.p.z, 150, 3); petals(30); sound.note(S.seeds.size - 1); if (S.seeds.size === 1) say('Oh. That part of me was asleep.', 'It gave you a little breath, to go with the one in your sails.'); } else paintBloom(s.p.x, s.p.z, 62); if (fire.length < 9) fire.push(Math.random() * TAU); continue; } const k = smooth(620, 420, d), pull = d < 30 ? (30 - d) / 30 : 0; if (pull) s.p.lerp(P.p, pull * dt * 3.5); glows.put(s.p.x, s.p.y + Math.sin(t * 1.6 + s.ph) * .8, s.p.z, 1 * k, .80 * k, .42 * k, 3.4 + Math.sin(t * 3 + s.ph) * .4); }
+  for (const s of SEEDS) { if (S.seeds.has(s.i)) continue; const d = s.p.distanceTo(P.p); if (d > 620) continue; if (d < 13 && !cine && S.stage !== 'title') { S.seeds.add(s.i); sound.pick(); S.run = S.t - (S.runT || 0) < 3 ? (S.run || 0) + 1 : 1; S.runT = S.t; if (S.run % 7 === 0) flourish(); burst(s.p, 12, [1, .88, .5], 10, .9); P.sp = Math.min(92, P.sp + 3); P.kick = Math.max(P.kick || 0, .3); S.kin = Math.min(1, S.kin + .006); S.breath = Math.min(1, S.breath + .2); P.lift = Math.max(P.lift || 0, 2.5); if (S.seeds.size <= 3) { ripple(s.p.x, s.p.z, 1); grow(s.p.x, s.p.z, 150, 3); petals(30); sound.note(S.seeds.size - 1); if (S.seeds.size === 1) say('That part of me was asleep. It gave you a little breath.'); } else paintBloom(s.p.x, s.p.z, 62); if (fire.length < 9) fire.push(Math.random() * TAU); continue; } const k = smooth(620, 420, d), pull = d < 30 ? (30 - d) / 30 : 0; if (pull) s.p.lerp(P.p, pull * dt * 3.5); glows.put(s.p.x, s.p.y + Math.sin(t * 1.6 + s.ph) * .8, s.p.z, 1 * k, .80 * k, .42 * k, 3.4 + Math.sin(t * 3 + s.ph) * .4); }
   // a thin thread of light rises from the nearest sleeping ones, so there is always somewhere to go
   if (!cine && S.stage !== 'title' && !G2.goal && U.uCamMist.value < .3) { if (!(S.nsT > S.t)) { S.nsT = S.t + .4; const c = SEEDS.filter(s => !S.seeds.has(s.i) && (s.p.x - P.p.x) * fwd.x + (s.p.z - P.p.z) * fwd.z > 0).map(s => [s.p.distanceTo(P.p), s]).filter(q => q[0] < 420).sort((a, b) => a[0] - b[0]); S.ns = []; for (const [, s] of c) if (S.ns.length < 3 && S.ns.every(q => q.p.distanceTo(s.p) > 70)) S.ns.push(s); }
     for (const s of S.ns || []) { if (S.seeds.has(s.i)) continue; const d = s.p.distanceTo(P.p), k = smooth(14, 50, d) * smooth(430, 330, d); s.k = damp(s.k || 0, k, 2, dt); for (let i = 0; i < 9; i++) { const u = (i / 9 + t * .09 + s.ph) % 1, b = s.k * Math.sin(Math.min(1, u * 5) * Math.PI / 2) * (1 - u); glows.put(s.p.x + Math.sin(u * 5 + s.ph + t * .5) * (1 + u * 3), s.p.y + u * 34, s.p.z + Math.cos(u * 4 + s.ph) * u * 3, 1.4 * b, 1.0 * b, .46 * b, 3 + d * .024); } glows.put(s.p.x, s.p.y, s.p.z, .42 * s.k, .28 * s.k, .12 * s.k, 9 + d * .05); } }
@@ -1778,12 +1781,13 @@ function lights(dt) {
   // spray, dust and petals when you skim
   if (P.alt < 9 && !cine && !R.on && Math.random() < dt * 60 && sparks.length < 380) { const wet = heightAt(P.p.x, P.p.z) < .5, b = MASK[clamp(((P.p.z / SIZE + .5) * MASKN) | 0, 0, 255) * MASKN + clamp(((P.p.x / SIZE + .5) * MASKN) | 0, 0, 255)] > 120, sd = Math.random() < .5 ? -1 : 1; right.set(Math.cos(P.yaw), 0, -Math.sin(P.yaw)); sparks.push({ p: P.p.clone().addScaledVector(right, sd * (1 + Math.random() * 5)).setY(groundAt(P.p.x, P.p.z) + .4), v: new V3(right.x * sd * 5 + fwd.x * 8, 4 + Math.random() * 6, right.z * sd * 5 + fwd.z * 8), c: wet ? [.7, .95, 1] : b ? [[1, .55, .45], [1, .85, .45], [.75, .7, 1]][(Math.random() * 3) | 0] : [.9, .72, .45], t: 0, l: .9 + Math.random() * .8, s: wet ? 1.1 : .8 }); }
   // cutting through mist and cloud as if it were water
-  const mr = Math.hypot(P.p.x, P.p.z - 60), inM = smooth(480, 380, mr) * (vis.hole < 40 ? 1 : 0) * vis.mist, top = mistTop(P.p.x, P.p.z), dy = P.p.y - top, near = inM * smooth(24, 5, Math.abs(dy)); right.set(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
-  if (near > .05 && !cine) { cutMist(P.p.x + fwd.x * 6, P.p.z + fwd.z * 6, 17 + P.sp * .12, near); first('cut', () => sayNow('Trail your wing in it. It likes that.')); S.breath = Math.min(1, S.breath + dt * .2); }
+  const mr = Math.hypot(P.p.x, P.p.z - 60), inM = smooth(480, 380, mr) * (vis.hole < 40 ? 1 : 0) * vis.mist, top = mistTop(P.p.x, P.p.z), dy = P.p.y - top, near = inM * (dy > 0 ? smooth(62, 14, dy) : smooth(24, 5, -dy)), ahead = Math.max(0, dy) * 1.7; // skimming counts from well above, and the wake opens ahead where you can see it
+  right.set(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
+  if (near > .05 && !cine) { cutMist(P.p.x + fwd.x * (6 + ahead), P.p.z + fwd.z * (6 + ahead), 17 + P.sp * .12, near); S.breath = Math.min(1, S.breath + dt * .2); }
   healMist(dt); S.air = (S.air || 0) + (cine || S.stage === 'title' ? 0 : dt); S.cl = (S.cl || 0) + dt; let cl = 0; if (S.cl > .1) { S.cl = 0; S.inC = P.p.y > 30 && !cine && S.air > 6 ? inCloud(P.p, t) : 0; } cl = S.inC || 0;
   // into a cloud: white, close and quiet. Out of it: everything at once
-  S.wet = damp(S.wet || 0, cine ? 0 : smooth(.05, .5, cl), cl > .05 ? 6 : 9, dt); sound.muffle(S.wet > .06 ? S.wet : 0); if (S.wet > .55) S.inn = 1; if (S.inn && S.wet < .3) { S.inn = 0; if (!cine) { vis.white = Math.max(vis.white, .13); P.kick = Math.max(P.kick || 0, .8); S.breath = 1; P.sp = Math.min(90, P.sp + 5); sound.note((Math.random() * 3) | 0); for (let i = 0; i < 22; i++) { const a = i / 22 * TAU; tmp.copy(right).multiplyScalar(Math.cos(a)).addScaledVector(UP, Math.sin(a)); puffs.add(P.p.clone().addScaledVector(tmp, 4 + Math.random() * 3).addScaledVector(fwd, 3), tmp.clone().multiplyScalar(10 + Math.random() * 7).addScaledVector(fwd, P.sp * .55), 2.6 + Math.random() * 3, .9 + Math.random() * .8, Math.cos(a) > 0 ? -1.4 : 1.4); } first('cloud', () => say('Ha. You are wearing some of it.')); } }
-  const rate = Math.max(near, cl) * (S.stage === 'title' ? 0 : 1); if (rate > .08 && !cine) { S.pf = (S.pf || 0) + dt * rate * (44 + P.sp * .7); while (S.pf > 1) { S.pf--; const sd = Math.random() < .5 ? -1 : 1, o = 1.5 + Math.random() * 5; const q = P.p.clone().addScaledVector(right, sd * o).addScaledVector(fwd, 2 + Math.random() * 5); if (!cl) q.y = Math.min(q.y, top + Math.random() * 3); puffs.add(q, new V3(right.x * sd * (6 + Math.random() * 9) + fwd.x * P.sp * .45, 5 + Math.random() * 9 * (cl ? .6 : 1), right.z * sd * (6 + Math.random() * 9) + fwd.z * P.sp * .45), 3.6 + Math.random() * 4.6, 1.1 + Math.random() * 1.3, -sd * (1.6 + Math.random() * 1.4)); } }
+  S.wet = damp(S.wet || 0, cine ? 0 : smooth(.05, .5, cl), cl > .05 ? 6 : 9, dt); sound.muffle(S.wet > .06 ? S.wet : 0); if (S.wet > .55) S.inn = 1; if (S.inn && S.wet < .3) { S.inn = 0; if (!cine) { vis.white = Math.max(vis.white, .13); P.kick = Math.max(P.kick || 0, .8); S.breath = 1; P.sp = Math.min(90, P.sp + 5); sound.note((Math.random() * 3) | 0); for (let i = 0; i < 22; i++) { const a = i / 22 * TAU; tmp.copy(right).multiplyScalar(Math.cos(a)).addScaledVector(UP, Math.sin(a)); puffs.add(P.p.clone().addScaledVector(tmp, 4 + Math.random() * 3).addScaledVector(fwd, 3), tmp.clone().multiplyScalar(10 + Math.random() * 7).addScaledVector(fwd, P.sp * .55), 2.6 + Math.random() * 3, .9 + Math.random() * .8, Math.cos(a) > 0 ? -1.4 : 1.4); } aside('cloud', 'You are wearing some of it.'); } }
+  const rate = Math.max(near, cl) * (S.stage === 'title' ? 0 : 1); if (rate > .08 && !cine) { S.pf = (S.pf || 0) + dt * rate * (44 + P.sp * .7); while (S.pf > 1) { S.pf--; const sd = Math.random() < .5 ? -1 : 1, o = 1.5 + Math.random() * 5; const q = P.p.clone().addScaledVector(right, sd * o).addScaledVector(fwd, 2 + Math.random() * 5); if (!cl) { q.addScaledVector(fwd, ahead); q.y = Math.min(q.y, top + Math.random() * 3); } puffs.add(q, new V3(right.x * sd * (6 + Math.random() * 9) + fwd.x * P.sp * .45, 5 + Math.random() * 9 * (cl ? .6 : 1), right.z * sd * (6 + Math.random() * 9) + fwd.z * P.sp * .45), 3.6 + Math.random() * 4.6, 1.1 + Math.random() * 1.3, -sd * (1.6 + Math.random() * 1.4)); } }
   // low over water: a soft spray folds up behind each wing
   if (P.alt < 12 && !cine && !R.on && S.stage !== 'title' && wetAt(P.p.x, P.p.z)) { S.sf = (S.sf || 0) + dt * smooth(12, 6, P.alt) * (16 + P.sp * .7); while (S.sf > 1) { S.sf--; const sd = Math.random() < .5 ? -1 : 1; puffs.add(P.p.clone().addScaledVector(right, sd * (3 + Math.random() * 3)).addScaledVector(fwd, 3).setY(P.p.y - P.alt + .6), new V3(right.x * sd * 6 + fwd.x * P.sp * .5, 6 + Math.random() * 5, right.z * sd * 6 + fwd.z * P.sp * .5), 1.5 + Math.random() * 1.8, .9 + Math.random() * .6, -sd * 2); } }
   vis.veil = S.wet * .30; puffs.update(dt);
@@ -1796,21 +1800,21 @@ function cam(dt) {
   const asp = camera.aspect, tall = asp < 1; let fov;
   if (cine) { cine.t += dt; cine.cam(cine.t, cine.dur, camP, camL); if (cine.t < dt * 1.5 || cine.cut) { camera.position.copy(camP); lookP.copy(camL); cine.cut = false; } else { camera.position.lerp(camP, 1 - Math.exp(-dt * 3)); lookP.lerp(camL, 1 - Math.exp(-dt * 3)); } fov = cine.fov || (tall ? 72 : 52); camera.up.copy(UP); snapCam = true; if (cine.t >= cine.dur) endCine(); }
   else {
-    if (snapCam) { cYaw.v = P.yaw; cPit.v = P.pitch; } let a = P.yaw - cYaw.v; a = Math.atan2(Math.sin(a), Math.cos(a)); cYaw.v += a * (1 - Math.exp(-dt * 3.3)); cPit.v = damp(cPit.v, P.pitch, 3, dt); const k = smooth(26, 80, P.sp); P.kick = damp(P.kick || 0, 0, 2.6, dt);
+    if (snapCam) { cYaw.v = P.yaw; cPit.v = P.pitch; } let a = P.yaw - cYaw.v; a = Math.atan2(Math.sin(a), Math.cos(a)); cYaw.v += a * (1 - Math.exp(-dt * 3.3)); cPit.v = damp(cPit.v, P.pitch, 3, dt); const k = smooth(30, 82, P.sp); P.kick = damp(P.kick || 0, 0, 2.6, dt);
     const D = (tall ? 25 : 17) + k * 5 - P.kick * 3.5, hh = 4.6 + (P.alt > 60 ? 1 : 0) - cPit.v * 3.5; const s = Math.sin(cYaw.v), c = Math.cos(cYaw.v), cp = Math.cos(cPit.v * .7), sp = Math.sin(cPit.v * .7); camP.set(P.p.x - s * D * cp, P.p.y - sp * D + hh, P.p.z - c * D * cp); camP.y = Math.max(camP.y, groundAt(camP.x, camP.z) + 1.8); if (snapCam) camera.position.copy(camP); else { camera.position.x = damp(camera.position.x, camP.x, 14, dt); camera.position.z = damp(camera.position.z, camP.z, 14, dt); camera.position.y = damp(camera.position.y, camP.y, 9, dt); }
-    camL.set(P.p.x + s * 34 * cp, P.p.y + sp * 34 + (tall ? 8.6 : 3.6), P.p.z + c * 34 * cp); lookP.copy(camL); snapCam = false; const ro = CALM ? 0 : P.roll * .22; right.set(Math.cos(P.yaw), 0, -Math.sin(P.yaw)); camera.up.set(0, Math.cos(ro), 0).addScaledVector(right, -Math.sin(ro)); fov = (tall ? 74 : 60) + k * 17 + P.kick * 5;
+    camL.set(P.p.x + s * 34 * cp, P.p.y + sp * 34 + (tall ? 8.6 : 3.6), P.p.z + c * 34 * cp); lookP.copy(camL); snapCam = false; const ro = CALM ? 0 : P.roll * .22; right.set(Math.cos(P.yaw), 0, -Math.sin(P.yaw)); camera.up.set(0, Math.cos(ro), 0).addScaledVector(right, -Math.sin(ro)); fov = (tall ? 74 : 60) + k * 21 + P.kick * 5;
   }
   fovNow = damp(fovNow, fov, 2.6, dt); if (Math.abs(camera.fov - fovNow) > .02) { camera.fov = fovNow; camera.updateProjectionMatrix(); } camera.lookAt(lookP); camera.updateMatrixWorld();
 }
 
 /* --- one step of the world --- */
 const waits = []; function later(s, f) { waits.push({ s, f }); }
-let murmurAt = 38;
+let murmurAt = 70;
 function step(dt) {
   S.t += dt; S.st += dt; U.uTime.value = S.t; if (S.stage !== 'title' && S.stage !== 'intro') { if (R.on) resting(dt); else { guide(dt); flight(dt); } if (!R.on && (!cine || S.stage === 'great')) STAGES[S.stage].update(dt); }
   craft.position.copy(P.p); craft.rotation.set(-P.pitch, P.yaw, P.roll + (P.spin ? smooth(0, 1, 1 - P.spin) * TAU * P.spinD : 0)); craft.position.y += Math.sin(S.t * 1.3) * .12; if (S.wet > .05 && !CALM) { craft.rotation.z += Math.sin(S.t * 31) * .022 * S.wet; craft.rotation.x += Math.sin(S.t * 23) * .012 * S.wet; } craft.updateMatrixWorld(); craftU.uFlex.value = damp(craftU.uFlex.value, .28 + P.pitch * .7 + (P.kick || 0) * .4, 5, dt); craftU.uTurn.value = P.turn || 0; craftU.uGust.value = P.gust;
-  tmp.copy(fwd).negate(); const v = new V3(); for (const [r, o] of cloth) r.update(craft.localToWorld(v.copy(o)), tmp, Math.min(dt, .033), S.t); const tr = smooth(42, 64, P.sp) * .5 + smooth(.25, .95, Math.abs(P.turn || 0)) * .5 + smooth(-.18, -.5, P.pitch) * .3, fat = smooth(.45, 1, Math.abs(P.turn || 0)) + smooth(-.25, -.6, P.pitch) * .5; for (const [r, o] of wake) { r.fat = damp(r.fat || 0, fat, 3, dt); r.u.uO.value = damp(r.u.uO.value, tr, 3, dt); r.update(craft.localToWorld(v.copy(o)), tmp, dt, S.t); }
-  if (STAGES[S.stage]) wander(dt); riverMat.uniforms.uFlow.value = S.kin; streaks.userData.u.uDir.value.copy(fwd); streaks.userData.u.uO.value = cine ? 0 : Math.max(smooth(44, 80, P.sp) * .22, (S.wet || 0) * .5);
+  tmp.copy(fwd).negate(); const v = new V3(); for (const [r, o] of cloth) r.update(craft.localToWorld(v.copy(o)), tmp, Math.min(dt, .033), S.t); const tr = R.on || cine ? 0 : .58 + smooth(38, 62, P.sp) * .4 + smooth(.12, .7, Math.abs(P.turn || 0)) * .4 + smooth(-.1, -.45, P.pitch) * .3, fat = .3 + smooth(.25, .9, Math.abs(P.turn || 0)) + smooth(-.15, -.55, P.pitch) * .6; for (const [r, o] of wake) { r.fat = damp(r.fat || 0, fat, 3, dt); r.u.uO.value = damp(r.u.uO.value, tr, 3, dt); r.update(craft.localToWorld(v.copy(o)), tmp, dt, S.t); }
+  if (STAGES[S.stage]) wander(dt); riverMat.uniforms.uFlow.value = S.kin; streaks.userData.u.uDir.value.copy(fwd); streaks.userData.u.uO.value = cine ? 0 : Math.max(smooth(38, 74, P.sp) * .34, (S.wet || 0) * .5);
   if (Math.random() < dt * 9) { const q = SECRETS[1]; if (Math.hypot(P.p.x - q.x, P.p.z - q.z) < 260 && sparks.length < 300) sparks.push({ p: new V3(q.x + (Math.random() - .5) * 44, q.h + 40, q.z + (Math.random() - .5) * 44), v: new V3(3, -4, -4), c: [1, .62, .6], t: 0, l: 5, s: .9 }); }
   signs(dt); relics(); restNear(dt); beasts(dt); cam(dt); lights(dt); flock.update(dt, S.t, cYaw.v, (!cine || S.stage === 'intro') && U.uDeep.value < .3 && U.uCamMist.value < .3 && U.uWoodA.value < .3); updateBirds(dt, S.t, S.stage === 'title' ? 0 : Math.floor(clamp(S.kin * 1.25 - .12) * smooth(.4, .1, U.uDeep.value) * birds.n));
   for (let i = growers.length - 1; i >= 0; i--) { const g = growers[i]; g.t += dt; g.k += dt; if (g.k > .1 || g.t >= g.d) { g.k = 0; paintBloom(g.x, g.z, g.r * smooth(0, g.d, g.t)); } if (g.t >= g.d) growers.splice(i, 1); }
@@ -1827,7 +1831,7 @@ function step(dt) {
   for (let i = waits.length - 1; i >= 0; i--) if ((waits[i].s -= dt) <= 0) waits.splice(i, 1)[0].f();
   { const k = { launch: .3, reeds: .36, flats: .47, calf: .56, meadow: .72, arches: .74, canyon: .79, wood: .86, mist: .95 }[S.stage] ?? 1; if (S.kin > k) S.kin = k; } // trust is earned a chapter at a time
   updateSay(dt); if (hintT > 0 && (hintT -= dt) <= 0) $('hint').classList.remove('on');
-  if (!cine && STAGES[S.stage] && S.t - sayLast > murmurAt && !sayQ.length) { const m = MURMUR[moodWord()], l = m.find(q => !once.has(q)); murmurAt = 34 + Math.random() * 16; if (l) { once.add(l); say(l); } else sayLast = S.t; }
+  if (!cine && STAGES[S.stage] && S.t - sayLast > murmurAt && !sayQ.length && hintT <= 0) { const m = MURMUR[moodWord()], l = m.find(q => !once.has(q)); murmurAt = 85 + Math.random() * 35; if (l) { once.add(l); say(l); } else sayLast = S.t; }
   sound.update(smooth(18, 80, P.sp), P.gust, U.uCamMist.value, vis.rain, sign.depth, sign.breath); hud(tg);
 }
 let hudT = 0;
@@ -1873,7 +1877,7 @@ function resting(dt) {
     if (u >= 1) { R.ph = 'sit'; R.t = 0; R.line = 0; R.lt = 2.2; P.sp = 0; P.p.copy(R.end); P.yaw = q.yaw; seat(); sound.note(2); grow(q.x, q.z, 150, 16); burst(P.p, 14, [1, .95, .8], 6, 1.4); $('card').classList.add('small'); card(q.n, ''); if (!S.rests.has(q.n)) { S.rests.add(q.n); S.kin = Math.min(1, S.kin + .04); save(); } restUI(); }
   } else if (R.ph === 'sit') {
     P.pitch = damp(P.pitch, -.05, 2, dt); P.yaw = turnTo(P.yaw, q.yaw, .05); traveller.head.rotation.y = Math.sin(S.t * .23) * .5; traveller.head.rotation.x = -.08 + Math.sin(S.t * .31) * .07; traveller.legL.rotation.x = -1.42 + Math.sin(S.t * 1.7) * .06;
-    if (R.line < q.say.length && (R.lt -= dt) <= 0 && sayT < 0 && !sayQ.length) { say(q.say[R.line++]); R.lt = 7.5; }
+    if (R.line < q.say.length && (R.lt -= dt) <= 0 && sayT < 0 && !sayQ.length) { say(q.say[R.line++]); R.lt = 13; }
   } else if (R.ph === 'walk') walking(dt);
   else if (R.ph === 'out') { const u = R.t / 2.4; P.sp = lerp(4, 34, smooth(0, 1, u)); P.pitch = damp(P.pitch, .42 * (1 - smooth(.7, 1, u)), 3, dt); fwd.set(Math.sin(P.yaw) * Math.cos(P.pitch), Math.sin(P.pitch), Math.cos(P.yaw) * Math.cos(P.pitch)); P.p.addScaledVector(fwd, P.sp * dt); P.p.y += (1 - u) * 9 * dt; P.p.y = Math.max(P.p.y, groundAt(P.p.x, P.p.z) + 2.6); if (u >= 1) { R.on = null; R.ph = ''; U.uMow.value = 0; grassRest.visible = false; $('card').classList.remove('small'); R.cool = S.t + 6; P.lift = 5; P.kick = 1; restUI(); } }
   fwd.set(Math.sin(P.yaw) * Math.cos(P.pitch), Math.sin(P.pitch), Math.cos(P.yaw) * Math.cos(P.pitch)); P.alt = P.p.y - groundAt(P.p.x, P.p.z); P.vy = 0;
@@ -1929,11 +1933,11 @@ let invert = false; try { invert = localStorage.getItem('wind-invert') === '1'; 
 const climbIn = () => invert ? -input.y : input.y;
 const LESSON = [
   { k: 'left', touch: 'Slide your thumb left, and hold it there.', keys: 'Turn left. Move the mouse left, or hold the ← key.', dir: [-1, 0], done: () => input.x < -.3, need: 1.1, say: 'There. I felt you lean.' },
-  { k: 'right', touch: 'Now slide right.', keys: 'Now turn right. Mouse right, or the → key.', dir: [1, 0], done: () => input.x > .3, need: 1.1, say: 'And back again. Good.' },
-  { k: 'up', touch: 'Slide up to climb.', keys: 'Climb. Mouse up, or the ↑ key.', dir: [0, 1], touchI: 'Pull down to climb.', keysI: 'Pull back to climb. Mouse down, or the ↓ key.', done: () => climbIn() > .3, need: 1.0, say: 'You weigh about as much as a letter.' },
+  { k: 'right', touch: 'Now slide right.', keys: 'Now turn right. Mouse right, or the → key.', dir: [1, 0], done: () => input.x > .3, need: 1.1 },
+  { k: 'up', touch: 'Slide up to climb.', keys: 'Climb. Mouse up, or the ↑ key.', dir: [0, 1], touchI: 'Pull down to climb.', keysI: 'Pull back to climb. Mouse down, or the ↓ key.', done: () => climbIn() > .3, need: 1.0 },
   { k: 'down', touch: 'Slide down to swoop.', keys: 'Swoop down. Mouse down, or the ↓ key.', dir: [0, -1], touchI: 'Push up to swoop.', keysI: 'Push forward to swoop. Mouse up, or the ↑ key.', done: () => climbIn() < -.3, need: .9, say: 'Down is where the speed is kept.' },
-  { k: 'gust', touch: 'Press and hold Gust.', keys: 'Hold the mouse button, or Space, for a gust.', dir: null, done: () => input.gust, need: .8, say: 'That is the breeze in your sails. It has been wanting to run.' },
-  { k: 'light', touch: 'Now fly to the coral light. Follow the gold arrow.', keys: 'Now fly to the coral light. Follow the gold arrow.', dir: null, need: 0, say: 'That is all there is to it. The rest is looking.' }
+  { k: 'gust', touch: 'Press and hold Gust.', keys: 'Hold the mouse button, or Space, for a gust.', dir: null, done: () => input.gust, need: .8, say: 'That breeze has been wanting to run.' },
+  { k: 'light', touch: 'Now fly to the coral light. Follow the gold arrow.', keys: 'Now fly to the coral light. Follow the gold arrow.', dir: null, need: 0 }
 ];
 function teachWords(q) { const v = invert && q.touchI; $('teachT').textContent = isTouch ? (v ? q.touchI : q.touch) : v ? q.keysI : q.keys; $('teach').dataset.k = q.k; $('teachD').style.setProperty('--x', q.dir ? q.dir[0] : 0); $('teachD').style.setProperty('--y', q.dir ? q.dir[1] * (v ? 1 : -1) : 0); }
 const L = { i: -1, held: 0, wait: 0, t: 0, light: null };
@@ -1947,7 +1951,7 @@ function teach(i) {
 function loiter() { const a = Math.atan2(P.p.x - 40, P.p.z + 400) + .55; const x = 40 + Math.sin(a) * 190, z = -400 + Math.cos(a) * 190; return tmp.set(x, Math.max(groundAt(x, z) + 60, 172), z).clone(); }
 Object.assign(STAGES.launch, {
   path: null,
-  enter() { P.p.set(TOWER.x, TOWER.y + 3, TOWER.z + 24); P.yaw = 0; P.pitch = 0; P.sp = 26; L.i = -1; L.t = 0; say('Oh. You are hardly heavier than a seed.', 'No hurry. Let us find out how you work.'); },
+  enter() { P.p.set(TOWER.x, TOWER.y + 3, TOWER.z + 24); P.yaw = 0; P.pitch = 0; P.sp = 26; L.i = -1; L.t = 0; say('Oh. You are hardly heavier than a seed.'); },
   update(dt) {
     L.t += dt; if (S.auto) { teach(-1); if (S.st > 11) finishLesson(); return; }
     if (L.i < 0) { if (L.t > 6.5) teach(0); return; } const q = LESSON[L.i]; if (!q) return;
@@ -1958,7 +1962,7 @@ Object.assign(STAGES.launch, {
   goal: () => L.light && !L.light.got && LESSON[L.i] && LESSON[L.i].k === 'light' ? L.light.p : null, count: () => 0,
   target() { return this.goal() || (S.auto ? new V3(690, 30, -20) : null); }, label: () => 'Fly here', auto: () => STREAM.reeds.P[Math.min(STREAM.reeds.n, STREAM.reeds.near(P.p)[1] + 8)]
 });
-function passed(q) { L.wait = 2.6; $('teach').classList.add('done'); setTimeout(() => $('teach').classList.remove('done'), 1500); sound.note(L.i); S.kin = Math.min(1, S.kin + .01); if (q.k !== 'light') burst(P.p, 16, [1, .9, .6], 12, .9); sayNow(q.say); }
+function passed(q) { L.wait = 2.6; $('teach').classList.add('done'); setTimeout(() => $('teach').classList.remove('done'), 1500); sound.note(L.i); S.kin = Math.min(1, S.kin + .01); if (q.k !== 'light') burst(P.p, 16, [1, .9, .6], 12, .9); if (q.say) sayNow(q.say); }
 function finishLesson() { teach(-1); L.light = null; go('reeds'); }
 /* ===== hands, buttons, and the loop ===== */
 const body = document.body; let paused = false, letGo = () => { };
@@ -2010,11 +2014,11 @@ function begin(resume) {
 $('go').onclick = () => begin(false); $('cont').onclick = () => begin(true);
 /* the opening: one great shape to a picture, held long enough to look at, and the last one opens out into the whole valley */
 function intro() {
-  P.p.set(TOWER.x, TOWER.y + 3, TOWER.z + 14); sayQ = []; say('I am the valley. I have been holding my breath.', 'A hundred days without wind. The people say something in the mist has taken it.', 'One small breeze was left, asleep in a bedsheet. The one who mends the washing lines sewed it into these sails.', 'So nobody else can fly. And nobody else can go and look.');
+  P.p.set(TOWER.x, TOWER.y + 3, TOWER.z + 14); sayQ = []; const W4 = ['I am the valley. I have been holding my breath.', 'A hundred days without wind. They say something in the mist has taken it.', 'One small breeze was left, asleep in a bedsheet. Now it is sewn into these sails.', 'So nobody else can go and look.'];
   const tall = camera.aspect < 1, Y = YARD, D = [6.4, 7.6, 7.2, 9.4], T = [0, 6.4, 14, 21.2, 30.6]; let cur = -1; setMood('first'); updateMood(0, true);
   play(30.6, (t, d, pos, look) => {
     let i = 3; while (T[i] > t) i--; const u = clamp((t - T[i]) / D[i]), e = u * u * (3 - 2 * u);
-    if (i !== cur) { cur = i; cine.cut = true; } cloudMesh.visible = i !== 2; cine.fov = [tall ? 62 : 46, tall ? 66 : 48, tall ? 60 : 44, tall ? 72 : 56][i];
+    if (i !== cur) { cur = i; cine.cut = true; sayNow(W4[i]); } cloudMesh.visible = i !== 2; cine.fov = [tall ? 62 : 46, tall ? 66 : 48, tall ? 60 : 44, tall ? 72 : 56][i];
     if (i === 0) { pos.set(lerp(84, 98, u), lerp(118, 111, e), lerp(66, 92, u)); look.set(pos.x + 47, pos.y + (tall ? 15 : 9), pos.z + 94); }
     else if (i === 1) { pos.set(lerp(548, 560, u), lerp(24, 31, e), lerp(-176, -158, u)); look.set(pos.x + 55, pos.y + (tall ? 26 : 16), pos.z + 84); }
     else if (i === 2) { pos.set(Y.x + lerp(6, 3.5, u), Y.h + lerp(2.6, 4, e), Y.z + lerp(-12, -11, u)); look.set(Y.x - 11, Y.h + lerp(4, 6, e), Y.z + 3); }
@@ -2042,7 +2046,8 @@ function measure(ms) { if (TEST || document.hidden || ms > 400 || vis.fade < .9)
 function draw() { density(); const q = isTouch ? .8 : 1.1; updateChunks(q); updateTrees(q); lens.render(S.t); }
 moodName = 'first'; updateMood(0, true); resize(); renderer.setRenderTarget(null); renderer.compile(scene, camera); cloth.forEach(([r]) => r.reset(P.p)); wake.forEach(([r]) => r.reset(P.p));
 let last = 0;
-function frame(now) { requestAnimationFrame(frame); const ms = now - last; last = now; if (document.hidden || paused) return; measure(ms); step(Math.min(.05, ms / 1000)); draw(); }
+function frame(now) { requestAnimationFrame(frame); const ms = now - last; last = now; if (document.hidden || paused) return; measure(ms); const d = Math.min(.05, ms / 1000), late = Math.min(.5, ms / 1000) - d; if (late > 0) { sayT -= late; if (hintT > .1) hintT = Math.max(.1, hintT - late); } step(d); // words keep real time, even on a slow device
+   draw(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); pause(true); } sound.pause(document.hidden || paused); last = performance.now(); }); addEventListener('pagehide', save); setInterval(() => { if (!TEST) save(); }, 15000);
 window.claude?.hot?.snapshot?.(() => (STAGES[S.stage] ? snapshot() : null));
 if (TEST) { window.G = { pause, get paused() { return paused; }, HUSH, STAIR, TOWN, stairV, get invert() { return invert; }, teach, setInvert, cam: camera, snapshot, CITY, renderer, shotCam(e, l) { camera.position.copy(e); camera.up.set(0, 1, 0); camera.lookAt(l); camera.updateMatrixWorld(); draw(); }, yardScene, towerScene, RESTS, R, W, FOLK, YARD, startRest, endRest, startWalk, grow, snapMood: () => updateMood(0, true), G2, L, finishLesson, get mossa() { return mossa; }, SECRETS, RIVERS, S, P, U, vis, input, step, draw, go, begin, restore, STAGES, get cine() { return cine; }, bloomPct, skip, heightAt, BEASTS, moodWord, setMood, sound, info: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls }), run(n, dt = 1 / 30) { for (let i = 0; i < n; i++) step(dt); draw(); } }; }

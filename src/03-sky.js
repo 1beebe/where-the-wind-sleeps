@@ -1,0 +1,126 @@
+/* ===== sky, water, mist ===== */
+const RING = /* glsl */`uniform sampler2D uRing;
+vec4 ringAt(vec3 d,float fine){float el=asin(clamp(d.y,-1.,1.))/.7854;if(el<-.02||el>1.)return vec4(0.);
+ vec2 uv=vec2(atan(d.x,d.z)/6.28318+.5+uTime*.00012,el);
+ if(fine>.5){vec4 w=texture2D(uNoise,uv*vec2(34.,8.)+uTime*.0012);vec4 w2=texture2D(uNoise,uv*vec2(120.,28.));uv+=((w.rg-.5)*vec2(.0042,.018)+(w2.gb-.5)*vec2(.0012,.005));}
+ vec4 t=texture2D(uRing,uv);float s=max(dot(d,uSun),0.);float l=t.r;
+ vec3 c=mix(uCloudD,uCloudL,smoothstep(.12,.88,l));c=mix(c,uCloudD*vec3(.86,.93,1.06),smoothstep(.35,.0,l)*.45);
+ c+=uSunCol*(pow(s,5.)*.30+.10*smoothstep(.75,1.,l));
+ c=mix(c,mix(uHor,uMid,smoothstep(0.,.3,d.y)),clamp(t.b*.62+smoothstep(.20,.0,el)*.45,0.,.9));
+ return vec4(c,smoothstep(.18,.72,t.g)*smoothstep(-.02,.05,el));}
+`;
+const sky = new THREE.Mesh(new THREE.SphereGeometry(5000, 32, 20), mat({
+  side: THREE.BackSide, nofog: true, depthWrite: false, fd: RING,
+  v1: 'wp=p+cameraPosition;', v2: 'gl_Position.z=gl_Position.w*.99999;',
+  f: `vec3 d=normalize(vW-cameraPosition);col=skyCol(d);float s=max(dot(d,uSun),0.);
+ float y=max(d.y,0.);
+ // stars
+ if(uNight>.01){vec2 q=d.xz/(d.y+.4)*5.;vec2 c=floor(q*9.);float r=fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);vec2 f=fract(q*9.)-.5-.3*vec2(sin(r*40.),cos(r*70.));float st=step(.86,r)*smoothstep(.12,.0,length(f))*(.6+.4*sin(uTime*2.+r*90.));col+=vec3(1.,.95,.85)*st*uNight*smoothstep(.08,.4,d.y);
+  float au=texture2D(uNoise,vec2(d.x*.6+uTime*.004,d.z*.25)).r;float cur=pow(texture2D(uNoise,vec2(d.x*1.3+au*.4,uTime*.006)).g,2.);col+=mix(vec3(.2,.9,.7),vec3(.9,.4,.6),y)*cur*smoothstep(.12,.35,d.y)*smoothstep(.95,.5,d.y)*uNight*.55;}
+ // sun
+ col+=uSunCol*(smoothstep(.99935,.9997,s)*1.6+pow(s,700.)*.8)*(1.-uCamMist);
+ // two decks of painted cloud
+ vec2 uv=d.xz/(d.y+.10);float fade=smoothstep(.015,.16,d.y);
+ vec2 o=uSun.xz*.018;
+ float wv=texture2D(uNoise,uv*.021).g*.22;
+ float a=texture2D(uNoise,uv*.047+uTime*.0011+wv).r*.68+texture2D(uNoise,uv*.17+uTime*.002).g*.32;
+ float a2=texture2D(uNoise,(uv+o*8.)*.047+uTime*.0011+wv).r*.68+texture2D(uNoise,(uv+o*4.)*.17+uTime*.002).g*.32;
+ float th=1.-uCover;float m=smoothstep(th,th+.13,a)*fade;float l=clamp(.62+(a-a2)*3.6-(a-th)*.9,0.,1.);
+ vec3 cc=mix(uCloudD,uCloudL,l)+uSunCol*pow(s,8.)*.35*(1.-m*.5);
+ col=mix(col,cc,m*.46*smoothstep(.10,.42,d.y));
+ float ci=texture2D(uNoise,uv*vec2(.02,.09)+uTime*.0006).b*texture2D(uNoise,uv*.012+.3).r;col=mix(col,uCloudL,smoothstep(.26,.46,ci)*.15*fade*(1.-m));
+ // the great painted clouds
+ {vec4 g=ringAt(d,1.);col=mix(col,g.rgb,g.a);}
+ // rainbow after the rain
+ if(uRain>.01){float ang=acos(clamp(dot(d,-uSun*vec3(1.,-.05,1.)/length(uSun*vec3(1.,.05,1.))),-1.,1.));float q=(ang-.68)/.085;vec3 rb=clamp(vec3(1.-abs(q-.85)*2.2,1.-abs(q-.5)*2.4,1.-abs(q-.15)*2.4),0.,1.);col+=rb*.34*uRain*smoothstep(-.02,.1,d.y);}
+ vec3 mc=mix(uMistCol,uMistGlow,.45)+uSunCol*pow(s,4.)*.3;col=mix(col,mc,uCamMist*smoothstep(.9,-.1,d.y));col=mix(col,woodMist(d),uWoodA*smoothstep(.85,.05,d.y));col*=mix(vec3(1.),vec3(.13,.18,.23)*(.75+.6*smoothstep(-.3,.9,d.y)),uDeep);`
+}));
+sky.renderOrder = 3; /* last of the solid things, so hidden sky costs nothing */ sky.frustumCulled = false; scene.add(sky);
+
+const waterMat = mat({
+  transparent: true, depthWrite: true, fd: RING,
+  f: `float h=bake(vW.xz).a*80.-40.;if(abs(vW.x)>SIZE*.495||abs(vW.z)>SIZE*.495)h=-16.;float dep=max(-h,0.);
+ vec3 v=normalize(cameraPosition-vW);float dist=length(cameraPosition-vW);
+ vec2 q=vW.xz;vec4 w1=texture2D(uNoise,q*.011+vec2(uTime*.008,uTime*.005));vec4 w2=texture2D(uNoise,q*.043-vec2(uTime*.012,-uTime*.009));vec4 w3=texture2D(uNoise,q*.16+vec2(-uTime*.03,uTime*.02));
+ float ch=mix(.10,.035,smoothstep(50.,900.,dist))*(.6+uWind);
+ vec2 wv=(w1.rg-.5)*.9+(w2.rg-.5)*.8+(w3.rg-.5)*.6*smoothstep(260.,20.,dist);
+ vec2 pd=q-uPlayer.xz;float pl=length(pd);float low=smoothstep(26.,3.,uPlayer.y);wv+=low*normalize(pd+.001)*sin(pl*1.1-uTime*9.)*exp(-pl*.075)*2.2;
+ // still water: long glassy reaches that hold the sky, broken by a few bands where the wind touches down
+ float calm=smoothstep(.66,.52,w1.b+(uWind-.3)*.10);ch*=mix(1.,.13,calm);n=normalize(vec3(wv.x*ch*2.,1.,wv.y*ch*2.));
+ float fr=mix(.05,.30,calm)+.70*pow(1.-max(dot(n,v),0.),mix(4.2,1.7,calm));
+ vec3 r=reflect(-v,n);r.y=abs(r.y);vec3 rc=skyCol(r);
+ vec2 cu=r.xz/(r.y+.10);float ca=texture2D(uNoise,cu*.047+uTime*.0011).r*.68+texture2D(uNoise,cu*.17).g*.32;rc=mix(rc,uCloudL,smoothstep(1.-uCover,1.13-uCover,ca)*.45*smoothstep(.015,.16,r.y));{vec4 g=ringAt(r,0.);rc=mix(rc*.70,g.rgb,g.a*.95);}
+ vec3 sh=vec3(.24,.70,.66),dp=vec3(.02,.22,.36);vec3 body=mix(sh,dp,smoothstep(0.,13.,dep));
+ float lum=dot(uSunCol+uAmbS,vec3(.33));body*=mix(.55,1.,clamp(lum,0.,1.2))*(.6+.4*cloudShade(q));
+float nr=smoothstep(320.,30.,dist);{vec2 cq=q*.055+(w2.rg-.5)*.5;float c1=texture2D(uNoise,cq+uTime*.006).r,c2=texture2D(uNoise,cq*1.27-uTime*.007+.37).g;float lace=smoothstep(.045,.0,abs(c1-c2))*smoothstep(11.,1.5,dep)*nr;body+=vec3(.75,1.,.85)*lace*.34*lum;
+ float bed=smoothstep(.50,.62,texture2D(uNoise,q*.017+3.1).g);body=mix(body,body*vec3(.55,.82,.80),bed*smoothstep(12.,2.,dep)*.8);}
+ col=mix(body,rc,clamp(fr,0.,1.)*.92);
+ float sp=pow(max(dot(r,uSun),0.),220.);float gl=smoothstep(.55,.75,w3.b)*pow(max(dot(r,uSun),0.),18.);col+=uSunCol*(sp*1.7+gl*.75);
+ float fo=smoothstep(1.7,.0,dep+(w2.g-.5)*2.2+sin(uTime*.9+w1.r*22.)*.35);col=mix(col,vec3(1.,.97,.9)*(uAmbS+uSunCol*.6),fo*.6);
+ col+=vec3(.9,1.,.95)*low*exp(-pl*.16)*smoothstep(.45,.7,w3.r)*.5;
+ al=mix(smoothstep(-.1,1.6,dep)*.62+fo*.3,1.,smoothstep(1.,8.,dep));al=max(al,smoothstep(200.,900.,dist)*.95);col*=1.-.45*gliderShade(vW);if(uEye>.01){vec3 te=uEyeP-vW;float dl=length(te);vec3 rr=normalize(vec3(r.x*.55-v.x*.45,r.y,r.z*.55-v.z*.45));float gd=max(dot(rr,te/dl),0.);col+=vec3(1.,.50,.14)*uEye*(pow(gd,60.)*1.5+pow(gd,9.)*.30)*(.35+1.3*smoothstep(.42,.62,w3.r));}`
+});
+const water = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000, 24, 24).rotateX(-Math.PI / 2), waterMat); water.renderOrder = 1; scene.add(water);
+
+/* the furrow you cut in the mist, which slowly heals */
+const FN = 256, FUR = new Uint8Array(FN * FN), furTex = new THREE.DataTexture(FUR, FN, FN, THREE.RedFormat); furTex.magFilter = furTex.minFilter = THREE.LinearFilter; furTex.needsUpdate = true; U.uFurrow.value = furTex; let furLive = 0, furT = 0;
+function cutMist(x, z, r, a) { const cx = (x / 1240 + .5) * FN - .5, cz = ((z - 60) / 1240 + .5) * FN - .5, R = r / 1240 * FN; if (cx < R || cz < R || cx > FN - R - 1 || cz > FN - R - 1) return; for (let j = Math.ceil(cz - R); j <= cz + R; j++) for (let i = Math.ceil(cx - R); i <= cx + R; i++) { const d = Math.hypot(i - cx, j - cz) / R; if (d < 1) { const v = 255 * a * Math.pow(1 - d, .8); if (v > FUR[j * FN + i]) FUR[j * FN + i] = v; } } furLive = 12; }
+function healMist(dt) { if (furLive <= 0) return; furLive -= dt; furT += dt; if (furT < .066) return; const k = Math.exp(-furT * .30), s = furT > .05 ? 1 : 0; for (let i = 0; i < FUR.length; i++) if (FUR[i]) FUR[i] = Math.max(0, FUR[i] * k - s | 0); furT = 0; furTex.needsUpdate = true; }
+
+/* sea of mist: a rolling surface with a softer veil above it */
+const mistMats = [];
+for (const [lvl, sc, ro] of [[0, 1, 4], [7, 1.7, 5]]) {
+  const m = mat({
+    transparent: true, side: 2,
+    vd: 'varying float vH,vA;', fd: 'varying float vH,vA;',
+    v1: `vec2 gu=p.xz/620.;gu=gu*(.24+.76*abs(gu));wp.xz=clamp(uPlayer.xz,uMist.xy-520.,uMist.xy+520.)+gu*1100.;vec2 q=wp.xz;float lo=log2(1.+length(gu)*9.);float h1=textureLod(uNoise,q*.0011*${sc.toFixed(1)}+uTime*.0022,${lvl ? '2.5' : '1.6'}+lo*.7).r;float h2=textureLod(uNoise,q*.0043+vec2(-uTime*.004,uTime*.003),${lvl ? '4.' : '3.2'}+lo*.7).g;
+  float hh=(h1-.5)*52.+(h2-.5)*20.;vec2 pd=q-uPlayer.xz;hh+=furrowH(q)+domeY(q);wp.y=uMist.w+${lvl}.+hh;vH=hh;${LITE ? `
+  // phones shape the swell per corner of the net, and leave only the fine ripple to each pixel
+  float ee=5.+length(gu)*26.;vec2 oo=vec2(ee,0.);
+  #define HV(P) (textureLod(uNoise,(P)*.0011*${sc.toFixed(1)}+uTime*.0022,1.).r*52.+textureLod(uNoise,(P)*.0043+vec2(-uTime*.004,uTime*.003),1.5).g*20.+textureLod(uNoise,(P)*.013+uTime*.004,2.).r*8.+furrowH(P)*1.5+domeY(P))
+  float h0=HV(q);vA=h0;wn=vec3(h0-HV(q+oo),ee*.9,h0-HV(q+oo.yx));` : ''}`,
+    f: `vec2 q=vW.xz;float dist=length(vW-cameraPosition);
+  float e=6.;vec2 o=vec2(e,0.);
+  #define HM(P) (texture2D(uNoise,(P)*.0011*${sc.toFixed(1)}+uTime*.0022).r*52.+texture2D(uNoise,(P)*.0043+vec2(-uTime*.004,uTime*.003)).g*20.+texture2D(uNoise,(P)*.013+uTime*.004).r*8.+texture2D(uNoise,(P)*.034-uTime*.006).g*2.6+furrowH(P)*1.5+domeY(P))
+  ${LITE ? 'vec4 rp=texture2D(uNoise,q*.021+uTime*.004);float a=vA+(rp.g-.5)*5.;n=normalize(normalize(vN)+vec3(rp.b-.5,0.,rp.r-.5)*.8*smoothstep(700.,60.,dist));' : 'float a=HM(q);n=normalize(vec3(a-HM(q+o),e*.9,a-HM(q+o.yx)));'}
+  float g=bake(q).a*80.-40.;float thick=smoothstep(-2.,16.,vW.y-max(g,-39.));
+  float nl=clamp(dot(n,uSun)*.5+.5,0.,1.);vec3 v=normalize(vW-cameraPosition);
+  float big=smoothstep(-20.,16.,vH);float ton=smoothstep(.30,.92,nl)*.62+big*.38+(texture2D(uNoise,q*.0027+.4).g-.5)*.35;ton=mix(ton,.55+(ton-.55)*.30+(vH-uDome*.5)*.002,smoothstep(220.,620.,dist));vec3 shd=mix(uMistCol,uCloudD,.72)*.72+uMistGlow*.06;col=mix(shd,uMistCol*1.05+uSunCol*.07,smoothstep(.28,.74,ton));col=mix(col,uMistCol*1.04,smoothstep(500.,1100.,dist)*.5);col+=uSunCol*pow(max(dot(v,uSun),0.),6.)*.15*nl;
+  if(dist<420.${LITE && lvl ? '&&false' : ''}){float nr=smoothstep(420.,60.,dist);vec4 sw=texture2D(uNoise,q*.0125+vec2(uTime*.003,0.));float lv=a*.115+(sw.r-.5)*3.;float fr=fract(lv);float br=smoothstep(.42,.6,sw.g);float cr=smoothstep(.0,.08,fr)*smoothstep(.62,.10,fr);
+  col=mix(col,shd*1.02,(1.-smoothstep(.0,.55,1.-fr))*.38*nr*br);col+=(uMistCol*.20+uSunCol*.10)*cr*cr*nr*br;}
+  // slow cloud shadows lie across the white, so it never reads as an empty page
+  {float cs=smoothstep(.46,.53,texture2D(uNoise,q*vec2(.00085,.00125)+vec2(uTime*.0011,.37)).r+(texture2D(uNoise,q*.0075).g-.5)*.05);col=mix(col*vec3(.62,.68,.86),col,mix(1.,cs,smoothstep(15.,110.,dist)*(1.-uCamMist)));}
+  if(uShade.w>.01){float rr=length(q-uShade.xy)+(texture2D(uNoise,q*.006).r-.5)*46.;float wv=sin(rr*.058-uTime*1.5),rf=smoothstep(110.,190.,rr)*smoothstep(520.,300.,rr)*uShade.w;col=mix(col,col*vec3(.70,.77,.90),smoothstep(.15,.65,-wv)*rf*.75);col+=(uSunCol*.16+.05)*smoothstep(.55,.95,wv)*rf;
+  float bs=bodyS(q+(texture2D(uNoise,q*.004+uTime*.004).rg-.5)*40.,uShade.xy,uShade.z,17.,.32)*uShade.w;col=mix(col,shd*vec3(.34,.44,.56),bs*.92);}
+  float fw=furrow(q);col=mix(col,uMistCol*.74+uMistGlow*.22,smoothstep(.25,.9,fw)*.75);col+=(uSunCol*.22+.06)*smoothstep(.02,.16,fw)*(1.-smoothstep(.18,.42,fw))*(.5+nl);col+=uMistGlow*smoothstep(8.,-16.,vH)*.20;
+  col*=mix(vec3(1.),vec3(.52,.62,.80),gliderShade(vW));
+  float ed=mistR(q+(texture2D(uNoise,q*.006).rg-.5)*120.);
+  al=thick*ed*${lvl ? 'smoothstep(-3.,13.,vH)*.5' : '.97'}*smoothstep(${lvl ? '30.,130.' : '6.,60.'},dist);`
+  });
+  m.forceSinglePass = true; mistMats.push(m);
+  const g = new THREE.PlaneGeometry(1240, 1240, lvl ? 80 : isTouch ? 128 : 184, lvl ? 80 : isTouch ? 128 : 184).rotateX(-Math.PI / 2), ms = new THREE.Mesh(g, m); ms.position.set(0, 0, 60); ms.renderOrder = ro; ms.frustumCulled = false; scene.add(ms); mistMats[mistMats.length - 1].mesh = ms;
+}
+
+/* moods of light. The story moves through them. */
+const mood = (o) => { const r = {}; for (const k in o) r[k] = typeof o[k] === 'number' && o[k] > 255 ? hex(o[k]) : o[k]; return r; };
+const MOODS = {
+  dawn: mood({ el: .23, sun: hex(0xffb070).multiplyScalar(1.0), top: 0x22688f, mid: 0x7fb9ba, hor: 0xffc793, ambS: 0x6789a0, ambG: 0x65505a, fogT: 0xeebd9c, fog: .00044, cl: 0xffeccb, cd: 0xb98f9e, cover: .5, mist: 0xeed5c4, glow: 0x9fd8cf, night: 0 }),
+  morning: mood({ el: .52, sun: hex(0xfff0c8).multiplyScalar(.80), top: 0x1f629e, mid: 0x7fc6d6, hor: 0xe6efd2, ambS: 0x6f97ab, ambG: 0x5c6458, fogT: 0xa6cfdc, fog: .00043, cl: 0xffffff, cd: 0x6c8fb6, cover: .5, mist: 0xeaf3ec, glow: 0x86dccb, night: 0 }),
+  gold: mood({ el: .27, sun: hex(0xffb056).multiplyScalar(1.12), top: 0x235f94, mid: 0xb9b4a4, hor: 0xffbb74, ambS: 0x6d84a8, ambG: 0x6d5049, fogT: 0xf2bd90, fog: .00045, cl: 0xfff0cc, cd: 0xa17f98, cover: .53, mist: 0xdcaa88, glow: 0xd98f7c, night: 0 }),
+  dusk: mood({ el: .13, sun: hex(0xff7f62).multiplyScalar(.72), top: 0x1d3a63, mid: 0x5f6c97, hor: 0xf79a7c, ambS: 0x56699a, ambG: 0x4a3f5c, fogT: 0xa97d93, fog: .00052, cl: 0xffb59b, cd: 0x53587f, cover: .47, mist: 0x8ea3c4, glow: 0x4fe0cf, night: .9 }),
+  clear: mood({ el: .46, sun: hex(0xffe6b0).multiplyScalar(.88), top: 0x1c5c9e, mid: 0x7ac6dc, hor: 0xfff0c8, ambS: 0x78a4b8, ambG: 0x64705a, fogT: 0xa8d2de, fog: .00036, cl: 0xffffff, cd: 0x7197bc, cover: .46, mist: 0xeef4f5, glow: 0xa5efe0, night: 0 })
+};
+// the very first light: a low sun, deep shadow, one great lit cloud
+MOODS.first = mood({ el: .15, sun: hex(0xffa25c).multiplyScalar(1.18), top: 0x0f3a62, mid: 0x4d93a4, hor: 0xffb87c, ambS: 0x4c6a8c, ambG: 0x4a3c50, fogT: 0xd49a86, fog: .00046, cl: 0xffe2b4, cd: 0x7d6590, cover: .45, mist: 0xd9b0a6, glow: 0x8fb8c4, night: .12 });
+// moonlight through old trees: near-black teal, a pale green glow behind it
+MOODS.wood = mood({ el: .34, sun: hex(0xc4ead2).multiplyScalar(.62), top: 0x0c2838, mid: 0x1d5058, hor: 0x8fc2a8, ambS: 0x2f5660, ambG: 0x232c36, fogT: 0x5f9a94, fog: .0006, cl: 0x9cc6bc, cd: 0x234650, cover: .5, mist: 0xa4ccb8, glow: 0x4c9c92, night: .8 });
+MOODS.night = mood({ el: .16, sun: hex(0x9fb4d8).multiplyScalar(.42), top: 0x0f2140, mid: 0x2b4468, hor: 0x6f7f9c, ambS: 0x40587c, ambG: 0x2f3348, fogT: 0x546a88, fog: .0007, cl: 0x9db0cc, cd: 0x2f3f60, cover: .5, mist: 0x5f7898, glow: 0x3f9fa6, night: 1 });
+const moodNow = { el: .23, fog: .0005, cover: .5, night: 0 }; let moodName = 'dawn';
+const MU = { sun: 'uSunCol', top: 'uTop', mid: 'uMid', hor: 'uHor', ambS: 'uAmbS', ambG: 'uAmbG', fogT: 'uFogTint', cl: 'uCloudL', cd: 'uCloudD', mist: 'uMistCol', glow: 'uMistGlow' };
+function updateMood(dt, snap) {
+  const m = MOODS[moodName], k = snap ? 1 : 1 - Math.exp(-dt * .35);
+  for (const q in MU) U[MU[q]].value.lerp(m[q], k);
+  for (const q of ['el', 'fog', 'cover', 'night']) moodNow[q] = lerp(moodNow[q], m[q], k);
+  U.uFog.value = moodNow.fog; U.uCover.value = moodNow.cover; U.uNight.value = moodNow.night;
+  const a = Math.atan2(-.5, .75), e = moodNow.el; U.uSun.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+}

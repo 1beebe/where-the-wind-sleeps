@@ -1,0 +1,45 @@
+/* ===== the lens: bloom, sun shafts, colour ===== */
+let paintOn = 1;
+const lens = (() => {
+  const half = renderer.extensions.get('EXT_color_buffer_float') || renderer.extensions.get('EXT_color_buffer_half_float'); const type = half ? THREE.HalfFloatType : THREE.UnsignedByteType;
+  const rt = (s) => new THREE.WebGLRenderTarget(4, 4, { type, samples: s || 0, depthBuffer: s !== undefined, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, generateMipmaps: false });
+  const main = rt(TEST || isTouch ? 0 : 4), a = rt(), b = rt(), c = rt(), d = rt(), ry = rt();
+  main.depthTexture = new THREE.DepthTexture(4, 4);
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene(), tri = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3))); tri.frustumCulled = false; sc.add(tri);
+  const pass = (f, u) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: u, vertexShader: 'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'precision highp float;varying vec2 v;uniform sampler2D t;uniform vec2 px;' + f });
+  // the finished picture is drawn small on phones, then laid out large: each edge is found and followed, so slopes stay lines, not stairs
+  const fin = isTouch ? new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, generateMipmaps: false }) : null;
+  const u = () => ({ t: { value: null }, px: { value: new THREE.Vector2() } });
+  const bright = pass(`void main(){vec3 c=texture2D(t,v+px*vec2(-1.,-1.)).rgb+texture2D(t,v+px*vec2(1.,-1.)).rgb+texture2D(t,v+px*vec2(-1.,1.)).rgb+texture2D(t,v+px*vec2(1.,1.)).rgb;c=min(c*.25,vec3(3.));float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(1.02,1.7,l),1.);}`, u());
+  const blur = pass(`uniform vec2 dir;void main(){vec3 c=texture2D(t,v).rgb*.227;vec2 o=dir*px;c+=(texture2D(t,v+o*1.385).rgb+texture2D(t,v-o*1.385).rgb)*.316;c+=(texture2D(t,v+o*3.231).rgb+texture2D(t,v-o*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}`, { ...u(), dir: { value: new THREE.Vector2() } });
+  const rays = pass(`uniform vec3 sun;void main(){vec2 d=(sun.xy-v)/16.;vec2 p=v;vec3 s=vec3(0.);float w=1.;for(int i=0;i<16;i++){p+=d*.92;s+=texture2D(t,p).rgb*w;w*=.92;}gl_FragColor=vec4(s*.030*sun.z,1.);}`, { ...u(), sun: { value: new V3() } });
+  const out = pass(`uniform sampler2D b1,b2,r,nz,dz;uniform float ink;uniform float time,fade,white,asp,paint,deep,soft;
+ // a loaded brush: each touch takes the calmest of the four colours around it, so texture settles into strokes and edges stay clean
+ vec3 g;float best;vec3 sum;void side(vec2 s,vec2 o){vec3 a=texture2D(t,v+o*s*vec2(.9,.9)).rgb,b=texture2D(t,v+o*s*vec2(2.7,.7)).rgb,c=texture2D(t,v+o*s*vec2(.7,2.7)).rgb,d=texture2D(t,v+o*s*vec2(2.3,2.3)).rgb;vec3 m=(a+b+c+d)*.25;vec3 e=(a-m)*(a-m)+(b-m)*(b-m)+(c-m)*(c-m)+(d-m)*(d-m);float w=1./(.00004+pow(dot(e,vec3(1.)),2.)*60.);sum+=m*w;best+=w;}
+ void main(){vec3 c=texture2D(t,v).rgb;if(paint>.01){vec2 o=px*paint;sum=vec3(0.);best=0.;side(vec2(1.,1.),o);side(vec2(-1.,1.),o);side(vec2(1.,-1.),o);side(vec2(-1.,-1.),o);vec3 k=sum/best;c=mix(k,c,.26+.6*smoothstep(1.1,1.6,max(c.r,max(c.g,c.b))));}if(soft>.01){vec2 fp=(v-vec2(.5,.5))*vec2(mix(1.,asp,.6),1.);float bk=soft*smoothstep(.20,.62,length(fp));if(bk>.01){vec2 o=px*paint*bk*7.;vec3 q=c;for(int i=0;i<10;i++){float a=float(i)*2.4,r=sqrt((float(i)+.6)/10.);q+=texture2D(t,v+vec2(cos(a),sin(a))*r*o).rgb;}c=mix(c,q/11.,min(1.,bk*2.5));}}
+ // a thin brown pen line where one thing stands in front of another; flat surfaces have none, and it fades into the distance
+ if(ink>.01){vec2 o=px*ink;float w=1.-texture2D(dz,v).r;float l=1.-texture2D(dz,v-vec2(o.x,0.)).r,rr=1.-texture2D(dz,v+vec2(o.x,0.)).r,u=1.-texture2D(dz,v+vec2(0.,o.y)).r,dd=1.-texture2D(dz,v-vec2(0.,o.y)).r;float nr=max(w,max(max(l,rr),max(u,dd)));float e=max(l+rr-2.*w,0.)+max(u+dd-2.*w,0.);float zz=.5/max(nr,1e-6);vec2 nb=l==nr?vec2(-o.x,0.):rr==nr?vec2(o.x,0.):u==nr?vec2(0.,o.y):dd==nr?vec2(0.,-o.y):vec2(0.);float iv=clamp(texture2D(t,v+nb).a,0.,1.);c=mix(c,c*vec3(.34,.25,.26),iv*smoothstep(.10,.32,e/nr)*smoothstep(420.,90.,zz)*.8*(1.-deep*.7));}
+ vec3 bl=texture2D(b1,v).rgb*.36+texture2D(b2,v).rgb*.24+texture2D(r,v).rgb;c+=bl*(1.-clamp(c,0.,1.)*.75);
+ vec3 x=max(c-.76,0.);c=min(c,vec3(.76))+.24*(1.-exp(-x/.34));
+ float l=dot(c,vec3(.3,.59,.11));c=max(mix(vec3(l),c,1.32),0.);c=mix(c,c*c*(3.-2.*c),.58)*vec3(.985,.975,.965);c=mix(c,c*vec3(.93,1.,1.06),(1.-l)*.35);
+ // the deeper the story goes, the cooler and quieter the paint
+ {float dl=dot(c,vec3(.3,.59,.11));vec3 dg=mix(vec3(dl),c,.62)*mix(vec3(.74,.90,1.04),vec3(1.02,.99,.93),smoothstep(.25,.85,dl));c=mix(c,dg,deep*.75);}
+ vec2 q=v-.5;q.x*=mix(1.,asp,.35);c*=1.-smoothstep(.35,1.05,length(q)*1.25)*.20;
+ c+=(fract(sin(dot(gl_FragCoord.xy+fract(time)*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*.016;
+ {vec2 pq=gl_FragCoord.xy/420.;float pp=texture2D(nz,pq).b*.6+texture2D(nz,pq*2.7).a*.4;c*=1.+(pp-.5)*.055;}
+ c=mix(c,vec3(1.,.97,.9),white);gl_FragColor=vec4(c*fade,1.);}`, { ...u(), b1: { value: null }, b2: { value: null }, r: { value: null }, time: { value: 0 }, fade: { value: 0 }, white: { value: 0 }, dz: { value: main.depthTexture }, ink: { value: 1 }, deep: { value: 0 }, soft: { value: 0 }, paint: { value: 1 }, nz: U.uNoise, asp: { value: 1 } });
+  const aa = pass(`float L(vec3 c){return dot(c,vec3(.3,.59,.11));}void main(){vec3 m=texture2D(t,v).rgb;float a=L(texture2D(t,v+px*vec2(-.75,-.75)).rgb),b=L(texture2D(t,v+px*vec2(.75,-.75)).rgb),c=L(texture2D(t,v+px*vec2(-.75,.75)).rgb),d=L(texture2D(t,v+px*vec2(.75,.75)).rgb),e=L(m);float lo=min(e,min(min(a,b),min(c,d))),hi=max(e,max(max(a,b),max(c,d)));if(hi-lo<.035){gl_FragColor=vec4(m,1.);return;}
+ vec2 g=vec2(-((a+b)-(c+d)),(a+c)-(b+d));g=clamp(g/(min(abs(g.x),abs(g.y))+max((a+b+c+d)*.03,.004)),-7.,7.)*px;vec3 p=.5*(texture2D(t,v-g*.1667).rgb+texture2D(t,v+g*.1667).rgb),q=p*.5+.25*(texture2D(t,v-g*.5).rgb+texture2D(t,v+g*.5).rgb);float l=L(q);gl_FragColor=vec4(l<lo||l>hi?p:q,1.);}`, u());
+  let W = 4, Hh = 4; const go = (m, src, dst, w, h) => { m.uniforms.t.value = src.texture; m.uniforms.px.value.set(1 / w, 1 / h); tri.material = m; renderer.setRenderTarget(dst); renderer.render(sc, cam); };
+  const sp = new V3();
+  return {
+    out, size(w, h) { W = w; Hh = h; main.setSize(w, h); if (fin) fin.setSize(w, h); const q = (s) => [Math.max(2, w / s | 0), Math.max(2, h / s | 0)]; a.setSize(...q(4)); b.setSize(...q(4)); ry.setSize(...q(4)); c.setSize(...q(12)); d.setSize(...q(12)); out.uniforms.asp.value = w / h; out.uniforms.paint.value = QS.has('nopaint') ? 0 : paintOn * clamp(h / 820, .7, 2); out.uniforms.ink.value = QS.has('noink') ? 0 : clamp(h / 900, .8, 1.8); glows.u.uPx.value = h / (2 * Math.tan(camera.fov * Math.PI / 360)); },
+    render(t) {
+      renderer.info.reset(); renderer.setRenderTarget(main); renderer.render(scene, camera);
+      go(bright, main, a, W, Hh); sp.copy(U.uSun.value).multiplyScalar(1000).add(camera.position).project(camera); const front = camera.getWorldDirection(new V3()).dot(U.uSun.value); rays.uniforms.sun.value.set(sp.x * .5 + .5, sp.y * .5 + .5, smooth(.15, .75, front) * (1 - U.uCamMist.value * .8)); go(rays, a, ry, a.width, a.height);
+      blur.uniforms.dir.value.set(1, 0); go(blur, a, b, a.width, a.height); blur.uniforms.dir.value.set(0, 1); go(blur, b, a, a.width, a.height);
+      blur.uniforms.dir.value.set(1.4, 0); go(blur, a, c, c.width, c.height); blur.uniforms.dir.value.set(0, 1.4); go(blur, c, d, c.width, c.height); blur.uniforms.dir.value.set(2.6, 0); go(blur, d, c, c.width, c.height); blur.uniforms.dir.value.set(0, 2.6); go(blur, c, d, c.width, c.height);
+      out.uniforms.b1.value = a.texture; out.uniforms.b2.value = d.texture; out.uniforms.r.value = ry.texture; out.uniforms.time.value = t; go(out, main, fin, W, Hh); if (fin) go(aa, fin, null, W, Hh);
+    }
+  };
+})();
