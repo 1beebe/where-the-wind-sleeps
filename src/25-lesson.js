@@ -50,7 +50,7 @@ Object.assign(STAGES.launch, {
 function passed(q) {
   L.wait = q.k === 'journal' ? .4 : 1.15; $('teach').classList.add('done'); setTimeout(() => $('teach').classList.remove('done'), 900); sound.note(Math.max(0, L.i)); S.kin = Math.min(1, S.kin + .012);
   if (q.k !== 'light') burst(P.p, 16, [1, .9, .6], 12, .9);
-  if (q.k === 'light') { S.kin = Math.min(1, S.kin + .04); ripple(P.p.x, P.p.z, 1); grow(P.p.x, P.p.z, 140, 3); sayAs('The Valley', 'That part of me was asleep. It gave you a little breath.'); }
+  if (q.k === 'light') { S.kin = Math.min(1, S.kin + .04); ripple(P.p.x, P.p.z, 1); grow(P.p.x, P.p.z, 140, 3); first('asleep-breath', () => sayAs('The Valley', 'That part of me was asleep. It gave you a little breath.')); }
 }
 function finishLesson() {
   teach(-1); L.light = null; $('pause').classList.remove('pulse');
