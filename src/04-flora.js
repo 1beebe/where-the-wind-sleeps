@@ -6,10 +6,12 @@ function patch(geo, count, L, body, frag, seed, size, rush) { // rush: smears al
   const o = new Float32Array(count * 4); for (let i = 0; i < count; i++) { o[i * 4] = r() * L; o[i * 4 + 1] = r() * L; o[i * 4 + 2] = r(); o[i * 4 + 3] = r(); }
   g.setAttribute('iO', new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = count;
   const m = mat({
-    side: 2, vd: GRASS_VS(), fd: 'varying float vT;varying float vB;varying vec3 vC;varying float vS;',
+    side: 2, vd: 'precision highp sampler2DShadow;uniform sampler2DShadow uSunMap;uniform mat4 uSunM;uniform float uSunOn;\n' + GRASS_VS(), fd: 'varying float vT;varying float vB;varying vec3 vC;varying float vS;',
     v1: `vec2 q=iO.xy+floor((uFocus.xz-iO.xy)/${L.toFixed(1)}+.5)*${L.toFixed(1)};float h=hTex(q);vec4 bk=bake(q);
  float ny2=1.-dot(bk.rg*2.-1.,bk.rg*2.-1.);vec4 tn=texture2D(uNoise,q*.023);
- float bl=smoothstep(.12,.62,bloomAt(q)+(tn.r-.5)*.5);vB=bl;vS=bk.b*mix(.62,1.,smoothstep(.40,.58,texture2D(uNoise,q*.00042+uTime*.0016).r));
+ float bl=smoothstep(.12,.62,bloomAt(q)+(tn.r-.5)*.5);vB=bl;vS=bk.b*mix(.62,1.,smoothstep(.38,.60,texture2D(uNoise,q*.0003+uTime*.0012).r));
+ // blades stand in the same tower shadow as the ground under them, or the shadow fills with bright flecks
+ if(uSunOn>.01){vec3 sq=(uSunM*vec4(q.x,h+.6,q.y,1.)).xyz;vec2 se=abs(sq.xy-.5);float sd=max(se.x,se.y);if(sd<.499&&sq.z<.999)vS*=mix(1.,mix(.06,1.,texture(uSunMap,vec3(sq.xy,sq.z-.0007))),smoothstep(.499,.40,sd)*uSunOn);}
  float d=length(q-uFocus.xz);float ed=smoothstep(${(L * .5).toFixed(1)},${(L * .34).toFixed(1)},d);
  float ok=smoothstep(1.2,2.6,h)*smoothstep(.70,.82,ny2)*smoothstep(235.,190.,h)*ed*(1.-step(abs(q.x-536.),13.)*step(abs(q.y-742.),39.));
  float ca=cos(iO.z*6.283),sa=sin(iO.z*6.283);vec3 lp=p;lp.xz=mat2(ca,sa,-sa,ca)*lp.xz;
@@ -163,7 +165,17 @@ const ARCHES = [];
     const m = M4(x, -4, z, 1, 1, 1, 0, ang, 0); g.add(t, m, PAL.cream); ARCHES.push({ x, z, y: 34 * s, R, ang });
     for (let q = 0; q < 6; q++) stampShadow(x + Math.cos(ang) * R * Math.cos(q / 5 * Math.PI), z - Math.sin(ang) * R * Math.cos(q / 5 * Math.PI), 18, .4);
   }
-  const am = objMat({ bump: '.9', fd: LAND_GLSL, f1: 'c=rockCol(vW,texture2D(uNoise,vW.xz*.0045).r)*(1.+(tn.b-.5)*.4);float mo=smoothstep(.45,.8,n.y+(tn.r-.5)*.7);c=mix(c,mix(vec3(.72,.6,.44),vec3(.35,.62,.38),bloomAt(vW.xz)),mo*.85);' });
+  const am = objMat({ bump: '.9', fd: LAND_GLSL, f1: 'c=mix(rockCol(vW,texture2D(uNoise,vW.xz*.0045).r),vec3(.50,.49,.47),step(length(vW.xz-vec2(0.,60.)),425.))*(1.+(tn.b-.5)*.4);float mo=smoothstep(.45,.8,n.y+(tn.r-.5)*.7);c=mix(c,mix(vec3(.72,.6,.44),vec3(.35,.62,.38),bloomAt(vW.xz)),mo*.85);' });
+  // boulders where the island shores have crumbled into the lake, big, medium, small, in a few clumps
+  const r = rng(77);
+  for (const [ix, iz, ir] of ISLES) for (let c = 0; c < 4; c++) {
+    const a = c * 1.7 + r() * .9; let d = ir * 1.1; while (d > 8 && heightAt(ix + Math.cos(a) * d, iz + Math.sin(a) * d) < (c ? .5 : 13)) d -= 2;
+    for (let i = 0; i < 5; i++) {
+      const s = [6.5, 3.6, 2.4, 1.5, 1][i] * (.75 + r() * .5), o = i ? 5 + i * 2.4 : 0, b = r() * TAU, x = ix + Math.cos(a) * d + Math.cos(b) * o, z = iz + Math.sin(a) * d + Math.sin(b) * o, y = heightAt(x, z); if (y < -7) continue;
+      const k = new THREE.IcosahedronGeometry(1, 1), P = k.attributes.position; for (let q = 0; q < P.count; q++) { const X = P.getX(q), Y = P.getY(q), Z = P.getZ(q), f = 1 + .5 * noise(X * 1.7 + c * 5 + i, Z * 1.7 + Y * 1.3 + ix); P.setXYZ(q, clamp(X * f, -.8, .66), Math.min(Y * f, .5 + X * .3), clamp(Z * f, -.7, .85)); } k.computeVertexNormals();
+      g.add(k, M4(x, Math.max(y, -1.5) + s * .15, z, s * 1.25, s, s, 0, r() * TAU, (r() - .5) * .4), PAL.cream); if (i < 2) stampShadow(x, z, s * 1.8, .4);
+    }
+  }
   scene.add(new THREE.Mesh(g.build(), am));
 }
 

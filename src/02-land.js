@@ -50,7 +50,11 @@ function shape(x, z) {
   // the lake that the mist hides
   {
     const d = Math.hypot(x, z - 60) + 60 * noise(x * .006 + 4, z * .006); const k = smooth(500, 330, d);
-    let f = -22 + 12 * fbm(x * .006, z * .006, 3); for (const [ix, iz, ir, ih] of ISLES) f += ih * Math.pow(smooth(ir, 0, Math.hypot(x - ix, z - iz)), 1.3); h = lerp(h, f, k);
+    let f = -22 + 12 * fbm(x * .006, z * .006, 3); for (const [ix, iz, ir, ih] of ISLES) {
+      const e = Math.hypot(x - ix, z - iz); if (e > ir * 1.3) continue;
+      // coves and headlands round the edge, and two worn ledges where the old hill shows through
+      const u = Math.pow(smooth(ir, 0, e + ir * (.3 * noise(x * .021 + ix, z * .021) + .13 * noise(x * .055, z * .055 + iz))), 1.15) * 3.2, q = Math.floor(u); f += ih * 1.12 * lerp(u, q + smooth(.3, .8, u - q), .7) / 3.2;
+    } h = lerp(h, f, k);
     const c = Math.abs(x - 40 - 50 * Math.sin(z * .008)); h = lerp(h, -6, smooth(70, 30, c) * smooth(330, 420, z) * smooth(760, 600, z));
   }
   // terraces of the Sill, north
@@ -135,7 +139,7 @@ const terrainMat = mat({
  float near=smoothstep(260.,20.,dist);vec4 t4=texture2D(uNoise,suv*.53+t2.rg*.2);float near2=smoothstep(90.,8.,dist);
  float b=smoothstep(.12,.62,bloomAt(vW.xz)+(t2.r-.5)*.5);
  float slope=1.-n.y;float h=vW.y;
- float rk=smoothstep(.16,.30,slope+(t2.g-.5)*.14);rk*=1.-.75*b*step(length(vW.xz-vec2(0.,60.)),425.)*smoothstep(3.,7.,vW.y);
+ float rk=smoothstep(.16,.30,slope+(t2.g-.5)*.14);rk*=1.-.42*b*step(length(vW.xz-vec2(0.,60.)),425.)*smoothstep(3.,7.,vW.y);
  vec3 dry=mix(vec3(.74,.71,.61),vec3(.64,.64,.58),t1.r*1.5-.25);dry=mix(dry,vec3(.82,.77,.65),smoothstep(.5,.7,t2.r)*.4);
  vec3 lush=mix(vec3(.20,.40,.36),vec3(.38,.55,.36),smoothstep(.32,.68,t1.g));lush=mix(lush,vec3(.56,.65,.42),smoothstep(.52,.72,t2.r)*.4);
  lush=mix(lush,vec3(.80,.66,.58),smoothstep(.60,.70,t1.b)*.2*smoothstep(.4,.6,t2.b));
@@ -154,14 +158,14 @@ const terrainMat = mat({
  c*=1.+((t4.b-.5)*.8+(t4.a-.5)*.35)*near2;c=mix(c,sand*vec3(.60,.72,.70),smoothstep(.6,-1.5,h));
  float snow=smoothstep(215.,270.,h+(t1.r-.5)*110.)*smoothstep(.62,.36,slope);c=mix(c,vec3(.97,.95,.93),snow);
 
- n=normalize(n+vec3(t2.b-.5,0.,t2.g-.5)*(.35+.6*rk)+vec3(t4.b-.5,0.,t4.g-.5)*near2*(.3+.7*rk));
+ n=normalize(n+vec3(t2.b-.5,0.,t2.g-.5)*(.10+.85*rk)+vec3(t4.b-.5,0.,t4.g-.5)*near2*(.3+.7*rk));
  // light falling through leaves: crisp cream patches where trees throw shade and across bare stone, and thin ink cracks in the rock
- vec4 lx=texture2D(uLeaf,suv*.030),ly=texture2D(uLeaf,suv*.0072+.3);float dn=smoothstep(330.,120.,dist);float dp=mix(.42,smoothstep(.40,.60,lx.a),dn);
+ vec4 lx=texture2D(uLeaf,suv*.030),ly=texture2D(uLeaf,suv*.0072+.3);float dn=smoothstep(330.,120.,dist);float dp=mix(.42,smoothstep(.40,.60,lx.a),dn);dp=mix(.5,dp,max(rk,b*.8+.2*dn*b));
  float ink=max(lx.b*smoothstep(170.,50.,dist)*.75,ly.b*smoothstep(900.,300.,dist)*.8)*rk*(1.-vil*.7)*(1.-snow);
  c*=mix(1.,mix(.88,1.14,smoothstep(.35,.65,mix(ly.a,lx.a,dn*.65))),rk*(1.-snow)*smoothstep(620.,160.,dist));c=mix(c,INK,ink*.72);
  float sk=sunAt(vW,n);float sh=mix(bk.b,1.,dp*.85)*cloudShade(vW.xz)*sk;
  float wd=woodAt(vW.xz);if(wd>.01){c=mix(c,mix(vec3(.13,.19,.17),vec3(.24,.30,.20),smoothstep(.4,.65,t2.r))*(.8+t3.r*.4),wd*.9);sh*=mix(1.,mix(.10,1.5,dp*smoothstep(.45,.6,t2.b)),wd);}
- col=lit(c,n,sh)*mix(vec3(.80,.88,1.02),vec3(1.),sk);
+ softEdge=.13*(1.-rk);col=lit(c,n,sh)*mix(vec3(.80,.88,1.02),vec3(1.),sk);
  float back=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),3.);col+=c*uSunCol*back*.28*sh*(1.-rk)*b;
  vec2 pd=vW.xz-uPlayer.xz;float alt=max(uPlayer.y-h,0.);col*=mix(vec3(1.),vec3(.44,.47,.60),gliderShade(vW));
  col+=mix(vec3(1.,.82,.45),vec3(.6,1.,.75),b)*pulseAt(vW.xz)*.30;

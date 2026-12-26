@@ -96,18 +96,19 @@ vec3 skyCol(vec3 d){float h=max(d.y,0.);float s=max(dot(d,uSun),0.);
  c=mix(c,c*vec3(.92,1.02,1.09),smoothstep(.16,.88,h)*.38);
  float low=1.-smoothstep(0.,.5,h);
  c+=uSunCol*(pow(s,6.)*.14*low+pow(s,40.)*.22);return c;}
-float cloudShade(vec2 p){float n=texture2D(uNoise,p*.00042+uTime*.0016).r;return mix(.58,1.,smoothstep(.42,.56,n));}
+float cloudShade(vec2 p){float n=texture2D(uNoise,p*.0003+uTime*.0012).r;return mix(.62,1.,smoothstep(.38,.60,n));}
+float softEdge=0.; // open ground sets this: broad slopes turn from sun to shade gently, built things keep their crisp steps
 vec3 lit(vec3 alb,vec3 n,float sh){
  float nl=dot(n,uSun);
  // stepped toon bands on top of the existing wrap, so dusk and night keep their fill
  float wrap=smoothstep(-.35,1.,nl);
- float t0=smoothstep(-.08,.00,nl),t1=smoothstep(.16,.22,nl),t2=smoothstep(.46,.52,nl);
+ float t0=smoothstep(-.08-softEdge,softEdge,nl),t1=smoothstep(.16-softEdge,.22+softEdge,nl),t2=smoothstep(.46-softEdge,.52+softEdge,nl);
  float w=mix(wrap,t0*.16+t1*.40+t2*.44,.80);
  vec3 amb=mix(uAmbG,uAmbS,n.y*.5+.5);
  float shd=mix(sh,mix(.42,1.,sh),.62);
  vec3 light=amb*.84+uSunCol*w*shd*1.10;
  // warm sunlight against a cool teal/cobalt shade; night keeps the moonlit fill
- float shade=(1.-smoothstep(-.02,.20,nl))*mix(1.,.38,uNight);
+ float shade=(1.-smoothstep(-.02-softEdge,.20+softEdge,nl))*mix(1.,.38,uNight);
  vec3 tint=mix(vec3(1.06,1.02,.94),vec3(.78,.91,1.08),shade);
  return alb*light*tint*(1.-.74*uDeep);}
 vec4 cut(vec3 w,vec3 n,float s){vec3 a=abs(n);return texture2D(uLeaf,(a.y>max(a.x,a.z)?w.xz:a.x>a.z?w.zy:w.xy)*s);}
