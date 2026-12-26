@@ -151,7 +151,7 @@ const terrainMat = mat({
  if(vil>.01){float al2=vW.x+vW.z*.35;float ry=vW.y*.42+(t2.r-.5)*.7;float row=floor(ry);float cx=al2*.24+row*.5+(fract(sin(row*7.7)*43.)-.5)*.6+(t2.b-.5)*.5;vec2 cell=vec2(floor(cx),row);float id=fract(sin(dot(cell,vec2(12.9,78.2)))*4375.5);vec2 e2=vec2(fract(cx),fract(ry));e2=min(e2,1.-e2);float jo=smoothstep(.0,.12,min(e2.x*2.4,e2.y));
   vec3 st=mix(vec3(.70,.62,.56),vec3(.90,.80,.66),id);st=mix(st,vec3(.72,.65,.66),step(.8,fract(id*7.)));st*=mix(1.,mix(.66,1.,jo),smoothstep(420.,120.,dist));
   float up=fract((h-60.)/24.);float hang=texture2D(uNoise,vec2(al2*.035,.3)).r+(texture2D(uNoise,vec2(al2*.16,.7)).g-.5)*.6;float vine=smoothstep(.0,.10,up-(1.12-hang*.9)+(t3.g-.5)*.3)+smoothstep(.16,.05,up+(t3.b-.5)*.12)*.8;
-  st=mix(st,mix(vec3(.32,.43,.30),vec3(.55,.63,.36),t3.r*1.4-.2),clamp(vine,0.,1.)*.92);float fl=step(.71,t4.g)*step(.5,vine);st=mix(st,vec3(.90,.58,.53),fl*.8*near2);rc=mix(rc,st,vil);}
+  st=mix(st,mix(vec3(.32,.43,.30),vec3(.55,.63,.36),t3.r*1.4-.2),clamp(vine,0.,1.)*.92);float fl=step(.71,t4.g)*step(.5,vine);st=mix(st,vec3(.90,.58,.53),fl*.8*near2);st*=mix(vec3(1.),vec3(.56,.58,.64),smoothstep(60.,240.,dist));rc=mix(rc,st,vil);}
  vec3 c=mix(g,rc,rk);
  vec3 sand=mix(vec3(.93,.85,.70),vec3(.88,.72,.63),t2.r);
  float sh0=smoothstep(4.5,1.2,h+(t2.r-.5)*4.);c=mix(c,sand,sh0*(1.-rk));
@@ -166,6 +166,8 @@ const terrainMat = mat({
  float sk=sunAt(vW,n);float sh=mix(bk.b,1.,dp*.85)*cloudShade(vW.xz)*sk;
  float wd=woodAt(vW.xz);if(wd>.01){c=mix(c,mix(vec3(.13,.19,.17),vec3(.24,.30,.20),smoothstep(.4,.65,t2.r))*(.8+t3.r*.4),wd*.9);sh*=mix(1.,mix(.10,1.5,dp*smoothstep(.45,.6,t2.b)),wd);}
  softEdge=.13*(1.-rk);col=lit(c,n,sh)*mix(vec3(.80,.88,1.02),vec3(1.),sk);
+ // the far wall of mountains is its own layer: cooler and deeper than the land in front, with its light and dark kept, never hazed over
+ {float mf=smoothstep(380.,820.,dist)*smoothstep(95.,175.,h)*.72;col=mix(col,dot(col,vec3(.32,.52,.16))*vec3(.72,.78,.95),mf);}
  float back=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),3.);col+=c*uSunCol*back*.28*sh*(1.-rk)*b;
  vec2 pd=vW.xz-uPlayer.xz;float alt=max(uPlayer.y-h,0.);col*=mix(vec3(1.),vec3(.44,.47,.60),gliderShade(vW));
  col+=mix(vec3(1.,.82,.45),vec3(.6,1.,.75),b)*pulseAt(vW.xz)*.30;

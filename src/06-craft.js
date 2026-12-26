@@ -15,11 +15,11 @@ const craftU = { uFlex: { value: 0 }, uTurn: { value: 0 }, uGust: { value: 0 } }
   // sails: two leaf-shaped wings, ribbed cloth
   const p = [], c = [], k = [], ix = [], S = 22, C = 9; const sand = hex(0xffd27a), coral = hex(0xf2664e), rose = hex(0xc93f5a), cream = hex(0xfff0d4), teal = hex(0x1f8f8c);
   // each side is one winged seed: a narrow stem, a heavy leading vein, a broad round end, patched from old washing
-  const cloths = [hex(0xd0bf9c), hex(0xbca67e), hex(0xd4c5a8), hex(0x9ea1a8), hex(0xc39a80), hex(0xbdb18e)], len = 5.5, ch = 4.3;
+  const cloths = [hex(0x5a4358), hex(0x4a4058), hex(0xd9ccb2), hex(0x444a62), hex(0x674a62), hex(0x51445a)], len = 5.5, ch = 4.3;
   for (const sd of [-1, 1]) {
     const b = p.length / 3; for (let i = 0; i <= S; i++) { const s = i / S, w = ch * lerp(.17, 1, smooth(.02, .66, s)) * Math.sqrt(Math.max(.004, 1 - Math.pow(clamp((s - .66) / .34), 2.3)));
       for (let j = 0; j <= C; j++) { const t = j / C; p.push(sd * (.25 + s * len), .3 + 2.05 * Math.pow(s, 1.25) - t * w * .16 + .34 * Math.sin(Math.PI * t) * smooth(0, .5, s), .75 + .55 * Math.sin(s * 2.6) - w * t * (1 + .035 * Math.sin(s * 40)));
-        let col = cloths[(Math.floor(s * 4.2 + (t > .5 ? .45 : 0)) * 2 + (t > .5 ? 1 : 0) + (sd > 0 ? 3 : 0)) % 6].clone(); if (t < .1) col = hex(0x9b7f62); c.push(col.x, col.y, col.z); k.push(s, t); } }
+        let col = cloths[(Math.floor(s * 4.2 + (t > .5 ? .45 : 0)) * 2 + (t > .5 ? 1 : 0) + (sd > 0 ? 3 : 0)) % 6].clone(); if (t < .1) col = hex(0x3a2c44); c.push(col.x, col.y, col.z); k.push(s, t); } }
     for (let i = 0; i < S; i++) for (let j = 0; j < C; j++) { const a = b + i * (C + 1) + j, d = a + C + 1; ix.push(a, d, a + 1, d, d + 1, a + 1); }
   }
   { const b = p.length / 3; for (let i = 0; i <= 6; i++) for (let j = 0; j <= 3; j++) { const u = i / 6, v = j / 3; p.push(0, .2 + v * 1.5 * Math.sin(Math.PI * (.18 + u * .72)), -2.1 - u * 1.9 - v * .5); const q = cloths[(i >> 1) % 3 * 2]; c.push(q.x, q.y, q.z); k.push(.02, v); } for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) { const a = b + i * 4 + j; ix.push(a, a + 4, a + 1, a + 4, a + 5, a + 1); } }

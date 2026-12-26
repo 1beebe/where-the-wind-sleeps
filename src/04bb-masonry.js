@@ -44,8 +44,8 @@ const ARCH_F1 = /* glsl */`
  vec3 T=normalize(vec3(ng.z,0.,-ng.x)+vec3(1e-5,0.,0.));bool flat1=abs(ng.y)>.75;vec2 uv=vO.x>.5&&ty!=4.&&ty!=5.&&ty!=6.&&ty!=12.?vU.xy:flat1?vW.xz:vec2(dot(vW.xz,T.xz),vW.y);float px=max(fwidth(uv.x),fwidth(uv.y));
  vec4 ta=texture2D(uNoise,uv*.043+sd*3.1),tb=texture2D(uNoise,uv*.17+sd*1.7);
  if(ty==1.){ // lime plaster, laid on by hand and lost in places
-  c*=mix(.88,1.10,smoothstep(.36,.64,ta.b))*(1.+(tb.g-.5)*.22);float st=texture2D(uNoise,vec2(uv.x*.21+sd,uv.y*.018)).g;c=mix(c,c*vec3(.74,.72,.72),smoothstep(.56,.74,st)*.75);
-  float lo=ta.r*.8+tb.r*.34+.16*smoothstep(5.,0.,vO.y)-.70;float m=smoothstep(.0,.012+px*.1,lo);float rm=smoothstep(-.035,0.,lo)*(1.-m);if(m>.01){vec3 nn=n;vec3 s=stoneCol(mix(vec3(.66,.50,.42),c,.35),uv,.42,px,nn,T);c=mix(c,s*1.06,m);n=mix(n,nn,m);}c*=1.+rm*.16;c*=1.-.28*smoothstep(.05,.0,lo)*m;
+  c*=mix(.93,1.07,smoothstep(.36,.64,ta.b))*(1.+(tb.g-.5)*.16);float st=texture2D(uNoise,vec2(uv.x*.21+sd,uv.y*.018)).g;c=mix(c,c*vec3(.74,.72,.72),smoothstep(.56,.74,st)*.75);
+  float lo=ta.r*.8+tb.r*.34+.16*smoothstep(5.,0.,vO.y)-.80;float m=smoothstep(.0,.012+px*.1,lo);float rm=smoothstep(-.035,0.,lo)*(1.-m);if(m>.01){vec3 nn=n;vec3 s=stoneCol(mix(vec3(.66,.50,.42),c,.35),uv,.42,px,nn,T);c=mix(c,s*1.06,m);n=mix(n,nn,m);}c*=1.+rm*.16;c*=1.-.28*smoothstep(.05,.0,lo)*m;
   float dm=smoothstep(3.4,.0,vO.y+(ta.g-.5)*4.);c=mix(c,c*vec3(.64,.70,.66),dm*.75);c=mix(c,INK,texture2D(uLeaf,uv*.05+sd).b*.30*smoothstep(.12,.02,px));}
  else if(ty==2.){c=stoneCol(c,uv,flat1?.95:.62,px,n,T);c*=.90+.24*ta.b;float ms=smoothstep(.56,.70,tb.r*.5+ta.g*.6+(flat1?.04:0.)+.10*smoothstep(3.,0.,vO.y));c=mix(c,mix(vec3(.30,.42,.30),vec3(.52,.60,.33),tb.b),ms*.62);}
  else if(ty==3.||ty==10.){ // tiles: u runs along the eave, v down the slope

@@ -81,10 +81,19 @@ function answer() {
   if (isTouch) try { navigator.vibrate?.([70, 90, 260]); } catch { }
   sayNow('Something out in the mist just hummed back. That was not me.');
 }
-function stir(k = 1, d = 7) { sign.swellT = k; sign.shadeT = Math.min(1, k * .95); const id = sign.id = (sign.id || 0) + 1; later(d, () => { if (sign.id !== id) return; sign.swellT = 0; sign.shadeT = 0; }); }
+function stir(k = 1, d = 7, sh = Math.min(1, k * .95)) { sign.swellT = k; sign.shadeT = sh; const id = sign.id = (sign.id || 0) + 1; later(d, () => { if (sign.id !== id) return; sign.swellT = 0; sign.shadeT = 0; }); }
 const mistTop = (x, z) => 25 + U.uDome.value * smooth(480, 40, Math.hypot(x - 0, z - 60));
-/* looking out over the mist while something turns over beneath it */
-const overMist = (a0, R0, y0, y1) => (t, d, pos, look) => { const u = smooth(0, d, t), a = a0 + u * .14, R = R0 - u * 60; pos.set(Math.sin(a) * R, lerp(y0, y1, u), 60 + Math.cos(a) * R); pos.y = Math.max(pos.y, groundAt(pos.x, pos.z) + 12); look.set(0, camera.aspect < 1 ? 104 : 126, 60); };
+/* the hill that was not there yesterday. Staged like a picture: one great pale shape breaking the skyline, a dark tower close by at the edge,
+   and the glider, tiny, crossing in front of it so you can see how big it is */
+const HILLS = { day: { a: 2.25, R: 316, h: .10, sx: 5, y: 90, hq: .06, hd: 245, hr: 86, hh: 100, sh: .95, g: [.13, .0] }, night: { a: 3.4, R: 374, h: -.03, sx: -5, y: 90, hq: -.09, hd: 255, hr: 86, hh: 104, sh: -.95, g: [.0, -.15] } };
+const hillShot = o => (t, d, pos, look) => {
+  const u = t / d, e = smooth(0, d, t), hd = o.a + Math.PI + o.h, at = (q, r) => [Math.sin(o.a) * o.R + Math.cos(hd) * o.sx + Math.sin(hd + q) * r, 60 + Math.cos(o.a) * o.R - Math.sin(hd) * o.sx + Math.cos(hd + q) * r], tall = camera.aspect < 1;
+  if (!t || t < .06) { cine.cut = true; cine.fov = tall ? 62 : 50; cloudMesh.visible = false; }
+  const [px, pz] = at(0, e * 16), [lx, lz] = at(0, 200), [hx, hz] = at(o.hq, o.hd), up = smooth(.5, 7.5, t);
+  pos.set(px, o.y + e * 5, pz); look.set(lx, o.y + (tall ? 46 : 24) + e * 5, lz); U.uHump.value.set(hx, hz, o.hr, o.hh * (tall ? 1 : .6) * up); U.uHumpS.value.set(Math.cos(hd) * o.sh, -Math.sin(hd) * o.sh);
+  const [gx, gz] = at(lerp(o.g[0], o.g[1], u) * (tall ? 1 : 1.5), 118), gy = o.y + 15 + Math.sin(t * .7) * 1.2; craft.position.set(gx, gy, gz); craft.rotation.set(-.05, hd + (o.g[1] > o.g[0] ? .95 : -.95), o.g[1] > o.g[0] ? -.2 : .2); craft.updateMatrixWorld();
+};
+const hillGone = () => { U.uHump.value.w = 0; };
 const STAGES = {
   launch: {},
   reeds: {
@@ -99,7 +108,7 @@ const STAGES = {
         if (S.notes === 5) later(2, () => { if (S.notes > 6) return; sound.deep(1, .22); stir(.45, 6); });
         if (S.notes === 6) say('It is under the mist. It always has been.');
       }
-      if (S.notes === 7 && !S.lock) { S.lock = true; later(1.2, () => { sound.deep(2, .34); stir(1, 9); }); setMood('morning'); grow(690, -20, 420, 9); play(14, overMist(.90, 560, 205, 238), () => yardScene(() => { S.lock = false; go('flats'); }), { btn: true }); sayNow('Something heard you.', 'That hill was not there yesterday.'); }
+      if (S.notes === 7 && !S.lock) { S.lock = true; later(1.2, () => { sound.deep(2, .34); stir(1, 9, 0); }); setMood('morning'); grow(690, -20, 420, 9); play(14, hillShot(HILLS.day), () => { hillGone(); yardScene(() => { S.lock = false; go('flats'); }); }, { btn: true }); sayNow('Something heard you.', 'That hill was not there yesterday.'); }
     }
   },
   flats: {
@@ -125,7 +134,7 @@ const STAGES = {
     enter() { say('I will tell you what they tell their children.'); }, target: () => { const v = veils.find(v => !v.done); return v ? new V3(v.a.x, 26, v.a.z) : new V3(-900, 24, -60); }, goal: () => { const v = veils.find(v => !v.done); return v ? (S.ring = S.ring || new V3()).set(v.a.x, 26, v.a.z) : null; }, count: () => veils.filter(v => v.done).length, label: () => veils.some(v => !v.done) ? 'Next ring' : 'The far pool',
     update() {
       for (let i = 0; i < veils.length; i++) { const v = veils[i]; if (v.done) continue; const dx = P.p.x - v.a.x, dz = P.p.z - v.a.z, al = dx * Math.sin(v.a.ang) + dz * Math.cos(v.a.ang), ac = Math.hypot(dx * Math.cos(v.a.ang) - dz * Math.sin(v.a.ang), P.p.y - 26); if (Math.abs(al) < 14 && ac < 85) { for (let j = 0; j <= i; j++) { if (!veils[j].done) { veils[j].done = true; veils[j].hit = 1; } } if (ac < 38) { sound.note(i); P.sp = Math.min(96, P.sp + 16); P.kick = 1; ripple(v.a.x, v.a.z, 1); burst(P.p, 26, [1, .8, .5], 22); } paintBloom(v.a.x, v.a.z, 110); if (i === 1) sayNow('One night they heard something under the mist. Very large. Very slow.'); if (i === 3) sayNow('Nobody went to look. They rang bells until it stopped.'); } }
-      if (!S.lock && Math.hypot(P.p.x + 900, P.p.z + 60) < 130) { S.lock = true; veils.forEach(v => { if (!v.done) { v.done = true; v.hit = .6; } }); setMood('night'); grow(-820, -20, 460, 9); later(2, () => { sound.deep(4, .42); stir(1.35, 10); }); play(14, overMist(-1.36, 560, 238, 205), () => towerScene(() => { S.lock = false; go('wood'); }), { btn: true }); sayNow('It never stopped. It only got quieter.'); }
+      if (!S.lock && Math.hypot(P.p.x + 900, P.p.z + 60) < 130) { S.lock = true; veils.forEach(v => { if (!v.done) { v.done = true; v.hit = .6; } }); setMood('night'); grow(-820, -20, 460, 9); later(2, () => { sound.deep(4, .42); stir(1.35, 10, 0); }); play(14, hillShot(HILLS.night), () => { hillGone(); towerScene(() => { S.lock = false; go('wood'); }); }, { btn: true }); sayNow('It never stopped. It only got quieter.'); }
     }
   },
   // the way round: a wood with lanterns nobody has lit in a long time
@@ -250,18 +259,18 @@ function flight(dt) {
     if (t && !(S.auto && !cine && (Math.abs(ix) > .25 || Math.abs(iy) > .25))) { [ix, iy] = steer(t); gust = false; flare = false; }
   }
   else if (G2.t) { // a light hand on the lines: soft near a light, firmer if you have been circling, always yours if you push
-    const act = Math.min(1, Math.hypot(ix, iy)), k = G2.goal ? Math.max(S.stage === 'launch' ? 0 : smooth(150, 60, G2.d) * .4, smooth(4, 13, G2.help) * .92) * (1 - act * .6 * (1 - smooth(16, 28, G2.help))) : smooth(8, 15, G2.help) * .75 * (1 - Math.min(1, act * 2.5) * (1 - .6 * smooth(22, 34, G2.help)));
+    const act = Math.min(1, Math.hypot(ix, iy)), k = G2.goal ? Math.max(S.stage === 'launch' ? 0 : smooth(150, 60, G2.d) * .4, smooth(4, 13, G2.help) * .92) * (1 - Math.min(1, act * 1.6) * .92 * (1 - .4 * smooth(16, 28, G2.help))) : smooth(8, 15, G2.help) * .75 * (1 - Math.min(1, act * 2.5) * (1 - .6 * smooth(22, 34, G2.help)));
     if (k > .01) { const [x, y] = steer(G2.t); ix = lerp(ix, x, k); iy = lerp(iy, y, k); }
   }
   if (S.stage === 'launch' && !S.auto && !cine && !G2.t) { const act = Math.min(1, Math.hypot(ix, iy) * 3), out = smooth(330, 520, Math.hypot(P.p.x - 40, P.p.z + 400)), k = Math.max(.75 * (1 - act), out * .8), [x, y] = steer(loiter()); ix = lerp(ix, x, k); iy = lerp(iy, y, k * .8); }
-  P.ix = damp(P.ix, ix, 5, dt); P.iy = damp(P.iy, iy, 4.2, dt);
+  P.ix = damp(P.ix, ix, input.held ? 11 : 5, dt); P.iy = damp(P.iy, iy, 4.2, dt);
   S.breath = clamp(S.breath + dt * (gust ? -.22 : .10 + (P.alt < 14 ? .25 : 0) + (P.stream > .3 ? .3 : 0))); if (gust && S.breath <= 0) P.winded = true; if (S.breath > .25) P.winded = false; const gOn = gust && !P.winded; if (gOn && P.gust < .1) { P.kick = 1; sound.gust(); burst(P.p, 14, [1, .95, .8], 16, .8); ripple(P.p.x, P.p.z, 1); } P.gust = damp(P.gust, gOn ? 1 : 0, 4, dt);
   // look ahead: the air turns you from walls before you reach them
-  let turn = -P.ix * 1.05 * (1 - .85 * smooth(1130, 1260, Math.hypot(P.p.x, P.p.z * (P.p.z > 0 ? .86 : 1)))); const look = P.sp * .95, gh = groundAt(P.p.x, P.p.z), at = (a, l) => groundAt(P.p.x + Math.sin(P.yaw + a) * l, P.p.z + Math.cos(P.yaw + a) * l), yL = P.p.y + Math.sin(P.pitch) * look * .6;
+  let turn = -P.ix * 1.18 * (1 - .85 * smooth(1130, 1260, Math.hypot(P.p.x, P.p.z * (P.p.z > 0 ? .86 : 1)))); const look = P.sp * .95, gh = groundAt(P.p.x, P.p.z), at = (a, l) => groundAt(P.p.x + Math.sin(P.yaw + a) * l, P.p.z + Math.cos(P.yaw + a) * l), yL = P.p.y + Math.sin(P.pitch) * look * .6;
   const f = at(0, look); if (f > yL - 1) { const L = at(.5, look), R = at(-.5, look), k = clamp((f - yL + 8) / 22); turn += clamp((R - L) / 16, -1, 1) * 1.15 * k; }
   turn += streetTurn(P.p, P.yaw, P.sp);
   let edge = Math.max(0, Math.hypot(P.p.x, P.p.z * (P.p.z > 0 ? .86 : 1)) - 1090) / 90; if (edge > 0) { let a = Math.atan2(-P.p.x, -P.p.z) - P.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); turn += clamp(a, -1, 1) * Math.min(edge, 1.6); first('edge', () => say('Not that way yet. Lean back into me.')); }
-  P.turn = damp(P.turn || 0, turn, 5, dt); P.yaw += P.turn * dt * (1 - .18 * smooth(50, 100, P.sp));
+  P.turn = damp(P.turn || 0, turn, input.held ? 7.5 : 5, dt); P.yaw += P.turn * dt * (1 - .18 * smooth(50, 100, P.sp));
   let pt = P.iy * (P.iy > 0 ? .62 : .72); if (P.p.y > 300) pt = Math.min(pt, (330 - P.p.y) / 50); const near = Math.max(at(0, P.sp * .28), gh); const clear = near + 4.2 - P.p.y; if (clear > -5) pt = Math.max(pt, clamp((clear + 5) * .075, 0, .75));
   const flareWant = !gust && (flare || climbIn() > .82); P.flare = damp(P.flare || 0, flareWant ? 1 : 0, 3.1, dt); const diveKeep = smooth(-.04, -.30, P.pitch), flareK = (P.flare || 0) * (1 - diveKeep * .88); if (flareK > .04) pt = Math.max(pt, .10 * flareK); P.pitch = damp(P.pitch, pt, 2.7, dt);
   // dives give more than climbs take; a held flare eases you into a slow float without stalling

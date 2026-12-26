@@ -22,18 +22,22 @@ const body = document.body; let paused = false, letGo = () => { };
     if (e.code === 'KeyF') $('auto').click(); if (e.code === 'KeyI') setInvert(!invert); if (e.code === 'KeyM') $('snd').click(); if (e.code === 'KeyH') photo(!body.classList.contains('photo')); if (e.code === 'Escape' && body.classList.contains('photo')) photo(false); if ((e.code === 'Enter' || e.code === 'Space') && cine && cine.skip) skip();
   });
   addEventListener('keyup', e => { if (e.target && e.target.closest && e.target.closest('textarea, input, [contenteditable]')) return; if (K[e.code]) { keys.delete(K[e.code]); mix(); } });
-  letGo = () => { keys.clear(); stick = null; gustPtr = null; flarePtr = null; mouseDrag = null; mouse.on = false; input.level = isTouch; base.classList.remove('on'); $('gust').classList.remove('on'); $('flare').classList.remove('on'); mix(); };
+  letGo = () => { keys.clear(); stick = null; gustPtr = null; flarePtr = null; second = null; mouseDrag = null; mouse.on = false; input.level = isTouch; base.classList.remove('on'); $('gust').classList.remove('on'); $('flare').classList.remove('on'); mix(); };
   addEventListener('blur', () => { letGo(); holdSim(); });
   addEventListener('focus', () => { if (!document.hidden) releaseSim(); });
-  const curveIn = v => Math.sign(v) * Math.pow(Math.min(1, Math.abs(v)), 1.45);
+  const curveIn = (v, k = 1.45) => Math.sign(v) * Math.pow(Math.min(1, Math.abs(v)), k);
+  /* a thumb: a short travel, and shorter still toward an edge of the screen it is already close to, so a right thumb can turn right as easily as left */
+  const REACH = 54;
+  const grab = e => { stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0, rr: clamp(innerWidth - e.clientX - 10, 24, REACH), rl: clamp(e.clientX - 10, 24, REACH) }; input.level = false; base.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; base.classList.add('on'); nub.style.transform = ''; };
+  let second = null; // a finger that landed on a button, or while another was steering: slide it and it steers
   const dead = (v, z = .12) => Math.abs(v) < z ? 0 : (v - Math.sign(v) * z) / (1 - z);
   canvas.addEventListener('pointerdown', e => {
     if (cine && cine.skip) { skip(); return; } if (body.classList.contains('photo')) { photo(false); return; }
     if (e.pointerType === 'mouse') {
       if (e.button !== 0) return; mouseDrag = { id: e.pointerId, ox: e.clientX, oy: e.clientY }; mouse.on = false; mix(); return;
     }
-    if (stick) { if (gustPtr === null) { gustPtr = e.pointerId; mix(); } return; }
-    stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 }; input.level = false; base.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; base.classList.add('on'); nub.style.transform = ''; mix();
+    if (stick) { second = { id: e.pointerId, x: e.clientX, y: e.clientY }; if (gustPtr === null) { gustPtr = e.pointerId; mix(); } return; }
+    grab(e); mix();
   });
   addEventListener('pointermove', e => {
     if (e.pointerType === 'mouse') {
@@ -41,13 +45,17 @@ const body = document.body; let paused = false, letGo = () => { };
       const R = 92, dx = e.clientX - mouseDrag.ox, dy = e.clientY - mouseDrag.oy;
       mouse.x = curveIn(dead(dx / R, .08)); mouse.y = curveIn(dead(-dy / R, .08)); mouse.on = true; mix(); return;
     }
+    if (second && e.pointerId === second.id && Math.hypot(e.clientX - second.x, e.clientY - second.y) > 14) {
+      if (!stick || Math.hypot(stick.x, stick.y) < .3) { const at = second, onButton = at.button; second = null; if (!onButton && gustPtr === e.pointerId) gustPtr = null; grab({ pointerId: e.pointerId, clientX: at.x, clientY: at.y }); }
+    }
     if (stick && e.pointerId === stick.id) {
-      const R = 68; let dx = e.clientX - stick.ox, dy = e.clientY - stick.oy; const l = Math.hypot(dx, dy);
-      if (l > R) { stick.ox += dx * (1 - R / l) * .42; stick.oy += dy * (1 - R / l) * .42; dx *= R / l; dy *= R / l; }
-      stick.x = curveIn(dead(dx / R)); stick.y = curveIn(dead(-dy / R)); nub.style.transform = `translate(${dx}px,${dy}px)`; mix();
+      const dx = e.clientX - stick.ox, dy = e.clientY - stick.oy, rx = dx > 0 ? stick.rr : stick.rl; let nx = dx / rx, ny = dy / REACH; const l = Math.hypot(nx, ny);
+      if (l > 1) { const k = 1 - 1 / l; stick.ox += dx * k * .42; stick.oy += dy * k * .42; nx /= l; ny /= l; } // the center follows, so turning back is quick too
+      stick.x = curveIn(dead(nx, .07), 1.12); stick.y = curveIn(dead(-ny, .10), 1.3); nub.style.transform = `translate(${nx * REACH}px,${ny * REACH}px)`; mix();
     }
   });
   const up = e => {
+    if (second && e.pointerId === second.id) second = null;
     if (stick && e.pointerId === stick.id) { stick = null; input.level = true; base.classList.remove('on'); }
     if (mouseDrag && e.pointerId === mouseDrag.id) { mouseDrag = null; mouse.on = false; }
     if (e.pointerId === gustPtr) { gustPtr = null; $('gust').classList.remove('on'); }
@@ -55,8 +63,8 @@ const body = document.body; let paused = false, letGo = () => { };
     mix();
   };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
-  $('gust').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); gustPtr = e.pointerId; $('gust').classList.add('on'); mix(); });
-  $('flare').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); flarePtr = e.pointerId; $('flare').classList.add('on'); mix(); });
+  $('gust').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); gustPtr = e.pointerId; if (e.pointerType !== 'mouse') second = { id: e.pointerId, x: e.clientX, y: e.clientY, button: true }; $('gust').classList.add('on'); mix(); });
+  $('flare').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); flarePtr = e.pointerId; if (e.pointerType !== 'mouse') second = { id: e.pointerId, x: e.clientX, y: e.clientY, button: true }; $('flare').classList.add('on'); mix(); });
   addEventListener('contextmenu', e => e.preventDefault());
 }
 const press = (b, v) => $(b).setAttribute('aria-pressed', v);

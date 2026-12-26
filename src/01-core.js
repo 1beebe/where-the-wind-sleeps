@@ -43,7 +43,7 @@ const U = {
   uAmbS: { value: new V3() }, uAmbG: { value: new V3() }, uFogTint: { value: new V3() }, uFog: { value: .0006 },
   uCloudL: { value: new V3() }, uCloudD: { value: new V3() }, uCover: { value: .5 },
   uMistCol: { value: new V3() }, uMistGlow: { value: new V3() },
-  uMist: { value: new THREE.Vector4(0, 60, 510, 24) }, uMistAmt: { value: 1 }, uCamMist: { value: 0 }, uMistHole: { value: 0 }, uDome: { value: 72 }, uDeep: { value: 0 }, uEye: { value: 0 }, uEyeP: { value: new THREE.Vector3() }, uBlow: { value: 0 }, uShade: { value: new THREE.Vector4(0, 60, 2.9, 0) },
+  uMist: { value: new THREE.Vector4(0, 60, 510, 24) }, uMistAmt: { value: 1 }, uCamMist: { value: 0 }, uMistHole: { value: 0 }, uDome: { value: 72 }, uHump: { value: new THREE.Vector4(0, 60, 120, 0) }, uHumpS: { value: new THREE.Vector2(1.5, 0) }, uDeep: { value: 0 }, uEye: { value: 0 }, uEyeP: { value: new THREE.Vector3() }, uBlow: { value: 0 }, uShade: { value: new THREE.Vector4(0, 60, 2.9, 0) },
   uNight: { value: 0 }, uRain: { value: 0 },
   uH: { value: null }, uBake: { value: null }, uMask: { value: null }, uNoise: { value: null }, uLeaf: { value: null }, uYaw: { value: 0 }, uWoodA: { value: 0 },
   uPlayer: { value: new V3() }, uSpeed: { value: 0 }, uFocus: { value: new V3() }, uWind: { value: 0 }, uBreeze: { value: 0 }, uPGust: { value: 0 }, uPulse: { value: new THREE.Vector4(0, 0, 0, 0) }, uFurrow: { value: null }, uMow: { value: 0 }, uMowAt: { value: new THREE.Vector2() },
@@ -54,12 +54,13 @@ const SIZE = 2816, N = 512, CELL = SIZE / N, MASKN = 256;
 
 const GLSL = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D;
-uniform float uYaw,uWoodA;uniform vec4 uShade;uniform float uBlow,uDome,uDeep,uEye;uniform vec3 uEyeP;uniform float uTime,uFog,uCover,uMistAmt,uCamMist,uNight,uSpeed,uWind,uBreeze,uPGust,uRain,uMistHole,uMow;
+uniform float uYaw,uWoodA;uniform vec4 uShade,uHump;uniform vec2 uHumpS;uniform float uBlow,uDome,uDeep,uEye;uniform vec3 uEyeP;uniform float uTime,uFog,uCover,uMistAmt,uCamMist,uNight,uSpeed,uWind,uBreeze,uPGust,uRain,uMistHole,uMow;
 uniform vec3 uSun,uSunCol,uTop,uMid,uHor,uAmbS,uAmbG,uFogTint,uCloudL,uCloudD,uMistCol,uMistGlow,uPlayer,uFocus;
 uniform vec4 uMist,uPulse;uniform vec2 uMowAt;
 uniform sampler2D uH,uBake,uMask,uNoise,uFurrow,uLeaf,uReflect;
 uniform float uClipY,uReflectOn;uniform mat4 uTexMat;
-float domeY(vec2 p){return uDome*smoothstep(480.,40.,length(p-uMist.xy));}
+// uHump: one real hill of mist (x, z, radius, height) with a lower shoulder beside it
+float domeY(vec2 p){float y=uDome*smoothstep(480.,40.,length(p-uMist.xy));if(uHump.w>.5){vec2 a=(p-uHump.xy)/uHump.z,b=a-uHumpS;y+=uHump.w*(exp(-pow(dot(a,a),1.12))+.42*exp(-dot(b,b)*3.2));}return y;}
 // the outline of something very large, seen from above; 1 inside, 0 outside
 float seg(vec2 p,vec2 a,vec2 b,float ra,float rb){vec2 q=b-a;float h=clamp(dot(p-a,q)/dot(q,q),0.,1.);return length(p-a-q*h)/mix(ra,rb,h);}
 float bodyS(vec2 p,vec2 o,float yaw,float k,float soft){vec2 d=(p-o)/k;float c=cos(yaw),s=sin(yaw);vec2 l=vec2(abs(d.x*c-d.y*s),d.x*s+d.y*c);
