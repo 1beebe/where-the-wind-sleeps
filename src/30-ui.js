@@ -23,7 +23,8 @@ const body = document.body; let paused = false, letGo = () => { };
   });
   addEventListener('keyup', e => { if (e.target && e.target.closest && e.target.closest('textarea, input, [contenteditable]')) return; if (K[e.code]) { keys.delete(K[e.code]); mix(); } });
   letGo = () => { keys.clear(); stick = null; gustPtr = null; flarePtr = null; mouseDrag = null; mouse.on = false; input.level = isTouch; base.classList.remove('on'); $('gust').classList.remove('on'); $('flare').classList.remove('on'); mix(); };
-  addEventListener('blur', letGo);
+  addEventListener('blur', () => { letGo(); holdSim(); });
+  addEventListener('focus', () => { if (!document.hidden) releaseSim(); });
   const curveIn = v => Math.sign(v) * Math.pow(Math.min(1, Math.abs(v)), 1.45);
   const dead = (v, z = .12) => Math.abs(v) < z ? 0 : (v - Math.sign(v) * z) / (1 - z);
   canvas.addEventListener('pointerdown', e => {
@@ -74,10 +75,23 @@ $('skyb').onclick = () => { const l = ['clear', 'gold', 'dusk', 'dawn', 'morning
 $('replayL').onclick = () => { replayFirstFlight(); };
 function showTab(j) { $('tabJ').setAttribute('aria-selected', j); $('tabS').setAttribute('aria-selected', !j); $('journalPane').hidden = !j; $('settingsPane').hidden = j; if (j) $('pause').classList.remove('unread'); }
 $('tabJ').onclick = () => showTab(true); $('tabS').onclick = () => showTab(false);
+function journalPlace(e) {
+  const who = String(e && e.who || '').trim();
+  if (!who || who === 'The Valley' || who === 'Field Note') return '';
+  if (e.kind === 'land' || who === 'The Sill' || who === 'Salt Stair' || who === 'The Salt Stair' || /^The /.test(who)) return who === 'Salt Stair' ? 'The Salt Stair' : who;
+  return '';
+}
 function renderJournal() {
   const list = $('journalList'), empty = $('journalEmpty'); list.innerHTML = '';
   if (!JOURNAL.length) { empty.hidden = false; return; } empty.hidden = true;
-  for (const e of JOURNAL) { if (!e || typeof e.text !== 'string') continue; const d = document.createElement('article'); d.className = 'jcard ' + (e.kind || 'story'); d.innerHTML = `<div class="who"></div><p></p>`; d.querySelector('.who').textContent = e.who; d.querySelector('p').textContent = e.text; list.appendChild(d); }
+  for (const e of JOURNAL) {
+    if (!e || typeof e.text !== 'string') continue;
+    const d = document.createElement('article'); d.className = 'jcard ' + (e.kind || 'story');
+    const place = journalPlace(e);
+    d.innerHTML = place ? `<div class="who"></div><p></p>` : `<p></p>`;
+    if (place) d.querySelector('.who').textContent = place;
+    d.querySelector('p').textContent = e.text; list.appendChild(d);
+  }
   if (!list.children.length) { empty.hidden = false; return; }
   list.scrollTop = list.scrollHeight;
 }
@@ -124,11 +138,13 @@ function measure(ms) { if (TEST || document.hidden || ms > 400 || vis.fade < .9)
 { let n = 0; try { n = Math.min(4, (+localStorage.getItem('wind-pace') || 0) - 1); } catch { } while (Q.drops < n) NOTCH[Q.drops++](); }
 function draw() { density(); const q = isTouch ? .8 : 1.1; updateChunks(q); updateTrees(q); lens.render(S.t); }
 moodName = 'first'; updateMood(0, true); resize(); renderer.setRenderTarget(null); renderer.compile(scene, camera); cloth.forEach(([r]) => r.reset(P.p)); wake.forEach(([r]) => r.reset(P.p));
-let last = 0;
-function frame(now) { requestAnimationFrame(frame); const ms = now - last; last = now; if (document.hidden || paused) return; measure(ms); const d = Math.min(.05, ms / 1000), late = Math.min(.5, ms / 1000) - d; if (late > 0) { sayT -= late; if (hintT > .1) hintT = Math.max(.1, hintT - late); } step(d); draw(); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); pause(true); } sound.pause(document.hidden || paused); last = performance.now(); }); addEventListener('pagehide', save); setInterval(() => { if (!TEST) save(); }, 15000);
+let last = 0, held = false;
+function holdSim() { held = true; save(); letGo(); sound.pause(true); last = performance.now(); }
+function releaseSim() { last = performance.now(); held = false; sound.pause(paused || document.hidden); }
+function frame(now) { requestAnimationFrame(frame); const ms = now - last; last = now; if (document.hidden || paused || held) return; measure(ms); const d = Math.min(.05, ms / 1000), late = Math.min(.5, ms / 1000) - d; if (late > 0) { sayT -= late; if (hintT > .1) hintT = Math.max(.1, hintT - late); } step(d); draw(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) holdSim(); else releaseSim(); }); addEventListener('pagehide', save); setInterval(() => { if (!TEST) save(); }, 15000);
 window.claude?.hot?.snapshot?.(() => (STAGES[S.stage] ? snapshot() : null));
-if (TEST) { window.G = { pause, get paused() { return paused; }, HUSH, STAIR, TOWN, stairV, get invert() { return invert; }, teach, setInvert, cam: camera, snapshot, CITY, renderer, shotCam(e, l) { camera.position.copy(e); camera.up.set(0, 1, 0); camera.lookAt(l); camera.updateMatrixWorld(); draw(); }, yardScene, towerScene, RESTS, R, W, FOLK, YARD, startRest, endRest, startWalk, grow, snapMood: () => updateMood(0, true), G2, L, finishLesson, replayFirstFlight, JOURNAL, get mossa() { return mossa; }, SECRETS, RIVERS, S, P, U, vis, input, step, draw, go, begin, restore, STAGES, get cine() { return cine; }, bloomPct, skip, heightAt, BEASTS, moodWord, setMood, sound, MILLS, craft, puffs, info: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls }), run(n, dt = 1 / 30) { for (let i = 0; i < n; i++) step(dt); draw(); } }; }
+if (TEST) { window.G = { pause, get paused() { return paused; }, get last() { return last; }, get held() { return held; }, HUSH, STAIR, TOWN, stairV, get invert() { return invert; }, teach, setInvert, cam: camera, snapshot, CITY, renderer, shotCam(e, l) { camera.position.copy(e); camera.up.set(0, 1, 0); camera.lookAt(l); camera.updateMatrixWorld(); draw(); }, yardScene, towerScene, RESTS, R, W, FOLK, YARD, startRest, endRest, startWalk, grow, snapMood: () => updateMood(0, true), G2, L, finishLesson, replayFirstFlight, JOURNAL, get mossa() { return mossa; }, SECRETS, RIVERS, S, P, U, vis, input, step, draw, go, begin, restore, STAGES, get cine() { return cine; }, bloomPct, skip, heightAt, BEASTS, moodWord, setMood, sound, MILLS, craft, puffs, info: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls }), run(n, dt = 1 / 30) { for (let i = 0; i < n; i++) step(dt); draw(); } }; }
 step(.016); draw(); body.classList.remove('loading'); body.classList.add('title');
 if (!TEST) requestAnimationFrame(t => { last = t; frame(t); }); else vis.fade = 1;
 window.__ready = true;
