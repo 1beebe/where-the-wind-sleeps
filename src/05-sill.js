@@ -2,7 +2,7 @@ const UP0 = new V3(0, 1, 0);
 /* ===== the Sill: a village on the terraces ===== */
 const HUTS = []; const villageMat = objMat({ side: 2, bump: '.22' }); let TOWER = new V3(0, 150, -770);
 {
-  const r = rng(31), g = new GB(), wall = [hex(0xfbeedb), hex(0xf7e0c8), hex(0xf3ead8)], roofs = [hex(0xcf7a62), hex(0x5e8f88), hex(0xd2a866), hex(0xb96a5c), hex(0x86a592)], lampC = hex(0xffc46b);
+  const r = rng(31), g = new GB(), wall = [hex(0xfbeedb), hex(0xf7e0c8), hex(0xf3ead8)], roofs = [hex(0xc8826c), hex(0x648e88), hex(0xd0aa70), hex(0xb47264), hex(0x88a394)], lampC = hex(0xffc46b);
   const spots = [];
   const FLAGS = []; const flag = (x, y, z, a, len, col, s = 1) => FLAGS.push([x, y, z, a, len, col, s]);
   for (let t = 0; t < 9000 && spots.length < 70; t++) {

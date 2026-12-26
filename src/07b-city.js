@@ -2,7 +2,7 @@
 const CITY = { all: [], lines: [], lamps: [], bus: null, meshes: [] };
 {
   const r = rng(907), CX = 0, CZ = 60, mistAt = (x, z) => 25 + 72 * smooth(480, 40, Math.hypot(x - CX, z - CZ));
-  const PAINT = [hex(0xd8cdbd), hex(0xc7c9c4), hex(0xe3c9ad), hex(0xb9c6c3), hex(0xd9b8a2), hex(0xcfd2c0)], LEAF = [hex(0x4f9a63), hex(0x7fb45a), hex(0x3a8670), hex(0xa9c062), hex(0xe08a5c)];
+  const PAINT = [hex(0xd8cdbd), hex(0xc7c9c4), hex(0xe3c9ad), hex(0xb9c6c3), hex(0xd9b8a2), hex(0xcfd2c0)], LEAF = [hex(0x569667), hex(0x83b063), hex(0x418270), hex(0xaabe6d), hex(0xd78d65)];
   // the way down: keep the streets you fly along open
   const way = [[-450, -200], [-340, -110], [-255, -20], [-215, 70], [-245, 195], [-95, 300], [105, 290], [245, 105], [100, -35]];
   const toSeg = (x, z, a, b) => { const X = b[0] - a[0], Z = b[1] - a[1], h = clamp(((x - a[0]) * X + (z - a[1]) * Z) / (X * X + Z * Z)); return Math.hypot(x - a[0] - X * h, z - a[1] - Z * h); };
@@ -63,13 +63,13 @@ const CITY = { all: [], lines: [], lamps: [], bus: null, meshes: [] };
   if(wall){float kd=floor(vU.z),sd=fract(vU.z);vec2 cs=kd<.5?vec2(3.4,3.8):kd<1.5?vec2(8.5,3.8):vec2(2.1,3.8);vec2 gq=vU.xy/cs;vec2 id=floor(gq),q=fract(gq);float aa=max(fwidth(gq.x),fwidth(gq.y));vec2 lo=kd<.5?vec2(.17,.26):kd<1.5?vec2(.03,.40):vec2(.24,.10),hi=kd<.5?vec2(.83,.84):kd<1.5?vec2(.97,.86):vec2(.76,.94);float e=.03+aa*.7;
    float wm=smoothstep(lo.x-e,lo.x+e,q.x)*smoothstep(hi.x+e,hi.x-e,q.x)*smoothstep(lo.y-e,lo.y+e,q.y)*smoothstep(hi.y+e,hi.y-e,q.y);float av=(hi.x-lo.x)*(hi.y-lo.y);wm=mix(wm,av,smoothstep(.45,1.1,aa));
    float hs=fract(sin(dot(id+floor(sd*50.),vec2(12.99,78.23)))*43758.55);float sh=smoothstep(hi.y,hi.y-.22,q.y)*.7+.3;vec3 rf=skyCol(reflect(normalize(vW-cameraPosition),n)*vec3(1.,.5,1.)+vec3(0.,.12,0.));
-   vec3 gl=mix(vec3(.07,.13,.17)*sh,rf*.42,hs>.34?.55*sh:.06);if(hs>.90)gl=mix(gl,mix(c*vec3(.95,.8,.7),vec3(1.,.72,.38),uNight),.64);
+   vec3 gl=mix(vec3(.07,.13,.17)*sh,rf*.42,hs>.34?.55*sh:.06);if(hs>.90)gl=mix(gl,mix(c*vec3(.95,.8,.7),vec3(1.,.74,.36),uNight),.66);
    c*=.93+.12*smoothstep(.0,.08,q.y)-.10*smoothstep(.96,1.,q.y);c*=mix(1.,.80,smoothstep(.45,.8,texture2D(uNoise,vec2(vU.x*.12+sd,vU.y*.006)).g));
    if(!gl_FrontFacing)c*=.42;else c=mix(c,gl,wm*.93);lamp=step(mix(.945,.88,uNight),hs)*wm*float(gl_FrontFacing);}
   float mv=cn.g*.75+texture2D(uNoise,vec2(vU.x*.11+vU.z,vU.y*.035)).r*.5+smoothstep(34.,0.,vU.w)*.22;if(!wall)mv=texture2D(uNoise,vW.xz*.07+vW.y*.05).r*.8+.22*max(n.y,0.)+(vC.r-vC.b>.32?-.3:0.);
-  float ms=smoothstep(.70,.80,mv+(wall?0.:.02));vec3 mg=mix(vec3(.17,.40,.27),vec3(.50,.66,.28),texture2D(uNoise,vW.xz*.09+vW.y*.13).b);c=mix(c,mg*(.7+.6*texture2D(uNoise,vU.xy*.23+vW.xz*.1).r),ms*.94);lamp*=1.-ms;
+  float ms=smoothstep(.70,.80,mv+(wall?0.:.02));vec3 mg=mix(vec3(.20,.39,.29),vec3(.50,.63,.32),texture2D(uNoise,vW.xz*.09+vW.y*.13).b);c=mix(c,mg*(.7+.6*texture2D(uNoise,vU.xy*.23+vW.xz*.1).r),ms*.94);lamp*=1.-ms;
   c*=1.-.45*uDeep*smoothstep(25.,60.,distance(vW,uPlayer));c=mix(c,c*vec3(.45,.60,.56),smoothstep(7.,.5,vW.y+cn.r*3.)*step(heightLow,.5));
- }`.replace('*step(heightLow,.5)', ''), f2: 'col+=vec3(1.,.70,.34)*lamp*(uNight*1.55+uDeep*2.1+uCamMist*.5);' });
+ }`.replace('*step(heightLow,.5)', ''), f2: 'col+=vec3(1.,.72,.32)*lamp*(uNight*1.68+uDeep*2.1+uCamMist*.5);' });
   gs.forEach((q, i) => { const b = q.build(); b.setAttribute('aU', new THREE.Float32BufferAttribute(q.u, 4)); b.computeBoundingSphere(); b.boundingSphere.radius += 6; const m = new THREE.Mesh(b, cityMat); scene.add(m); CITY.meshes.push(m); });
   CITY.tips = tips; for (const b of CITY.all) SPIRES.push({ x: b.x, z: b.z, r: b.r, top: b.top });
 }

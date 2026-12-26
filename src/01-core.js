@@ -85,7 +85,7 @@ float hTex(vec2 p){vec2 t=clamp((p/SIZE+.5)*N,vec2(0.),vec2(N-2.));ivec2 i=ivec2
 const FRAG = /* glsl */`
 vec3 skyCol(vec3 d){float h=max(d.y,0.);float s=max(dot(d,uSun),0.);
  vec3 c=mix(uHor,uMid,smoothstep(0.,.20,h));c=mix(c,uTop,smoothstep(.08,.68,h));
- c=mix(c,c*vec3(.88,1.03,1.16),smoothstep(.16,.88,h)*.38);
+ c=mix(c,c*vec3(.92,1.02,1.09),smoothstep(.16,.88,h)*.38);
  float low=1.-smoothstep(0.,.5,h);
  c+=uSunCol*(pow(s,6.)*.14*low+pow(s,40.)*.22);return c;}
 float cloudShade(vec2 p){float n=texture2D(uNoise,p*.00042+uTime*.0016).r;return mix(.58,1.,smoothstep(.42,.56,n));}
@@ -100,13 +100,13 @@ vec3 lit(vec3 alb,vec3 n,float sh){
  vec3 light=amb*.84+uSunCol*w*shd*1.10;
  // warm sunlight against a cool teal/cobalt shade; night keeps the moonlit fill
  float shade=(1.-smoothstep(-.02,.20,nl))*mix(1.,.38,uNight);
- vec3 tint=mix(vec3(1.08,1.02,.92),vec3(.70,.90,1.18),shade);
+ vec3 tint=mix(vec3(1.06,1.02,.94),vec3(.78,.91,1.08),shade);
  return alb*light*tint*(1.-.74*uDeep);}
 vec4 cut(vec3 w,vec3 n,float s){vec3 a=abs(n);return texture2D(uLeaf,(a.y>max(a.x,a.z)?w.xz:a.x>a.z?w.zy:w.xy)*s);}
 const vec3 INK=vec3(.20,.12,.11);
 vec3 tones(vec3 c,float t,float fresh){vec3 st=smoothstep(vec3(.27,.50,.76),vec3(.30,.53,.79),vec3(t));
  float g=smoothstep(-.02,.10,c.g-c.r);
- vec3 a=mix(c*vec3(.40,.28,.50),vec3(.04,.20,.30),g),b=mix(c*vec3(.68,.52,.64),vec3(.10,.38,.38)+c*.08,g),m=mix(c,vec3(.27,.48,.27)+c*.12,g),h=mix(c*vec3(1.12,1.12,.98)+vec3(.06,.06,.0),vec3(.70,.74,.28)+c*.08,g);
+ vec3 a=mix(c*vec3(.44,.32,.50),vec3(.08,.22,.30),g),b=mix(c*vec3(.70,.56,.64),vec3(.14,.38,.38)+c*.08,g),m=mix(c,vec3(.30,.46,.30)+c*.12,g),h=mix(c*vec3(1.10,1.10,.99)+vec3(.05,.05,.0),vec3(.68,.72,.32)+c*.08,g);
  vec3 q=mix(mix(mix(a,b,st.x),m,st.y),h,st.z);return mix(mix(vec3(dot(q,vec3(.35)))*vec3(1.06,.92,.80),q,.5),q,fresh);}
 // leaves as flat paper shapes in four tones, from sunlit yellow-green down to deep teal; coral and gold trees step down to plum
 void foliage(inout vec3 c,inout vec3 n,vec3 w,float fresh){

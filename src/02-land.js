@@ -115,7 +115,7 @@ const LAND_GLSL = /* glsl */`
 vec3 rockCol(vec3 w,float n1){float y=w.y*.115+n1*3.2+sin(w.x*.011)*.6;float b=.5+.5*sin(y*2.);float b2=.5+.5*sin(y*5.3+1.);
  float west=smoothstep(-330.,-520.,w.x)*smoothstep(480.,300.,abs(w.z));
  vec3 g=mix(vec3(.46,.47,.55),vec3(.68,.63,.62),clamp(b*.22+b2*.10+n1*1.5-.42,0.,1.));
- vec3 c=mix(vec3(.62,.33,.36),vec3(.95,.62,.44),b);c=mix(c,vec3(.98,.83,.66),b2*b2*.55);
+ vec3 c=mix(vec3(.60,.38,.38),vec3(.90,.64,.48),b);c=mix(c,vec3(.95,.84,.70),b2*b2*.55);
  return mix(g,c,west);}
 `;
 const terrainMat = mat({
@@ -128,22 +128,22 @@ const terrainMat = mat({
  float b=smoothstep(.12,.62,bloomAt(vW.xz)+(t2.r-.5)*.5);
  float slope=1.-n.y;float h=vW.y;
  float rk=smoothstep(.16,.30,slope+(t2.g-.5)*.14);
- vec3 dry=mix(vec3(.74,.60,.44),vec3(.60,.52,.44),t1.r*1.5-.25);dry=mix(dry,vec3(.86,.72,.52),smoothstep(.5,.7,t2.r)*.55);
- vec3 lush=mix(vec3(.15,.42,.36),vec3(.36,.58,.32),smoothstep(.32,.68,t1.g));lush=mix(lush,vec3(.66,.72,.36),smoothstep(.52,.72,t2.r)*.55);
- lush=mix(lush,vec3(.95,.60,.52),smoothstep(.60,.70,t1.b)*.35*smoothstep(.4,.6,t2.b));
+ vec3 dry=mix(vec3(.73,.62,.48),vec3(.61,.54,.47),t1.r*1.5-.25);dry=mix(dry,vec3(.84,.73,.56),smoothstep(.5,.7,t2.r)*.55);
+ vec3 lush=mix(vec3(.20,.40,.36),vec3(.38,.55,.36),smoothstep(.32,.68,t1.g));lush=mix(lush,vec3(.64,.70,.40),smoothstep(.52,.72,t2.r)*.55);
+ lush=mix(lush,vec3(.90,.62,.55),smoothstep(.60,.70,t1.b)*.35*smoothstep(.4,.6,t2.b));
  vec3 g=mix(dry,lush,b);g*=1.+(t3.r-.5)*.5*near+(t3.b-.5)*.35*near;
  float brush=texture2D(uNoise,vec2(suv.x*.07+t2.r*.04,suv.y*.28)).g;g*=1.+(brush-.5)*.34*near;
  float blades=texture2D(uNoise,vec2(suv.x*.42,suv.y*.09+t3.g*.08)).r;g*=1.+(blades-.5)*.18*near2;
- vec3 rc0=rockCol(vW,t1.r);rc0=mix(rc0,mix(vec3(.58,.56,.60),vec3(.80,.52,.42),smoothstep(-330.,-520.,vW.x)*smoothstep(480.,300.,abs(vW.z))),smoothstep(450.,1300.,dist)*.65);vec3 rc=rc0*(1.+(t2.b-.5)*.45);rc=mix(rc,rc*vec3(.8,.95,.86)+vec3(-.02,.05,.02),b*.35);
+ vec3 rc0=rockCol(vW,t1.r);rc0=mix(rc0,mix(vec3(.58,.56,.59),vec3(.78,.55,.46),smoothstep(-330.,-520.,vW.x)*smoothstep(480.,300.,abs(vW.z))),smoothstep(450.,1300.,dist)*.65);vec3 rc=rc0*(1.+(t2.b-.5)*.45);rc=mix(rc,rc*vec3(.84,.95,.88)+vec3(-.01,.04,.02),b*.35);
  float vil=smoothstep(262.,200.,length(vec2(vW.x*.8,vW.z+880.)))*step(vW.z,-640.)*smoothstep(.22,.4,slope);
  if(vil>.01){float al2=vW.x+vW.z*.35;float ry=vW.y*.42+(t2.r-.5)*.7;float row=floor(ry);float cx=al2*.24+row*.5+(fract(sin(row*7.7)*43.)-.5)*.6+(t2.b-.5)*.5;vec2 cell=vec2(floor(cx),row);float id=fract(sin(dot(cell,vec2(12.9,78.2)))*4375.5);vec2 e2=vec2(fract(cx),fract(ry));e2=min(e2,1.-e2);float jo=smoothstep(.0,.12,min(e2.x*2.4,e2.y));
   vec3 st=mix(vec3(.70,.62,.56),vec3(.90,.80,.66),id);st=mix(st,vec3(.72,.65,.66),step(.8,fract(id*7.)));st*=mix(1.,mix(.66,1.,jo),smoothstep(420.,120.,dist));
   float up=fract((h-60.)/24.);float hang=texture2D(uNoise,vec2(al2*.035,.3)).r+(texture2D(uNoise,vec2(al2*.16,.7)).g-.5)*.6;float vine=smoothstep(.0,.10,up-(1.12-hang*.9)+(t3.g-.5)*.3)+smoothstep(.16,.05,up+(t3.b-.5)*.12)*.8;
-  st=mix(st,mix(vec3(.30,.44,.28),vec3(.56,.66,.32),t3.r*1.4-.2),clamp(vine,0.,1.)*.92);float fl=step(.71,t4.g)*step(.5,vine);st=mix(st,vec3(.95,.55,.50),fl*.8*near2);rc=mix(rc,st,vil);}
+  st=mix(st,mix(vec3(.32,.43,.30),vec3(.55,.63,.36),t3.r*1.4-.2),clamp(vine,0.,1.)*.92);float fl=step(.71,t4.g)*step(.5,vine);st=mix(st,vec3(.90,.58,.53),fl*.8*near2);rc=mix(rc,st,vil);}
  vec3 c=mix(g,rc,rk);
- vec3 sand=mix(vec3(.95,.85,.68),vec3(.90,.70,.60),t2.r);
+ vec3 sand=mix(vec3(.93,.85,.70),vec3(.88,.72,.63),t2.r);
  float sh0=smoothstep(4.5,1.2,h+(t2.r-.5)*4.);c=mix(c,sand,sh0*(1.-rk));
- c*=1.+((t4.b-.5)*.8+(t4.a-.5)*.35)*near2;c=mix(c,sand*vec3(.55,.72,.70),smoothstep(.6,-1.5,h));
+ c*=1.+((t4.b-.5)*.8+(t4.a-.5)*.35)*near2;c=mix(c,sand*vec3(.60,.72,.70),smoothstep(.6,-1.5,h));
  float snow=smoothstep(215.,270.,h+(t1.r-.5)*110.)*smoothstep(.62,.36,slope);c=mix(c,vec3(.97,.95,.93),snow);
 
  n=normalize(n+vec3(t2.b-.5,0.,t2.g-.5)*(.35+.6*rk)+vec3(t4.b-.5,0.,t4.g-.5)*near2*(.3+.7*rk));
@@ -157,7 +157,7 @@ const terrainMat = mat({
  float back=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),3.);col+=c*uSunCol*back*.28*sh*(1.-rk)*b;
  vec2 pd=vW.xz-uPlayer.xz;float alt=max(uPlayer.y-h,0.);col*=mix(vec3(1.),vec3(.44,.47,.60),gliderShade(vW));
  col+=mix(vec3(1.,.82,.45),vec3(.6,1.,.75),b)*pulseAt(vW.xz)*.30;
- float cau=0.;if(h<0.){vec4 k1=texture2D(uNoise,vW.xz*.03+uTime*.01);cau=pow(k1.a,6.)*smoothstep(-9.,-.5,h);col+=vec3(.5,.7,.6)*cau;}`
+ float cau=0.;if(h<0.){vec4 k1=texture2D(uNoise,vW.xz*.03+uTime*.01);cau=pow(k1.a,6.)*smoothstep(-9.,-.5,h);col+=vec3(.52,.66,.60)*cau;}`
 });
 const chunks = [], chunkGeo = [];
 {

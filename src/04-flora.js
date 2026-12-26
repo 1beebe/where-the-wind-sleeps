@@ -28,7 +28,7 @@ const tuft = (() => { // five blades
   for (let q = 0; q < p.length; q++) n.push(q % 3 == 1 ? 1 : 0);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(i); return g;
 })();
-const grassFrag = `vec3 tip=mix(vec3(.82,.66,.40),mix(vec3(.46,.66,.34),vec3(.80,.80,.42),vC.x),vB);vec3 rt=mix(vec3(.54,.42,.30),vec3(.14,.42,.35),vB);
+const grassFrag = `vec3 tip=mix(vec3(.80,.67,.44),mix(vec3(.48,.63,.38),vec3(.76,.77,.46),vC.x),vB);vec3 rt=mix(vec3(.55,.45,.34),vec3(.18,.40,.36),vB);
  vec3 c=mix(rt,tip,vT);col=lit(c,n,vS);float bk=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),2.5);col+=c*uSunCol*bk*.75*vT*vS;`;
 const grassNear = patch(tuft, 9000, 190, `float s=ok*mix(1.,smoothstep(30.,46.,length(q-uMowAt)),uMow)*(1.0+iO.w*1.3)*mix(.75,1.25,bl)*step(.25,tn.g+iO.w*.4);lp*=vec3(1.5,1.25,1.5)*s;vT=clamp(p.y*1.1,0.,1.);vC=vec3(smoothstep(.45,.65,tn.r));`, grassFrag, 11, '.22');
 const grassFar = patch(tuft, 9000, 560, `float s=ok*mix(1.,smoothstep(44.,80.,length(q-uMowAt)),uMow)*(1.6+iO.w*1.6)*mix(.7,1.2,bl)*step(.35,tn.g+iO.w*.4);lp*=vec3(3.2,1.35,3.2)*s;vT=clamp(p.y*1.1,0.,1.);vC=vec3(smoothstep(.45,.65,tn.r));`, grassFrag, 12, '.12');
@@ -38,7 +38,7 @@ const blossom = (() => { // stem and a cupped ring of petals
   const pt = new THREE.BufferGeometry(); const p = [], ix = []; for (let k = 0; k < 6; k++) { const a = k / 6 * TAU, b = a + .52, c = a - .52, q = p.length / 3; p.push(0, .96, 0, Math.cos(c) * .3, 1.08, Math.sin(c) * .3, Math.cos(b) * .3, 1.08, Math.sin(b) * .3, Math.cos(a) * .52, 1.2, Math.sin(a) * .52); ix.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } pt.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); pt.setIndex(ix); pt.computeVertexNormals();
   g.add(pt, null, new V3(1, 0, 0), [0, 0], (x, y, z) => ({ c: new V3(1, Math.hypot(x, z) * 1.9, 0) })); return g.build();
 })();
-const flowers = patch(blossom, 5200, 330, `float gr=smoothstep(.35+iO.w*.4,.75+iO.w*.4,bl);gr=gr*(1.+.6*sin(gr*3.14159))*smoothstep(150.,205.,length(q-vec2(-590.,-385.)));float s=ok*gr*(1.1+iO.w*1.5)*mix(1.,mix(.36,1.,smoothstep(25.,60.,length(q-uMowAt))),uMow);lp*=s;vT=aC.x;float hu=fract(tn.b*3.+iO.z*.35);vC=hu<.3?vec3(1.,.42,.36):hu<.55?vec3(1.,.80,.35):hu<.8?vec3(.98,.93,.88):vec3(.62,.52,.92);vC=mix(vC*1.0,vec3(1.,.95,.7),(1.-aC.y)*.7*aC.x);`,
+const flowers = patch(blossom, 5200, 330, `float gr=smoothstep(.35+iO.w*.4,.75+iO.w*.4,bl);gr=gr*(1.+.6*sin(gr*3.14159))*smoothstep(150.,205.,length(q-vec2(-590.,-385.)));float s=ok*gr*(1.1+iO.w*1.5)*mix(1.,mix(.36,1.,smoothstep(25.,60.,length(q-uMowAt))),uMow);lp*=s;vT=aC.x;float hu=fract(tn.b*3.+iO.z*.35);vC=hu<.3?vec3(.94,.48,.42):hu<.55?vec3(.96,.80,.42):hu<.8?vec3(.98,.93,.88):vec3(.64,.56,.86);vC=mix(vC*1.0,vec3(1.,.95,.7),(1.-aC.y)*.7*aC.x);`,
   `vec3 c=mix(vec3(.25,.5,.3),vC,vT);col=lit(c,n,vS)+c*.16;float bk=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),2.5);col+=c*uSunCol*bk*.5;`, 21, '.12', true);
 flowers.material.vertexShader = flowers.material.vertexShader.replace('varying vec3 vC;', 'varying vec3 vC;attribute vec3 aC;');
 
@@ -51,7 +51,7 @@ const spray = (() => {
   return g.build();
 })();
 const sprays = patch(spray, isTouch ? 700 : 1000, 150, `float s=ok*smoothstep(.3,.6,bl)*smoothstep(.46,.60,tn.r+iO.w*.12)*mix(1.,smoothstep(16.,30.,length(q-uMowAt)),uMow)*(2.8+iO.w*2.6);lp*=s;vT=aC.x;vC=vec3(aC.y,aC.z,iO.z);`,
-  `float t=vC.y*.6+vC.z*.5;vec3 hi=mix(vec3(.16,.42,.32),mix(vec3(.40,.64,.27),vec3(.80,.85,.33),step(.72,t)),step(.34,t));vec3 c=mix(hi*vec3(.55,.70,.86),hi,step(.5,vC.x));c=mix(INK*1.3,c,step(.5,vT));col=lit(c,normalize(n+uSun),vS);`, 31, '.12');
+  `float t=vC.y*.6+vC.z*.5;vec3 hi=mix(vec3(.20,.40,.34),mix(vec3(.42,.60,.32),vec3(.76,.81,.38),step(.72,t)),step(.34,t));vec3 c=mix(hi*vec3(.62,.74,.86),hi,step(.5,vC.x));c=mix(INK*1.3,c,step(.5,vT));col=lit(c,normalize(n+uSun),vS);`, 31, '.12');
 sprays.material.vertexShader = sprays.material.vertexShader.replace('varying vec3 vC;', 'varying vec3 vC;attribute vec3 aC;');
 
 /* material for things built by GB: colour + (sway, glow). kind 'leaf' answers to the bloom. */
@@ -66,7 +66,7 @@ const objMat = (o = {}) => mat({
  vec4 tn=texture2D(uNoise,vW.xz*.05+vW.y*.043);c*=1.+(tn.b-.5)*.45;float plaster=texture2D(uNoise,vec2(vW.x*.11+vW.z*.03,vW.y*.19)).r;c*=1.+(plaster-.5)*.24;n=normalize(n+(tn.rgb-.5)*${o.bump ?? '.5'});${o.f1 || ''}
  col=lit(c,n,vSh*cloudShade(vW.xz));vec3 v=normalize(vW-cameraPosition);float bs=pow(max(dot(v,uSun),0.),3.);
  col+=c*uSunCol*bs*(vK.x>0.?.55:.1);float rim=pow(1.-abs(dot(n,v)),3.);col+=mix(uAmbS,uSunCol,.5+.5*dot(v,uSun))*rim*.22;
- col+=vC*vK.y*(.72+uNight*1.48);${o.f2 || ''}`
+ col+=vC*vK.y*(.76+uNight*1.58);${o.f2 || ''}`
 });
 const leafMat = objMat({ leaf: true, side: 2, bump: '0.', f1: `if(vK.x>.9){float t=(vK.x-.95)*10.;c=tones(c,t+dot(normalize(n),uSun)*.10,vB)*(gl_FrontFacing?1.:.86);n=normalize(mix(n,uSun,.6));al=.25;}else if(vK.x>.1){foliage(c,n,vW,vB);al=.25;}else{vec4 k=cut(vW,n,.16);c=mix(c*vec3(.80,.84,.92),vec3(.93,.82,.64),smoothstep(.4,.6,k.a)*.8);c=mix(c,INK,k.b*.7);}` });
 const clothMat = (o = {}) => objMat({ cloth: true, side: 2, bump: o.bump || '.16' });
@@ -85,7 +85,7 @@ function hangFlag(g, x, y, z, a, len, col, s = 1, glow = 0) {
   };
   strip(false); strip(true);
 }
-const PAL = { bark: hex(0x7d6a62), bark2: hex(0x8a6a5c), coral: hex(0xf0836c), blush: hex(0xf6b39a), teal: hex(0x2f9c8b), jade: hex(0x69b77d), gold: hex(0xf2c25a), cream: hex(0xfbe9cc), wine: hex(0x9c4560) };
+const PAL = { bark: hex(0x7d6a62), bark2: hex(0x8a6a5c), coral: hex(0xe58773), blush: hex(0xefb5a0), teal: hex(0x399789), jade: hex(0x70b381), gold: hex(0xf0c56a), cream: hex(0xfbe9cc), wine: hex(0x944960) };
 function shadeBlob(col, lo = .62) { return (x, y) => ({ c: col.clone().multiplyScalar(lerp(lo, 1.12, clamp(y * .5 + .5))) }); }
 function leafFringe(g, r, n, size, col, at) { // single leaves, each folded along its spine, breaking the outline of a crown
   const pos = [], nor = [], C = [], K = []; const o = new V3(), u = new V3(), w = new V3(), up = new V3();
@@ -114,7 +114,7 @@ function plumeTree(cols, seed, lod = 0) { // tall feather, leaning with the wind
   const l = new THREE.LatheGeometry(prof, 9), P = l.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i), t = y / 15, a = Math.atan2(P.getZ(i), P.getX(i)); const k = 1 + .22 * Math.sin(a * 3 + y * 1.3) + .1 * Math.sin(y * 3.1); P.setXYZ(i, P.getX(i) * k + 2.4 * t * t, y, P.getZ(i) * k); } l.computeVertexNormals();
   g.add(l, M4(0, 2.2, 0), cols[0], [.5, 0], (x, y) => ({ c: cols[0].clone().multiplyScalar(.62).lerp(cols[1], clamp(y / 15)), k: [.15 + y / 15 * .7, 0] })); if (lod) leafFringe(g, r, lod > 1 ? 150 : 46, lod > 1 ? .9 : 1.35, cols[0].clone().lerp(cols[1], .3), a => { const t = .06 + r() * .92, R = 1.85 * Math.pow(Math.sin(Math.PI * Math.pow(t, .62)), .9) + .1; return [Math.cos(a) * R + 2.4 * t * t, 2.2 + t * 15, Math.sin(a) * R]; }); return g.build();
 }
-const treeSet = l => [cloudTree(1, [PAL.teal, PAL.jade], l), cloudTree(5, [PAL.coral, PAL.blush], l), plumeTree([PAL.teal, hex(0xb5d67a)], 3, l), cloudTree(9, [PAL.gold, hex(0xf6d98c)], l), plumeTree([PAL.wine, PAL.blush], 4, l)];
+const treeSet = l => [cloudTree(1, [PAL.teal, PAL.jade], l), cloudTree(5, [PAL.coral, PAL.blush], l), plumeTree([PAL.teal, hex(0xb7d384)], 3, l), cloudTree(9, [PAL.gold, hex(0xf3d89a)], l), plumeTree([PAL.wine, PAL.blush], 4, l)];
 const CLEAR = [[STAIR.x + 45, STAIR.z, 74], [WOOD.x, WOOD.z, 196], [-545, 388, 46], [-645, 234, 52], [801, -271, 40]], blocked = (x, z, m) => CLEAR.some(c => Math.hypot(x - c[0], z - c[1]) < c[2] + m) || RIVERS.some(R => R.P.some(q => Math.abs(q.x - x) < 15 + m && Math.hypot(q.x - x, q.z - z) < 15 + m));
 const TREES = treeSet(0), TREES1 = treeSet(1), TREES2 = treeSet(2), treeCells = [];
 {
@@ -141,7 +141,7 @@ const SPIRES = [];
   for (let i = 0; i <= S; i++) { const t = i / S, zz = new V3(0, 0, 1), xx = new V3().crossVectors(T0[i], zz).normalize(); zz.crossVectors(xx, T0[i]).normalize(); const q = rr(t) * (1 + .10 * Math.pow(Math.abs(Math.cos(t * 44)), 10)); for (let j = 0; j <= rad; j++) { const a = j / rad * TAU, fl = 1 + .13 * Math.cos(a * 3); pos.push(P0[i].x + (xx.x * Math.cos(a) + zz.x * Math.sin(a)) * q * fl, P0[i].y + (xx.y * Math.cos(a) + zz.y * Math.sin(a)) * q * fl, P0[i].z + (xx.z * Math.cos(a) + zz.z * Math.sin(a)) * q * fl); } }
   for (let i = 0; i < S; i++) for (let j = 0; j < rad; j++) { const a = i * (rad + 1) + j, b = a + rad + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
   const tube = new THREE.BufferGeometry(); tube.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); tube.setIndex(idx); tube.computeVertexNormals();
-  const cA = hex(0x2c6f74), cB = hex(0x5fae86), cC = hex(0xf2b98a), cD = hex(0xf07f6a);
+  const cA = hex(0x347076), cB = hex(0x66aa88), cC = hex(0xeabc90), cD = hex(0xe68674);
   spire.add(tube, null, cA, [0, 0], (x, y, z, i) => { const t = Math.floor(i / (rad + 1)) / S, st = (i % (rad + 1)) % 3 == 0 ? 1.12 : .88; const c = cA.clone().lerp(cB, smooth(.05, .42, t)).lerp(cC, smooth(.42, .7, t)).lerp(cD, smooth(.75, 1, t)).multiplyScalar(st); return { c, k: [smooth(.1, 1, t) * 1.4, 0] }; });
   // a mane of leaflets on the outside of the curl, seed lanterns hanging beneath it
   for (let i = 30; i < 66; i++) for (const sd of [-1, 1]) { const t = i / S, c = new V3(5 * Math.sin(3.1) + R1, H0, 7), o = i < 38 ? new V3(-1, .1, 0) : P0[i].clone().sub(c).setZ(0).normalize(), L = 9 * Math.sin(Math.PI * smooth(28, 68, i)) + 2, w = 1.1, T = T0[i], b0 = P0[i], n = 4, p = [], ix = []; for (let q = 0; q <= n; q++) { const u = q / n, ww = w * Math.sin(Math.PI * (u * .9 + .08)), cv = b0.clone().addScaledVector(o, L * u * (1 - .25 * u)).addScaledVector(T, -L * .55 * u * u); cv.z += sd * L * .55 * u; p.push(cv.x - T.x * ww, cv.y - T.y * ww, cv.z, cv.x + T.x * ww, cv.y + T.y * ww, cv.z); if (q < n) ix.push(q * 2, q * 2 + 1, q * 2 + 2, q * 2 + 1, q * 2 + 3, q * 2 + 2); } const f = new THREE.BufferGeometry(); f.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); f.setIndex(ix); f.computeVertexNormals(); spire.add(f, null, PAL.teal, [1, 0], (x, y, z, q) => ({ c: PAL.teal.clone().lerp(t > .62 ? PAL.gold : hex(0xc9dd7c), (q >> 1) / n), k: [1.4 + (q >> 1) / n * 1.6, 0] })); }

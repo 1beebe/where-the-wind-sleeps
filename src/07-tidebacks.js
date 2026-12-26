@@ -4,7 +4,7 @@ const TB_T = [0, .03, .08, .15, .22, .31, .45, .6, .75, .88, 1];
 const tbW = curve(TB_T, [.02, 1.15, 1.85, 2.1, 2.15, 3.9, 5.3, 5.0, 3.3, 1.5, .3]), tbTop = curve(TB_T, [.02, .8, 1.35, 1.6, 1.65, 2.6, 3.7, 3.4, 2.1, .95, .16]), tbBot = curve(TB_T, [.02, .7, 1.15, 1.4, 1.5, 2.0, 2.4, 2.1, 1.35, .65, .16]);
 const tbZ = t => 10 - 20 * t;
 function tbSurf(t, a) { const w = tbW(t), c = Math.cos(a), s = Math.sin(a), shell = smooth(.22, .33, t) * smooth(.93, .8, t); const rim = 1 + .13 * shell * Math.pow(Math.abs(c), 14); return [c * w * rim, s > 0 ? tbTop(t) * Math.pow(s, .82) : tbBot(t) * s, tbZ(t)]; }
-const TB_SKIN = hex(0x3d8390), TB_SKIN2 = hex(0x2a5c74), TB_BELLY = hex(0xf6d9b4), TB_CORAL = hex(0xf08a72);
+const TB_SKIN = hex(0x4a808a), TB_SKIN2 = hex(0x345e70), TB_BELLY = hex(0xf6d9b4), TB_CORAL = hex(0xe8907a);
 const tbBodyGeo = (() => {
   const g = new GB(), n = 64, m = 36, p = [], ix = [], cs = [];
   for (let i = 0; i <= n; i++) { const t = i / n; for (let j = 0; j <= m; j++) { const a = j / m * TAU - Math.PI / 2, q = tbSurf(t, a), s = Math.sin(a), shell = smooth(.22, .30, t) * smooth(.95, .84, t); const nz = fbm(q[0] * .5 + 3, q[2] * .5 + 5, 3); if (s > .1 && shell > .1) q[1] += nz * .55 * shell; p.push(...q);

@@ -5,7 +5,7 @@ const stairY = (x, z) => { const u = x - STAIR.x; if (u < 14 || u > 92 || Math.a
 town = (x, z) => { if (x < TOWN.x0 || x > TOWN.x1 || z < TOWN.z0 || z > TOWN.z1) return 0; for (const h of TOWN.houses) if (Math.abs(x - h.x) < h.hx + 1 && Math.abs(z - h.z) < h.hz + 1) return h.top; return 0; };
 {
   const r = rng(2024), g = new GB(), X0 = STAIR.x, Z0 = STAIR.z, box = new THREE.BoxGeometry(1, 1, 1), rise = STAIR.rise;
-  const walls = [0xe9a27e, 0xf0c078, 0xe58f7c, 0xf3dcb8, 0xd9806a, 0xf2cfa0, 0xe7b0a0, 0xf6e6cc].map(hex), roofs = [hex(0xb9644c), hex(0xa85745), hex(0xc67a58)], shut = [hex(0x2f6f70), hex(0x3d7f6a), hex(0x41607c)], stone = hex(0xb8a894), stoneD = hex(0x8f8478), leaf = [hex(0x3f8060), hex(0x5c9a5a), hex(0x2f6d62)], flower = [hex(0xe0557a), hex(0xf08a5a), hex(0xf6c65a)];
+  const walls = [0xe4aa88, 0xebc484, 0xe09888, 0xf3dcb8, 0xd48c78, 0xefd0a8, 0xe4b6a8, 0xf6e6cc].map(hex), roofs = [hex(0xb56c56), hex(0xa86050), hex(0xc28062)], shut = [hex(0x3a6e70), hex(0x457c6c), hex(0x486278)], stone = hex(0xb8a894), stoneD = hex(0x8f8478), leaf = [hex(0x467c62), hex(0x62965e), hex(0x3a6c64)], flower = [hex(0xd86a86), hex(0xe89268), hex(0xf0c86a)];
   const B = (x, y, z, sx, sy, sz, c, k, ry = 0, fn) => g.add(box, M4(x, y, z, sx, sy, sz, 0, ry, 0), c, k, fn);
   // the landing, and four more steps that belong to the tide
   B(X0 + 7.5, .1, Z0, 16, 5.1, 74, stone, [0, 0], 0, (x, y) => ({ c: y < 0 ? stoneD : stone }));
