@@ -50,6 +50,7 @@ function renderReflect() {
   hide(water); for (const t of TRIMS) hide(t.mesh);
   if (typeof mistMats !== 'undefined') for (const m of mistMats) hide(m.mesh);
   if (typeof rainMesh !== 'undefined') hide(rainMesh);
+  if (typeof STRINGS !== 'undefined') hide(STRINGS.h); // the bulbs are reflected, their halos would come out too big
   const clipWas = U.uClipY.value;
   U.uClipY.value = WATER_Y - .05;
   const prev = renderer.getRenderTarget();
