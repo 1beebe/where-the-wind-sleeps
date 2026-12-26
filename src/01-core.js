@@ -61,7 +61,7 @@ uniform sampler2D uH,uBake,uMask,uNoise,uFurrow,uLeaf,uReflect;
 uniform float uClipY,uReflectOn;uniform mat4 uTexMat;
 // uHump: one real hill of mist (x, z, radius, height) with a lower shoulder beside it
 // while the hill is being shown, the sunken roofs at its foot stay under: one near tower is enough, and small boxes spoil the great shape
-bool aside(vec3 w){return w.y>16.&&w.y<99.&&distance(w.xz,cameraPosition.xz)>70.&&distance(w.xz,uMist.xy)<430.;}
+bool aside(vec3 w){return w.y>16.&&w.y<92.&&distance(w.xz,cameraPosition.xz)>70.&&distance(w.xz,uMist.xy)<430.;}
 float domeY(vec2 p){float y=uDome*smoothstep(480.,40.,length(p-uMist.xy));if(uHump.w>.5){vec2 a=(p-uHump.xy)/uHump.z,b=a-uHumpS;y+=uHump.w*(exp(-pow(dot(a,a),1.12))+.42*exp(-dot(b,b)*3.2));}return y;}
 // the outline of something very large, seen from above; 1 inside, 0 outside
 float seg(vec2 p,vec2 a,vec2 b,float ra,float rb){vec2 q=b-a;float h=clamp(dot(p-a,q)/dot(q,q),0.,1.);return length(p-a-q*h)/mix(ra,rb,h);}

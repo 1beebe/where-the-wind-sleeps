@@ -91,7 +91,7 @@ const hillShot = o => (t, d, pos, look) => {
   if (!t || t < .06) { cine.cut = true; cine.fov = tall ? 62 : 50; cloudMesh.visible = false; }
   const [px, pz] = at(0, e * 16), [lx, lz] = at(0, 200), [hx, hz] = at(o.hq, o.hd), up = smooth(.5, 7.5, t);
   pos.set(px, o.y + e * 5, pz); look.set(lx, o.y + (tall ? 46 : 24) + e * 5, lz); U.uHump.value.set(hx, hz, o.hr, o.hh * (tall ? 1 : .6) * up); U.uHumpS.value.set(Math.cos(hd) * o.sh, -Math.sin(hd) * o.sh);
-  const [gx, gz] = at(lerp(o.g[0], o.g[1], u) * (tall ? 1 : 1.5), 118), gy = o.y + 15 + Math.sin(t * .7) * 1.2; craft.position.set(gx, gy, gz); craft.rotation.set(-.05, hd + (o.g[1] > o.g[0] ? .95 : -.95), o.g[1] > o.g[0] ? -.2 : .2); craft.updateMatrixWorld();
+  const [gx, gz] = at(lerp(o.g[0], o.g[1], u) * (tall ? 1 : 1.5), 62), gy = o.y + 11 + Math.sin(t * .7) * .8, way = o.g[1] > o.g[0] ? 1 : -1; /* seen from behind in a gentle bank, so both wings read as a glider and not a scrap of cloth */ craft.position.set(gx, gy, gz); craft.rotation.set(.12, hd + way * .3, -way * .3); craft.updateMatrixWorld();
 };
 const hillGone = () => { U.uHump.value.w = 0; };
 const STAGES = {

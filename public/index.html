@@ -255,7 +255,7 @@ uniform sampler2D uH,uBake,uMask,uNoise,uFurrow,uLeaf,uReflect;
 uniform float uClipY,uReflectOn;uniform mat4 uTexMat;
 // uHump: one real hill of mist (x, z, radius, height) with a lower shoulder beside it
 // while the hill is being shown, the sunken roofs at its foot stay under: one near tower is enough, and small boxes spoil the great shape
-bool aside(vec3 w){return w.y>16.&&w.y<99.&&distance(w.xz,cameraPosition.xz)>70.&&distance(w.xz,uMist.xy)<430.;}
+bool aside(vec3 w){return w.y>16.&&w.y<92.&&distance(w.xz,cameraPosition.xz)>70.&&distance(w.xz,uMist.xy)<430.;}
 float domeY(vec2 p){float y=uDome*smoothstep(480.,40.,length(p-uMist.xy));if(uHump.w>.5){vec2 a=(p-uHump.xy)/uHump.z,b=a-uHumpS;y+=uHump.w*(exp(-pow(dot(a,a),1.12))+.42*exp(-dot(b,b)*3.2));}return y;}
 // the outline of something very large, seen from above; 1 inside, 0 outside
 float seg(vec2 p,vec2 a,vec2 b,float ra,float rb){vec2 q=b-a;float h=clamp(dot(p-a,q)/dot(q,q),0.,1.);return length(p-a-q*h)/mix(ra,rb,h);}
@@ -2126,7 +2126,7 @@ const hillShot = o => (t, d, pos, look) => {
   if (!t || t < .06) { cine.cut = true; cine.fov = tall ? 62 : 50; cloudMesh.visible = false; }
   const [px, pz] = at(0, e * 16), [lx, lz] = at(0, 200), [hx, hz] = at(o.hq, o.hd), up = smooth(.5, 7.5, t);
   pos.set(px, o.y + e * 5, pz); look.set(lx, o.y + (tall ? 46 : 24) + e * 5, lz); U.uHump.value.set(hx, hz, o.hr, o.hh * (tall ? 1 : .6) * up); U.uHumpS.value.set(Math.cos(hd) * o.sh, -Math.sin(hd) * o.sh);
-  const [gx, gz] = at(lerp(o.g[0], o.g[1], u) * (tall ? 1 : 1.5), 118), gy = o.y + 15 + Math.sin(t * .7) * 1.2; craft.position.set(gx, gy, gz); craft.rotation.set(-.05, hd + (o.g[1] > o.g[0] ? .95 : -.95), o.g[1] > o.g[0] ? -.2 : .2); craft.updateMatrixWorld();
+  const [gx, gz] = at(lerp(o.g[0], o.g[1], u) * (tall ? 1 : 1.5), 62), gy = o.y + 11 + Math.sin(t * .7) * .8, way = o.g[1] > o.g[0] ? 1 : -1; /* seen from behind in a gentle bank, so both wings read as a glider and not a scrap of cloth */ craft.position.set(gx, gy, gz); craft.rotation.set(.12, hd + way * .3, -way * .3); craft.updateMatrixWorld();
 };
 const hillGone = () => { U.uHump.value.w = 0; };
 const STAGES = {
