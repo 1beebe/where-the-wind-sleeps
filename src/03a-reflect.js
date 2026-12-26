@@ -13,14 +13,17 @@ const reflRT = new THREE.WebGLRenderTarget(4, 4, {
   t.needsUpdate = true;
   U.uReflect.value = t;
 }
-const _rl = new V3(), _ru = new V3(), _rt = new V3();
+const _rp = new V3(), _rl = new V3(), _ru = new V3(), _rt = new V3();
 function sizeReflect(w, h) {
   const s = LITE ? .38 : .5;
   reflRT.setSize(Math.max(2, w * s | 0), Math.max(2, h * s | 0));
   U.uReflect.value = reflRT.texture;
 }
+let reflN = 0;
 function renderReflect() {
-  U.uReflectOn.value = 0;
+  // phones refresh the mirror every other frame; it is laid down where it was taken, so nothing slides
+  if (LITE && U.uReflectOn.value && (reflN++ & 1) && camera.position.distanceToSquared(_rp) < 25) return;
+  _rp.copy(camera.position); U.uReflectOn.value = 0;
   if (!reflectOn || camera.position.y < WATER_Y + .28) return;
   // geometry bake already laid the sea in XZ, so mirror across world Y, not the mesh axes
   reflCam.position.set(camera.position.x, 2 * WATER_Y - camera.position.y, camera.position.z);
@@ -44,7 +47,7 @@ function renderReflect() {
   U.uTexMat.value.multiply(reflCam.matrixWorldInverse);
   const hid = [];
   const hide = (o) => { if (o && o.visible) { o.visible = false; hid.push(o); } };
-  hide(water);
+  hide(water); for (const t of TRIMS) hide(t.mesh);
   if (typeof mistMats !== 'undefined') for (const m of mistMats) hide(m.mesh);
   if (typeof rainMesh !== 'undefined') hide(rainMesh);
   const clipWas = U.uClipY.value;

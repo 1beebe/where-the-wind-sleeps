@@ -151,9 +151,9 @@ const terrainMat = mat({
  vec4 lx=texture2D(uLeaf,suv*.030),ly=texture2D(uLeaf,suv*.0072+.3);float dn=smoothstep(330.,120.,dist);float dp=mix(.42,smoothstep(.40,.60,lx.a),dn);
  float ink=max(lx.b*smoothstep(170.,50.,dist)*.75,ly.b*smoothstep(900.,300.,dist)*.8)*rk*(1.-vil*.7)*(1.-snow);
  c*=mix(1.,mix(.88,1.14,smoothstep(.35,.65,mix(ly.a,lx.a,dn*.65))),rk*(1.-snow)*smoothstep(620.,160.,dist));c=mix(c,INK,ink*.72);
- float sh=mix(bk.b,1.,dp*.85)*cloudShade(vW.xz);
+ float sk=sunAt(vW,n);float sh=mix(bk.b,1.,dp*.85)*cloudShade(vW.xz)*sk;
  float wd=woodAt(vW.xz);if(wd>.01){c=mix(c,mix(vec3(.13,.19,.17),vec3(.24,.30,.20),smoothstep(.4,.65,t2.r))*(.8+t3.r*.4),wd*.9);sh*=mix(1.,mix(.10,1.5,dp*smoothstep(.45,.6,t2.b)),wd);}
- col=lit(c,n,sh);
+ col=lit(c,n,sh)*mix(vec3(.80,.88,1.02),vec3(1.),sk);
  float back=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),3.);col+=c*uSunCol*back*.28*sh*(1.-rk)*b;
  vec2 pd=vW.xz-uPlayer.xz;float alt=max(uPlayer.y-h,0.);col*=mix(vec3(1.),vec3(.44,.47,.60),gliderShade(vW));
  col+=mix(vec3(1.,.82,.45),vec3(.6,1.,.75),b)*pulseAt(vW.xz)*.30;

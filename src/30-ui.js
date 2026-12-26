@@ -105,29 +105,31 @@ $('noteach').onclick = () => { if (document.body.classList.contains('learning') 
 function skip() { if (cine && cine.skip) { sayQ = []; sayT = .3; endCine(); } }
 const saved = TEST ? null : load(); if (saved && saved.stage !== 'launch') $('cont').hidden = false;
 function begin(resume) {
-  sound.start(); body.classList.remove('title'); vis.fadeT = 0; $('start').inert = true; showEndNote(false); track('flight_start', { mode: resume ? 'continue' : 'new' });
+  sound.start(); body.classList.add('leaving'); body.classList.remove('title'); setTimeout(() => body.classList.remove('leaving'), 1500); vis.fadeT = 0; $('start').inert = true; showEndNote(false); track('flight_start', { mode: resume ? 'continue' : 'new' });
   const f = () => { vis.fadeT = 1; if (resume) { try { restore(saved); } catch (e) { S.stage = 'intro'; intro(); } } else { S.stage = 'intro'; intro(); } }; TEST ? f() : setTimeout(f, 900);
 }
 $('go').onclick = () => begin(false); $('cont').onclick = () => begin(true);
+// the craft waits at the end of the launching board, high over the Sill, as it does when the story begins
+const PARK = { x: 0, y: TOWER.y - 5.7, z: -745.5, yaw: .30 }, parked = t => { P.p.set(PARK.x, PARK.y + Math.sin(t * .7) * .05, PARK.z); P.yaw = PARK.yaw; P.pitch = .02; P.roll = Math.sin(t * .5) * .02; fwd.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)); };
 function intro() {
-  P.p.set(TOWER.x, TOWER.y + 3, TOWER.z + 14); sayQ = []; const W4 = ['I am the valley. I have been holding my breath.', 'A hundred days without wind. They say something in the mist has taken it.', 'One small breeze was left, asleep in a bedsheet. Now it is sewn into these sails.', 'So nobody else can go and look.'];
-  const tall = camera.aspect < 1, Y = YARD, D = [6.4, 7.6, 7.2, 9.4], T = [0, 6.4, 14, 21.2, 30.6]; let cur = -1; setMood('first'); updateMood(0, true);
-  play(30.6, (t, d, pos, look) => {
+  parked(0); sayQ = []; const W4 = ['I am the valley. I have been holding my breath.', 'A hundred days without wind. They say something in the mist has taken it.', 'One small breeze was left, asleep in a bedsheet.', 'Now it is sewn into these sails. So nobody else can go and look.'];
+  const tall = camera.aspect < 1, Y = YARD, D = [7.4, 8.2, 6.2, 9.6], T = [0]; D.forEach(d => T.push(T[T.length - 1] + d)); let cur = -1; setMood('first'); updateMood(0, true);
+  play(T[4], (t, d, pos, look) => {
     let i = 3; while (T[i] > t) i--; const u = clamp((t - T[i]) / D[i]), e = u * u * (3 - 2 * u);
-    if (i !== cur) { cur = i; cine.cut = true; sayNow(W4[i]); } cloudMesh.visible = i !== 2; cine.fov = [tall ? 62 : 46, tall ? 66 : 48, tall ? 60 : 44, tall ? 72 : 56][i];
-    if (i === 0) { pos.set(lerp(84, 98, u), lerp(118, 111, e), lerp(66, 92, u)); look.set(pos.x + 47, pos.y + (tall ? 15 : 9), pos.z + 94); }
-    else if (i === 1) { pos.set(lerp(548, 560, u), lerp(24, 31, e), lerp(-176, -158, u)); look.set(pos.x + 55, pos.y + (tall ? 26 : 16), pos.z + 84); }
-    else if (i === 2) { pos.set(Y.x + lerp(6, 3.5, u), Y.h + lerp(2.6, 4, e), Y.z + lerp(-12, -11, u)); look.set(Y.x - 11, Y.h + lerp(4, 6, e), Y.z + 3); }
-    else { const a = lerp(2.5, .42, e) , R = lerp(15, tall ? 34 : 26, e); P.p.set(TITLE.x, TITLE.y + Math.sin(t * .8) * .4, TITLE.z); P.yaw = TITLE.yaw; P.pitch = .04; P.roll = Math.sin(t * .7) * .06; fwd.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)); pos.set(P.p.x - Math.sin(a) * R, P.p.y + lerp(1.4, -3, e), P.p.z - Math.cos(a) * R); look.copy(P.p).addScaledVector(fwd, 8 * e); look.x += Math.sin(a) * 26 * e; look.z += Math.cos(a) * 26 * e; look.y += lerp(.6, tall ? 5 : 3, e); return; }
+    if (i !== cur) { cur = i; cine.cut = true; sayNow(W4[i]); if (i === 3) U.uMow.value = 0; } cloudMesh.visible = i !== 2; cine.fov = [tall ? 64 : 48, lerp(tall ? 50 : 34, tall ? 64 : 47, e), tall ? 60 : 44, lerp(tall ? 58 : 40, tall ? 76 : 60, e)][i]; parked(t);
+    if (i === 0) { pos.set(lerp(50, 82, u), lerp(101, 90, e), lerp(-352, -276, u)); look.set(pos.x + 45, pos.y + (tall ? 14 : 7), pos.z + 94); } // down between the old towers, out over the mist
+    else if (i === 1) { pos.set(lerp(482, 462, e), lerp(5.5, 8.5, e), lerp(716, 696, e)); look.set(lerp(548, 566, e), lerp(9, tall ? 33 : 24, e), lerp(738, 746, e)); } // the harbour, so still that it is there twice
+    else if (i === 2) { U.uMow.value = 1; U.uMowAt.value.set(Y.x, Y.z); pos.set(Y.x + lerp(6, 3.5, u), Y.h + lerp(2.6, 4, e), Y.z + lerp(-12, -11, u)); look.set(Y.x - 11, Y.h + lerp(4, 6, e), Y.z + 3); }
+    else { const a = lerp(2.35, .10, e), R = lerp(8.5, tall ? 15.5 : 14.5, e); pos.set(P.p.x + Math.sin(a + Math.PI) * R, P.p.y + lerp(1.2, 3.6, e), P.p.z + Math.cos(a + Math.PI) * R); look.copy(P.p).addScaledVector(fwd, 34 * e); look.y += lerp(.8, tall ? 3 : -1, e); return; } // from one patched sail, back until there is a whole valley in front of it
     pos.y = Math.max(pos.y, groundAt(pos.x, pos.z) + 2);
-  }, () => { setMood('dawn'); go('launch'); }, { skip: true });
+  }, () => { U.uMow.value = 0; P.p.set(TOWER.x, TOWER.y + 3, TOWER.z + 14); setMood('dawn'); go('launch'); }, { skip: true });
 }
-const TITLE = { x: 46, y: 204, z: -640, yaw: .50 };
 function titleCam(t) {
-  const tall = camera.aspect < 1, a = .50 + Math.sin(t * .07) * .05, R = tall ? 34 : 27; P.p.set(TITLE.x, TITLE.y + Math.sin(t * .6) * .5, TITLE.z); P.yaw = TITLE.yaw + Math.sin(t * .23) * .12; P.roll = Math.sin(t * .5) * .10 + .06; P.pitch = .05 + Math.sin(t * .37) * .03; fwd.set(Math.sin(P.yaw), 0, Math.cos(P.yaw));
-  camP.set(TITLE.x - Math.sin(a) * R, TITLE.y - 3.5, TITLE.z - Math.cos(a) * R); if (!tall) camP.addScaledVector(tmp.set(-Math.cos(a), 0, Math.sin(a)), -9); camera.position.copy(camP); camera.up.copy(UP); lookP.set(camP.x + Math.sin(a) * 60, camP.y + (tall ? 9 : 8), camP.z + Math.cos(a) * 60); fovNow = camera.fov = tall ? 72 : 52; camera.updateProjectionMatrix(); camera.lookAt(lookP); camera.updateMatrixWorld(); snapCam = true; cYaw.v = a;
+  const tall = camera.aspect < 1, w = Math.sin(t * .09); parked(t);
+  camera.position.set((tall ? -15.5 : -14) + w * .8, TOWER.y - (tall ? 13.4 : 14.2) + Math.sin(t * .13) * .35, (tall ? -768 : -771)); camera.up.copy(UP); lookP.set(tall ? 15 : 62 + w, TOWER.y + (tall ? 9 : 5), tall ? -690 : -702); fovNow = camera.fov = tall ? 66 : 50; camera.updateProjectionMatrix(); camera.lookAt(lookP); camera.updateMatrixWorld(); snapCam = true; cYaw.v = P.yaw;
 }
-const _cam = cam; cam = function (dt) { S.stage === 'title' ? titleCam(S.t) : _cam(dt); };
+const _cam = cam; cam = function (dt) { S.stage === 'title' ? titleCam(S.t) : _cam(dt);
+  if (S.tremble > .01 && !CALM) { S.tremble *= Math.exp(-dt * 1.1); camera.rotateZ(Math.sin(S.t * 31) * .006 * S.tremble); camera.rotateX(Math.sin(S.t * 27 + 1) * .004 * S.tremble); camera.updateMatrixWorld(); } };
 
 let scale = 1, grass = 1; const Q = { t: 0, n: 0, drops: 0 };
 function resize() { const w = innerWidth, h = innerHeight, cap = isTouch ? 1.5 : 2; let r = Math.min(devicePixelRatio || 1, cap); r = Math.min(r, Math.sqrt((isTouch ? 1.25e6 : 3.2e6) / (w * h))) * scale; renderer.setPixelRatio(1); const W = Math.max(2, w * r | 0), H = Math.max(2, h * r | 0), big = isTouch ? Math.max(1, Math.min(Math.min(devicePixelRatio || 1, 2.2) / r, Math.sqrt(2.1e6 / (W * H)))) : 1; renderer.setSize(W * big | 0, H * big | 0, false); camera.aspect = w / h; camera.updateProjectionMatrix(); lens.size(W, H); snapCam = true; if (paused) draw(); }

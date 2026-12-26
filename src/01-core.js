@@ -47,6 +47,7 @@ const U = {
   uNight: { value: 0 }, uRain: { value: 0 },
   uH: { value: null }, uBake: { value: null }, uMask: { value: null }, uNoise: { value: null }, uLeaf: { value: null }, uYaw: { value: 0 }, uWoodA: { value: 0 },
   uPlayer: { value: new V3() }, uSpeed: { value: 0 }, uFocus: { value: new V3() }, uWind: { value: 0 }, uBreeze: { value: 0 }, uPGust: { value: 0 }, uPulse: { value: new THREE.Vector4(0, 0, 0, 0) }, uFurrow: { value: null }, uMow: { value: 0 }, uMowAt: { value: new THREE.Vector2() },
+  uSunMap: { value: null }, uSunM: { value: new THREE.Matrix4() }, uSunOn: { value: 0 },
   uClipY: { value: -9999 }, uReflectOn: { value: 0 }, uReflect: { value: null }, uTexMat: { value: new THREE.Matrix4() }
 };
 const SIZE = 2816, N = 512, CELL = SIZE / N, MASKN = 256;
@@ -83,6 +84,11 @@ float hTex(vec2 p){vec2 t=clamp((p/SIZE+.5)*N,vec2(0.),vec2(N-2.));ivec2 i=ivec2
  return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
 `;
 const FRAG = /* glsl */`
+// true sunlight on built things: a small depth picture taken from the sun, refreshed only when you move on
+precision highp sampler2DShadow;uniform sampler2DShadow uSunMap;uniform mat4 uSunM;uniform float uSunOn;
+float sunAt(vec3 w,vec3 n){if(uSunOn<.01)return 1.;vec3 q=(uSunM*vec4(w+n*.32,1.)).xyz;vec2 e=abs(q.xy-.5);float ed=max(e.x,e.y);if(ed>.499||q.z>.999)return 1.;q.z-=.0007;
+ ${LITE ? 'float s=texture(uSunMap,q);' : 'const float t=.00042;float s=(texture(uSunMap,q+vec3(t,t*.4,0.))+texture(uSunMap,q+vec3(-t*.4,t,0.))+texture(uSunMap,q+vec3(-t,-t*.4,0.))+texture(uSunMap,q+vec3(t*.4,-t,0.)))*.25;'}
+ return mix(1.,s,smoothstep(.499,.40,ed)*uSunOn);}
 vec3 skyCol(vec3 d){float h=max(d.y,0.);float s=max(dot(d,uSun),0.);
  vec3 c=mix(uHor,uMid,smoothstep(0.,.20,h));c=mix(c,uTop,smoothstep(.08,.68,h));
  c=mix(c,c*vec3(.92,1.02,1.09),smoothstep(.16,.88,h)*.38);
