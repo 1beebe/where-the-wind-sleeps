@@ -1,5 +1,5 @@
 /* ===== the wharf: a jetty of fishing boats with nothing to fill their sails. When the wind comes home they go out, and at night their lamps stand on the water ===== */
-const WHARF = { z: STAIR.z - 35, x0: STAIR.x - 1, x1: STAIR.x - 66, y: 2.5, lamps: [] }, BOATS = [];
+const WHARF = { z: STAIR.z - 35, x0: STAIR.x - 1, x1: STAIR.x - 66, y: 2.5, lamps: [], chimes: [] }, BOATS = [];
 {
   const r = rng(3131), g = new GB(), socks = new GB(), wood = hex(0x8a6a54), dark = hex(0x5b4a46), pale = hex(0xb59878), iron = hex(0x3c4a50), coral = hex(0xe07a5c), cream = PAL.cream, { z, x0, x1, y } = WHARF, box = new THREE.BoxGeometry(1, 1, 1);
   // the jetty: planks no two alike, on piles that lean a little
@@ -11,7 +11,7 @@ const WHARF = { z: STAIR.z - 35, x0: STAIR.x - 1, x1: STAIR.x - 66, y: 2.5, lamp
   for (const [u, w] of [[-21, 5.5], [-46, 5]]) { for (const s of [-1, 1]) g.add(new THREE.CylinderGeometry(.08, .11, 3.6, 5), M4(x0 + u + s * w / 2, y + 1.8, z - 1.5), dark); for (let i = 0; i < 14; i++) { const t = i / 13 * 2 - 1; g.add(new THREE.CylinderGeometry(.022, .022, 2.1 + t * t * .5, 3), M4(x0 + u + t * w / 2, y + 2.35 + t * t * .2, z - 1.5, 1, 1, 1, 0, 0, (i % 2 ? 1 : -1) * .22), hex(0x5f8f88), [.10, 0]); if (i % 3 === 1) g.add(new THREE.SphereGeometry(.13, 7, 5), M4(x0 + u + t * w / 2, y + 1.25, z - 1.5), coral, [.12, 0]); } }
   // lamps, and a frame of chimes at the landward end
   for (const u of [-9, -30, -51, -64.5]) { g.add(new THREE.CylinderGeometry(.09, .13, 4.4, 6), M4(x0 + u, y + 2.2, z + 1.8), iron); g.add(new THREE.CylinderGeometry(.4, .3, .8, 6), M4(x0 + u, y + 4.6, z + 1.8), hex(0xffd9a0), [0, .7]); g.add(new THREE.ConeGeometry(.62, .5, 6), M4(x0 + u, y + 5.25, z + 1.8), iron); WHARF.lamps.push([x0 + u, y + 4.6, z + 1.8]); }
-  { const X = x0 - 3.5; for (const s of [-1, 1]) g.add(new THREE.CylinderGeometry(.12, .16, 5, 6), M4(X, y + 2.5, z + s * 1.95), dark); g.add(new THREE.CylinderGeometry(.11, .11, 4.8, 6), M4(X, y + 4.9, z, 1, 1, 1, Math.PI / 2), dark); for (let i = 0; i < 9; i++) { const L = .7 + (i * 4 % 9) * .13; g.add(new THREE.CylinderGeometry(.06, .06, L, 6), M4(X, y + 4.5 - L / 2, z - 1.5 + i * .37), hex(0xd9a552), [.16, .1]); } }
+  { const X = x0 - 3.5; for (const s of [-1, 1]) g.add(new THREE.CylinderGeometry(.12, .16, 5, 6), M4(X, y + 2.5, z + s * 1.95), dark); g.add(new THREE.CylinderGeometry(.11, .11, 4.8, 6), M4(X, y + 4.9, z, 1, 1, 1, Math.PI / 2), dark); for (let i = 0; i < 9; i++) { const L = .7 + (i * 4 % 9) * .13; WHARF.chimes.push([X, y + 4.85, z - 1.5 + i * .37, L]); } }
   // windsocks: one at the end of the jetty, one on the harbor wall
   for (const [x, Y, Z, L] of [[x1 + .5, y, z - 1.6, 6.4], [STAIR.x - 40, 2.8, STAIR.z + 53, 6]]) { g.add(new THREE.CylinderGeometry(.07, .13, 9.5, 6), M4(x, Y + 4.7, Z), dark); g.add(new THREE.SphereGeometry(.18, 7, 6), M4(x, Y + 9.6, Z), PAL.gold); for (let k = 0; k < 4; k++) hangFlag(socks, x, Y + 9.2 - k * .32, Z, -.95 + k * .06, L - k * .5, k % 2 ? cream : coral, 1.05); }
   const m = new THREE.Mesh(g.build(), objMat({ side: 2, bump: '.18', nosh: true })); m.frustumCulled = false; scene.add(m); clothMesh(socks, '.1'); WHARF.mesh = m;

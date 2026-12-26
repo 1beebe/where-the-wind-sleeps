@@ -64,7 +64,10 @@ const objMat = (o = {}) => mat({
   fd: 'varying vec3 vC;varying vec2 vK;varying float vL;varying float vB;varying float vSh;' + (o.fd || ''),
   v0: o.v0, v1: `vC=aC;vK=aK;vL=p.y;vec2 rt=(M*vec4(0.,0.,0.,1.)).xz;${o.leaf ? 'vB=smoothstep(.12,.5,bloomAt(rt));' : 'vB=1.;'}vSh=${o.nosh ? '1.' : 'mix(bake(wp.xz).b,1.,smoothstep(0.,40.,wp.y-hTex(wp.xz)))*.7+.3'};
  float wk=uBreeze;float gu=texture2D(uNoise,wp.xz*.004-vec2(.55,-.83)*uTime*(.008+.045*uWind)*wk).r-.3;float ph=wp.x*.13+wp.z*.11;
- wp+=aK.x*wk*(vec3(.55,0.,-.83)*(gu*(1.+3.*uWind)+sin(uTime*1.7+ph)*.25*(.4+uWind))+vec3(0.,sin(uTime*2.6+ph*2.)*.12,0.));${o.cloth ? `float hang=clamp(aK.x,0.,1.35);float br=uBreeze;float lift=br*br;vec3 wd=vec3(.55,0.,-.83);wp.y+=hang*hang*lift*1.42;wp+=wd*(hang*lift*1.95+hang*br*sin(uTime*(2.3+br*4.1)+ph)*.48);wp.y+=hang*br*sin(uTime*3.2+ph*1.6)*.17;wp.x+=hang*br*cos(uTime*2.6+ph)*.13;vec2 cpd=wp.xz-uPlayer.xz;float cpl=length(cpd);float cnear=smoothstep(44.,8.,cpl)*smoothstep(34.,5.,abs(uPlayer.y-wp.y));float cpass=cnear*smoothstep(8.,30.,uSpeed);float cloc=max(cpass,cnear*uPGust)*hang+pulseAt(wp.xz)*hang*.85;wp+=wd*(cloc*1.55+cloc*sin(uTime*4.4+ph)*.62);wp.y+=cloc*sin(uTime*5.2+ph*1.5)*.32;wp.xz+=normalize(cpd+.001)*cloc*.48;` : ''}${o.v1 || ''}`,
+ ${o.cloth ? '' : `wp+=aK.x*wk*(vec3(.55,0.,-.83)*(gu*(1.+3.*uWind)+sin(uTime*1.7+ph)*.25*(.4+uWind))+vec3(0.,sin(uTime*2.6+ph*2.)*.12,0.));`}${o.cloth ? `float cL=floor(aK.x)*.25,ct=fract(aK.x)/.98,br=uBreeze;vec2 cpd=wp.xz-uPlayer.xz;float cpl=length(cpd);float cnear=smoothstep(44.,8.,cpl)*smoothstep(34.,5.,abs(uPlayer.y-wp.y));float cloc=max(cnear*smoothstep(8.,30.,uSpeed)*mix(.55,1.,smoothstep(40.,80.,uSpeed)),cnear*uPGust)+pulseAt(wp.xz)*.7;
+ float str=clamp(max(br*(.72+.22*sin(uTime*.9+ph*.6)+gu*.7),cloc),0.,1.1);vec3 wd=normalize(mix(vec3(.552,0.,-.834),vec3(sin(uYaw),0.,cos(uYaw)),clamp(cloc,0.,1.)*.7)+vec3(.0001,0.,0.));
+ float cth=1.38*str*(.6+.4*ct);float cw=uTime*(1.6+5.2*br+2.*cloc)-ct*4.6+ph*2.;float ca=cL*ct*(.012+.125*str)*smoothstep(0.,.05,str);vec3 cu=wd*cos(cth)+vec3(0.,sin(cth),0.);
+ wp+=wd*(cL*ct*sin(cth));wp.y+=cL*ct*(1.-cos(cth));wp+=cu*(ca*(sin(cw)+.34*sin(cw*2.3+1.1)))+vec3(-wd.z,0.,wd.x)*(ca*.55*sin(cw*.71+2.));wn=normalize(wn+cu*(cos(cw)*.75*str*ct));` : ''}${o.v1 || ''}`,
   f: `if(drowned(vW)){gl_FragColor=vec4(uMistCol,0.);return;}` + (o.f0 || '') + `${o.leaf ? 'vec3 cv=vW-cameraPosition;float cd=length(cv);vec3 cp=uPlayer-cameraPosition;float cl=length(cp);if(cl<40.&&cd<cl+22.){cp/=cl;float ca=dot(cv,cp);float keep=max(smoothstep(8.,16.,length(cv-cp*ca)*cl/max(ca,4.)),smoothstep(cl-1.,cl+3.,ca));keep=min(keep,smoothstep(7.,22.,cd));if(fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))>keep*.92+.08)discard;}' : ''}vec3 c=vC;${o.leaf ? 'float gy=dot(c,vec3(.35));c=mix(mix(vec3(gy)*vec3(1.02,.92,.88),c,.46)*.95,c,vB);' : ''}
  vec4 tn=texture2D(uNoise,vW.xz*.05+vW.y*.043);c*=1.+(tn.b-.5)*.45;float plaster=texture2D(uNoise,vec2(vW.x*.11+vW.z*.03,vW.y*.19)).r;c*=1.+(plaster-.5)*.24;n=normalize(n+(tn.rgb-.5)*${o.bump ?? '.5'});float shk=1.;${o.f1 || ''}
  col=lit(c,n,vSh*shk*cloudShade(vW.xz));vec3 v=normalize(vW-cameraPosition);float bs=pow(max(dot(v,uSun),0.),3.);
@@ -72,6 +75,8 @@ const objMat = (o = {}) => mat({
  col+=vC*vK.y*(.76+uNight*1.58);${o.f2 || ''}`
 });
 const leafMat = objMat({ leaf: true, side: 2, bump: '0.', f1: `if(vK.x>.9){float t=(vK.x-.95)*10.;c=tones(c,t+dot(normalize(n),uSun)*.10,vB)*(gl_FrontFacing?1.:.86);n=normalize(mix(n,uSun,.6));al=.25;}else if(vK.x>.1){foliage(c,n,vW,vB);al=.25;}else{vec4 k=cut(vW,n,.16);c=mix(c*vec3(.80,.84,.92),vec3(.93,.82,.64),smoothstep(.4,.6,k.a)*.8);c=mix(c,INK,k.b*.7);}` });
+/* how long a cloth is and how far down it a point lies, in one number: whole part length x 4, fraction the place */
+const hangK = (L, t) => Math.max(1, Math.round(L * 4)) + clamp(t) * .98;
 const clothMat = (o = {}) => objMat({ cloth: true, side: 2, bump: o.bump || '.16' });
 function clothMesh(g, bump) { if (!g.p.length) return null; const m = new THREE.Mesh(g.build(), clothMat({ bump })); m.frustumCulled = false; scene.add(m); return m; }
 function hangFlag(g, x, y, z, a, len, col, s = 1, glow = 0) {
@@ -84,7 +89,7 @@ function hangFlag(g, x, y, z, a, len, col, s = 1, glow = 0) {
       if (i < n) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     }
     const f = new THREE.BufferGeometry(); f.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); f.setIndex(ix); f.computeVertexNormals();
-    g.add(f, M4(x, y, z, 1, 1, 1, 0, a, 0), col, [0, glow], (X, Y) => ({ c: Math.floor((-Y) / (len * s) * 5) % 2 ? col : PAL.cream, k: [clamp(-Y / (len * s)), glow] }));
+    g.add(f, M4(x, y, z, 1, 1, 1, 0, a, 0), col, [0, glow], (X, Y) => ({ c: Math.floor((-Y) / (len * s) * 5) % 2 ? col : PAL.cream, k: [hangK(len * s, -Y / (len * s)), glow] }));
   };
   strip(false); strip(true);
 }
@@ -135,7 +140,7 @@ const TREES = treeSet(0), TREES1 = treeSet(1), TREES2 = treeSet(2), treeCells = 
 }
 function updateTrees(q) { for (const o of treeCells) { const d = (o.c.distanceTo(camera.position) - o.r) / q; o.im.geometry = (d < 25 ? TREES2 : d < 270 ? TREES1 : TREES)[o.t]; } }
 /* reedspires: hollow reeds as tall as cathedrals */
-const SPIRES = [];
+const SPIRES = [], REEDS = { im: null, L: [], a: null };
 {
   const r = rng(5), g = new GB(), R0 = PLACES.reeds;
   const spire = new GB(); const H0 = 92, S = 74, rad = 9, pos = [], idx = [], R1 = 17;
@@ -153,8 +158,10 @@ const SPIRES = [];
   for (const i of [44, 47, 50, 53]) { const b0 = P0[i], l = 7 + (i % 3) * 3.5; spire.add(new THREE.CylinderGeometry(.09, .09, l, 3, 1), M4(b0.x, b0.y - l / 2, b0.z), PAL.teal, [1.5, 0]); spire.add(new THREE.SphereGeometry(1, 8, 7), M4(b0.x, b0.y - l - 1.4, b0.z, 1.25, 2, 1.25), hex(0xffc873), [1.7, .5], (x, y) => ({ c: hex(0xf0836c).lerp(hex(0xffdc8c), clamp(.5 - y * .6)), k: [1.7, clamp(.35 - y * .5)] })); }
   for (let i = 0; i < 7; i++) { const a = i / 7 * TAU, p = [], ix = []; for (let q = 0; q <= 5; q++) { const u = q / 5, out = 4 + 15 * u, y = 9 * Math.sin(u * 2.5), w = 2.3 * Math.sin(Math.PI * (u * .92 + .05)); p.push(out, y + .4 * w, -w, out, y, 0, out, y + .4 * w, w); if (q < 5) { const k = q * 3; ix.push(k, k + 1, k + 3, k + 1, k + 4, k + 3, k + 1, k + 2, k + 4, k + 2, k + 5, k + 4); } } const f = new THREE.BufferGeometry(); f.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); f.setIndex(ix); f.computeVertexNormals(); spire.add(f, M4(0, 0, 0, 1, 1, 1, 0, a, 0), PAL.teal, [.3, 0], x => ({ c: PAL.teal.clone().lerp(PAL.jade, clamp(x / 19)), k: [.02 + x * .03, 0] })); }
   const sg = spire.build(), ms = []; let c = 0;
-  for (let t = 0; t < 4000 && c < 54; t++) { const a = r() * TAU, d = 90 + 290 * Math.sqrt(r()), x = R0[0] + Math.cos(a) * d, z = R0[1] + Math.sin(a) * d; if (SPIRES.some(s => Math.hypot(s.x - x, s.z - z) < 34)) continue; const h = heightAt(x, z); if (h < -2 || blocked(x, z, 6)) continue; const s = .5 + r() * .95; SPIRES.push({ x, z, r: 6 * s + 3, top: h + 110 * s, s }); ms.push(M4(x, h - 3, z, s, s * (.9 + r() * .4), s, 0, r() * TAU, 0)); stampShadow(x, z, 24 * s, .45); stampShadow(x, z, 8 * s, .5); c++; }
-  const im = new THREE.InstancedMesh(sg, objMat({ leaf: true, side: 2, bump: '.35' }), c); ms.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); scene.add(im);
+  for (let t = 0; t < 4000 && c < 54; t++) { const a = r() * TAU, d = 90 + 290 * Math.sqrt(r()), x = R0[0] + Math.cos(a) * d, z = R0[1] + Math.sin(a) * d; if (SPIRES.some(s => Math.hypot(s.x - x, s.z - z) < 34)) continue; const h = heightAt(x, z); if (h < -2 || blocked(x, z, 6)) continue; const s = .5 + r() * .95; SPIRES.push({ x, z, r: 6 * s + 3, top: h + 110 * s, s }); REEDS.L.push({ x, z, top: h + 110 * s, w: TAU / (2.6 + 1.5 * s), a: 0, b: 0, c: 0, d: 0, va: 0, vb: 0, vc: 0, vd: 0 }); ms.push(M4(x, h - 3, z, s, s * (.9 + r() * .4), s, 0, r() * TAU, 0)); stampShadow(x, z, 24 * s, .45); stampShadow(x, z, 8 * s, .5); c++; }
+  REEDS.a = new THREE.InstancedBufferAttribute(new Float32Array(c * 4), 4); REEDS.a.setUsage(THREE.DynamicDrawUsage); sg.setAttribute('aBend', REEDS.a);
+  // the whole stem leans, the crown a beat later, and it stays as tall as it was: what goes sideways comes off the height
+  const im = REEDS.im = new THREE.InstancedMesh(sg, objMat({ leaf: true, side: 2, bump: '.35', vd: 'attribute vec4 aBend;', v1: 'float sH=length(M[1].xyz)*110.;float su=clamp((wp.y-M[3].y)/sH,0.,1.12);vec2 so=(aBend.xy*(.55*su*su)+aBend.zw*(.75*su*su*su))*sH;wp.xz+=so;wp.y-=dot(so,so)/(sH*max(su,.15)*1.7);' }), c); ms.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); im.boundingSphere.radius += 40; scene.add(im);
 }
 /* great stone arches over the canyon */
 const ARCHES = [];

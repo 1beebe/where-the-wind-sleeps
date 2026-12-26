@@ -170,7 +170,8 @@ const STAGES = {
   great: {
     enter() {
       S.lock = true; great.hidden = false; great.mode = 'great'; S.gt = 0; S.sh = -1; sayQ = []; sayT = Math.min(sayT, .4); $('hint').classList.remove('on'); hintT = 0; const e = eyeAt(), out = new V3(-Math.cos(great.yaw), 0, Math.sin(great.yaw)), al = new V3(Math.sin(great.yaw), 0, Math.cos(great.yaw));
-      play(RIDE.END.t, (t, d, pos, look) => {
+      play(1e9, (_, d, pos, look) => {
+        const t = S.gt; if (t >= RIDE.END.t) cine.dur = 0; if (t < 14) warmUp(t);
         if (t >= RIDE.t0) { cloudMesh.visible = true; if (S.sh !== 9) { S.sh = 9; cine.cut = true; } ride(t, S.dt, pos, look); return; }
         const tall = camera.aspect < 1, sh = t < 16 ? 0 : 1; if (sh !== S.sh) { S.sh = sh; cine.cut = true; } cloudMesh.visible = true;
         if (sh === 0) { const u = smooth(1, 14, t), R = lerp(tall ? 42 : 30, tall ? 66 : 54, u); pos.copy(e).addScaledVector(out, R).addScaledVector(al, lerp(7, 3, u)); pos.y += lerp(-3, 2, u); look.copy(e).addScaledVector(al, tall ? .5 : 3); look.y += lerp(-1, tall ? -4 : -1, u); return; }
@@ -178,7 +179,7 @@ const STAGES = {
       }, () => { cloudMesh.visible = true; S.lock = false; S.done = true; rideOver(); P.p.set(RIDE.END.x, RIDE.END.y, RIDE.END.z); P.yaw = RIDE.END.yaw; P.pitch = P.roll = 0; P.sp = 34; S.gt = 99; go('free'); });
     },
     update(dt) {
-      const t = S.gt += dt, out = tmp.set(-Math.cos(great.yaw), 0, Math.sin(great.yaw)); if (t < 16) { const e = eyeAt(13 + Math.sin(t * .5) * 1.2, (camera.aspect < 1 ? -5.2 : -4.2) + Math.sin(t * .8) * .7, camera.aspect < 1 ? -.6 : -2); P.p.copy(e); P.yaw = Math.atan2(-out.x, -out.z) - .35; P.pitch = .06; P.roll = Math.sin(t * .7) * .05; P.sp = 17; }
+      const t = S.gt += dt * RIDE.rate(S.gt), out = tmp.set(-Math.cos(great.yaw), 0, Math.sin(great.yaw)); if (t < 16) { const e = eyeAt(13 + Math.sin(t * .5) * 1.2, (camera.aspect < 1 ? -5.2 : -4.2) + Math.sin(t * .8) * .7, camera.aspect < 1 ? -.6 : -2); P.p.copy(e); P.yaw = Math.atan2(-out.x, -out.z) - .35; P.pitch = .06; P.roll = Math.sin(t * .7) * .05; P.sp = 17; }
       U.uEyeP.value.copy(eyeAt(0)); U.uEye.value = smooth(4, 7, t) * smooth(15.5, 14.5, t); great.u.uWave.value = Math.max(0, t - .6) * 1.15; if (t > 3.6) first('eye', () => { great.wakeT = 1; sound.deep(2, .3); }); if (t > 7.4) first('g0', () => sayNow('She heard the bells, and thought she was hurting them. So she held her breath.'));
       if (t > 14.4) first('exhale', () => { sound.breathe(); sound.song(38, .26); vis.white = .45; const e = eyeAt(10, -6, 26); for (let i = 0; i < 70; i++) sparks.push({ p: e.clone().add(new V3((Math.random() - .5) * 30, Math.random() * 16, (Math.random() - .5) * 30)), v: new V3(Math.sin(great.yaw) * 18 + (Math.random() - .5) * 20, 5 + Math.random() * 14, Math.cos(great.yaw) * 18 + (Math.random() - .5) * 20), c: [[1, .82, .5], [.6, 1, .8]][i % 2], t: 0, l: 3 + Math.random() * 2, s: 1.2 }); });
       if (t < 14.9) vis.holeT = 0; else { vis.holeT = 760; vis.holeK = .45; first('open', () => { sound.chord(); setMood('clear'); vis.rainT = 1; sound.layer(4); }); }
@@ -390,7 +391,7 @@ function cam(dt) {
 /* ambient wind follows the story: still through the opening, stirring later, full when she wakes */
 function valleyBreeze() {
   if (S.done || S.stage === 'free') return 1;
-  if (S.stage === 'great') { const t = S.gt || 0; return t < 14 ? .03 : t < 34 ? lerp(.08, .42, smooth(14, 34, t)) : lerp(.42, 1, smooth(34, 66, t)); }
+  if (S.stage === 'great') { const t = S.gt || 0; return t < 14 ? .03 : t < 34 ? lerp(.08, .42, smooth(14, 34, t)) : lerp(.42, 1, smooth(33, 46, t)); }
   const st = S.stage; if (!st || st === 'title' || st === 'intro' || st === 'launch' || st === 'reeds') return 0;
   return { flats: .14, calf: .20, meadow: .28, arches: .36, canyon: .46, wood: .54, mist: .64 }[st] ?? clamp(S.kin);
 }
@@ -406,7 +407,7 @@ function step(dt) {
   const tr = R.on || cine || S.stage === 'title' ? 0 : Math.max(dive * Math.max(rush, .62), rush * .9, bank, misty), fat = .18 + smooth(.25, .9, Math.abs(P.turn || 0)) + smooth(-.15, -.55, P.pitch) * .6 + misty * .35; for (const [r, o] of wake) { r.fat = damp(r.fat || 0, fat, 3, dt); r.u.uO.value = damp(r.u.uO.value, tr, 3.4, dt); r.mesh.visible = r.u.uO.value > .02; r.update(craft.localToWorld(v.copy(o)), tmp, dt, S.t); }
   if (STAGES[S.stage]) wander(dt); riverMat.uniforms.uFlow.value = S.kin; streaks.userData.u.uDir.value.copy(fwd); streaks.userData.u.uO.value = cine ? (U.uWisp.value ? smooth(50, 130, P.sp) * .4 : 0) : Math.max(smooth(38, 74, P.sp) * .34, (S.wet || 0) * .5);
   if (Math.random() < dt * 9) { const q = SECRETS[1]; if (Math.hypot(P.p.x - q.x, P.p.z - q.z) < 260 && sparks.length < 300) sparks.push({ p: new V3(q.x + (Math.random() - .5) * 44, q.h + 40, q.z + (Math.random() - .5) * 44), v: new V3(3, -4, -4), c: [1, .62, .6], t: 0, l: 5, s: .9 }); }
-  signs(dt); relics(); restNear(dt); beasts(dt); cam(dt); lights(dt); updateMills(dt); showCraft(); fleet(dt, S.t, S.done, U.uNight.value > .55, riding() ? P.p : null); festival(dt); flock.update(dt, S.t, cYaw.v, (!cine || S.stage === 'intro') && U.uDeep.value < .3 && U.uCamMist.value < .3 && U.uWoodA.value < .3); updateBirds(dt, S.t, S.stage === 'title' ? 0 : S.t < (S.startle || 0) ? birds.n : Math.floor(clamp(S.kin * 1.25 - .12) * smooth(.4, .1, U.uDeep.value) * (R.on ? 5 : 16)));
+  signs(dt); relics(); restNear(dt); beasts(dt); cam(dt); lights(dt); updateMills(dt); showCraft(); sway(dt); fleet(dt, S.t, S.done, U.uNight.value > .55, riding() ? P.p : null); festival(dt); flock.update(dt, S.t, cYaw.v, (!cine || S.stage === 'intro') && U.uDeep.value < .3 && U.uCamMist.value < .3 && U.uWoodA.value < .3); updateBirds(dt, S.t, S.stage === 'title' ? 0 : S.t < (S.startle || 0) ? birds.n : Math.floor(clamp(S.kin * 1.25 - .12) * smooth(.4, .1, U.uDeep.value) * (R.on ? 5 : 16)));
   for (let i = growers.length - 1; i >= 0; i--) { const g = growers[i]; g.t += dt; g.k += dt; if (g.k > .1 || g.t >= g.d) { g.k = 0; paintBloom(g.x, g.z, g.r * smooth(0, g.d, g.t)); } if (g.t >= g.d) growers.splice(i, 1); }
   if (maskDirty && (S.mt = (S.mt || 0) + dt) > .05) { maskTex.needsUpdate = true; maskDirty = false; S.mt = 0; }
   const pu = U.uPulse.value; pu.z += dt * 95; pu.w = Math.max(0, pu.w - dt * .42);
