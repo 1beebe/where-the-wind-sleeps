@@ -55,10 +55,9 @@ h1{font:400 clamp(46px,9.2vw,112px)/.95 var(--title);margin:0;max-width:7.2em;te
 @keyframes press{0%,100%{transform:scale(.8)}50%{transform:scale(1.5)}}
 #teachP{display:flex;gap:7px;margin-top:9px}#teachP b{width:9px;height:9px;border-radius:50%;background:rgba(255,243,220,.3)}#teachP .did{background:#8fd19a}#teachP .now{background:#ffd27a}
 #gust.look,#flare.look{animation:look 1.2s ease-in-out infinite}@keyframes look{50%{box-shadow:0 0 0 14px rgba(255,210,122,.35);background:rgba(242,102,78,.75)}}
-#noteach{right:18px;top:calc(max(11vh,84px) + 92px);bottom:auto;left:auto;opacity:0;pointer-events:none;padding:10px 16px;font-weight:500;background:rgba(23,63,69,.55);border-radius:18px 7px 18px 7px}.learning #noteach{opacity:.95;pointer-events:auto}.touch #noteach{right:18px;left:auto;top:calc(max(11vh,84px) + 118px);bottom:auto}
+#noteach{right:18px;top:calc(max(11vh,84px) + 92px);bottom:auto;left:auto;opacity:0;pointer-events:none;padding:10px 16px;font-weight:500;background:rgba(23,63,69,.55);border-radius:18px 7px 18px 7px;z-index:3}.learning #noteach{opacity:.95;pointer-events:auto}.touch #noteach{right:18px;left:auto;top:calc(max(11vh,84px) + 118px);bottom:auto}
 .learning #me{opacity:.92}
-#noteach{z-index:3}
-#pause.pulse,#journalBtn.pulse{animation:jpulse 1.1s ease-in-out infinite}
+#pause.pulse{animation:jpulse 1.1s ease-in-out infinite}
 @keyframes jpulse{50%{box-shadow:0 0 0 12px rgba(255,210,122,.38);background:rgba(242,102,78,.72)}}
 /* flight */
 .hud{opacity:1}.title .hud,.cine .hud,.loading .hud,.photo .hud,.paused .hud{opacity:0;pointer-events:none!important;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
@@ -81,7 +80,7 @@ h1{font:400 clamp(46px,9.2vw,112px)/.95 var(--title);margin:0;max-width:7.2em;te
 .jcard p{margin:0;font:400 18px/1.35 var(--title);color:#3a2a1c}
 #journalEmpty{padding:28px 8px;text-align:center;color:#6a4e32;font:400 20px/1.4 var(--title)}
 .setrow{display:flex;flex-direction:column;gap:8px}
-.setrow button,.setrow .opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid rgba(90,58,28,.22);border-radius:16px 7px 16px 7px;padding:11px 14px;min-height:48px;background:rgba(255,248,232,.7);color:#3a2a1c;font-weight:700}
+.setrow button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid rgba(90,58,28,.22);border-radius:16px 7px 16px 7px;padding:11px 14px;min-height:48px;background:rgba(255,248,232,.7);color:#3a2a1c;font-weight:700}
 .setrow button[aria-pressed=true]{border-color:#8a4a22;background:#fff4dc}
 .setrow svg{width:22px;height:22px;stroke:#3a2a1c;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #cheat{margin:14px 0 0;padding:12px 14px;background:rgba(90,58,28,.08);border-radius:12px 6px 12px 6px;font-size:15px;line-height:1.55;color:#4a3422}
@@ -105,7 +104,7 @@ h1{font:400 clamp(46px,9.2vw,112px)/.95 var(--title);margin:0;max-width:7.2em;te
 #mark.wander{animation:cue 1.4s ease-in-out infinite}@keyframes cue{50%{filter:drop-shadow(0 0 10px #ffd27a)}}
 .bar{left:0;right:0;height:0;background:#0f2b30;transition:height 1.1s;pointer-events:none}.cine .bar{height:7vh}@media(max-aspect-ratio:1/1){.cine .bar{height:3.2vh}}
 #skip{right:18px;bottom:9vh;opacity:0;pointer-events:none;padding:10px 14px;font-weight:500}.cine.canskip #skip{opacity:.95;pointer-events:auto}
-@media(max-width:520px){#cnt{font-size:13px}#moodL{font-size:15px}#me{top:62px;left:12px}#btns{gap:6px;right:10px;top:10px}#btns button{min-width:40px;height:40px;padding:0 8px}#btns button span,#pause span{font-size:12px}#pause{top:10px;right:auto;left:10px;height:40px;padding:0 10px}#line{bottom:max(15.5vh,128px);width:94vw}#book{width:100vw}#saved{bottom:max(18vh,148px)}#teach{top:max(16vh,118px);max-width:92vw;font-size:18px}}
+@media(max-width:520px){#cnt{font-size:13px}#moodL{font-size:15px}#me{top:62px;left:12px}#btns{gap:6px;right:10px;top:10px}#btns button{min-width:40px;height:40px;padding:0 8px}#btns button span,#pause span{font-size:12px}#pause{top:10px;right:auto;left:10px;height:40px;padding:0 10px}#line{bottom:max(15.5vh,128px);width:94vw}#book{width:100vw}#saved{bottom:max(18vh,148px)}#teach{top:max(16vh,118px);max-width:92vw;font-size:18px}#noteach,.touch #noteach{top:calc(max(16vh,118px) + 106px);right:14px}}
 @media(max-height:460px){#line{bottom:14vh;width:min(62vw,620px)}#hint{top:70px}h1{font-size:46px}#start p{margin-top:6px}}
 @media(prefers-reduced-motion:reduce){.ui,.big{transition-duration:.01s}}
 </style>

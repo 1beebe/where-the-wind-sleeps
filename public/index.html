@@ -56,10 +56,9 @@ h1{font:400 clamp(46px,9.2vw,112px)/.95 var(--title);margin:0;max-width:7.2em;te
 @keyframes press{0%,100%{transform:scale(.8)}50%{transform:scale(1.5)}}
 #teachP{display:flex;gap:7px;margin-top:9px}#teachP b{width:9px;height:9px;border-radius:50%;background:rgba(255,243,220,.3)}#teachP .did{background:#8fd19a}#teachP .now{background:#ffd27a}
 #gust.look,#flare.look{animation:look 1.2s ease-in-out infinite}@keyframes look{50%{box-shadow:0 0 0 14px rgba(255,210,122,.35);background:rgba(242,102,78,.75)}}
-#noteach{right:18px;top:calc(max(11vh,84px) + 92px);bottom:auto;left:auto;opacity:0;pointer-events:none;padding:10px 16px;font-weight:500;background:rgba(23,63,69,.55);border-radius:18px 7px 18px 7px}.learning #noteach{opacity:.95;pointer-events:auto}.touch #noteach{right:18px;left:auto;top:calc(max(11vh,84px) + 118px);bottom:auto}
+#noteach{right:18px;top:calc(max(11vh,84px) + 92px);bottom:auto;left:auto;opacity:0;pointer-events:none;padding:10px 16px;font-weight:500;background:rgba(23,63,69,.55);border-radius:18px 7px 18px 7px;z-index:3}.learning #noteach{opacity:.95;pointer-events:auto}.touch #noteach{right:18px;left:auto;top:calc(max(11vh,84px) + 118px);bottom:auto}
 .learning #me{opacity:.92}
-#noteach{z-index:3}
-#pause.pulse,#journalBtn.pulse{animation:jpulse 1.1s ease-in-out infinite}
+#pause.pulse{animation:jpulse 1.1s ease-in-out infinite}
 @keyframes jpulse{50%{box-shadow:0 0 0 12px rgba(255,210,122,.38);background:rgba(242,102,78,.72)}}
 /* flight */
 .hud{opacity:1}.title .hud,.cine .hud,.loading .hud,.photo .hud,.paused .hud{opacity:0;pointer-events:none!important;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
@@ -82,7 +81,7 @@ h1{font:400 clamp(46px,9.2vw,112px)/.95 var(--title);margin:0;max-width:7.2em;te
 .jcard p{margin:0;font:400 18px/1.35 var(--title);color:#3a2a1c}
 #journalEmpty{padding:28px 8px;text-align:center;color:#6a4e32;font:400 20px/1.4 var(--title)}
 .setrow{display:flex;flex-direction:column;gap:8px}
-.setrow button,.setrow .opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid rgba(90,58,28,.22);border-radius:16px 7px 16px 7px;padding:11px 14px;min-height:48px;background:rgba(255,248,232,.7);color:#3a2a1c;font-weight:700}
+.setrow button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid rgba(90,58,28,.22);border-radius:16px 7px 16px 7px;padding:11px 14px;min-height:48px;background:rgba(255,248,232,.7);color:#3a2a1c;font-weight:700}
 .setrow button[aria-pressed=true]{border-color:#8a4a22;background:#fff4dc}
 .setrow svg{width:22px;height:22px;stroke:#3a2a1c;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #cheat{margin:14px 0 0;padding:12px 14px;background:rgba(90,58,28,.08);border-radius:12px 6px 12px 6px;font-size:15px;line-height:1.55;color:#4a3422}
@@ -106,7 +105,7 @@ h1{font:400 clamp(46px,9.2vw,112px)/.95 var(--title);margin:0;max-width:7.2em;te
 #mark.wander{animation:cue 1.4s ease-in-out infinite}@keyframes cue{50%{filter:drop-shadow(0 0 10px #ffd27a)}}
 .bar{left:0;right:0;height:0;background:#0f2b30;transition:height 1.1s;pointer-events:none}.cine .bar{height:7vh}@media(max-aspect-ratio:1/1){.cine .bar{height:3.2vh}}
 #skip{right:18px;bottom:9vh;opacity:0;pointer-events:none;padding:10px 14px;font-weight:500}.cine.canskip #skip{opacity:.95;pointer-events:auto}
-@media(max-width:520px){#cnt{font-size:13px}#moodL{font-size:15px}#me{top:62px;left:12px}#btns{gap:6px;right:10px;top:10px}#btns button{min-width:40px;height:40px;padding:0 8px}#btns button span,#pause span{font-size:12px}#pause{top:10px;right:auto;left:10px;height:40px;padding:0 10px}#line{bottom:max(15.5vh,128px);width:94vw}#book{width:100vw}#saved{bottom:max(18vh,148px)}#teach{top:max(16vh,118px);max-width:92vw;font-size:18px}}
+@media(max-width:520px){#cnt{font-size:13px}#moodL{font-size:15px}#me{top:62px;left:12px}#btns{gap:6px;right:10px;top:10px}#btns button{min-width:40px;height:40px;padding:0 8px}#btns button span,#pause span{font-size:12px}#pause{top:10px;right:auto;left:10px;height:40px;padding:0 10px}#line{bottom:max(15.5vh,128px);width:94vw}#book{width:100vw}#saved{bottom:max(18vh,148px)}#teach{top:max(16vh,118px);max-width:92vw;font-size:18px}#noteach,.touch #noteach{top:calc(max(16vh,118px) + 106px);right:14px}}
 @media(max-height:460px){#line{bottom:14vh;width:min(62vw,620px)}#hint{top:70px}h1{font-size:46px}#start p{margin-top:6px}}
 @media(prefers-reduced-motion:reduce){.ui,.big{transition-duration:.01s}}
 </style>
@@ -381,7 +380,6 @@ function segDist(x, z, pts) {
 }
 /* rivers: each bed only ever runs downhill */
 const RIVERS = [[[300, -985], [255, -900], [215, -800], [262, -700], [205, -600], [232, -500], [150, -420], [120, -330], [80, -270]], [[-640, -640], [-560, -560], [-500, -500], [-420, -455], [-385, -370], [-300, -320], [-245, -255]], [[960, 330], [860, 300], [800, 360], [700, 420], [610, 520], [520, 610], [470, 700]]].map(p => { const c = new THREE.CatmullRomCurve3(p.map(q => new V3(q[0], 0, q[1])), false, 'centripetal'), n = Math.ceil(c.getLength() / 8); return { P: c.getSpacedPoints(n), n }; });
-const riverCells = new Map();
 function carveRivers() {
   for (const R of RIVERS) {
     let bed = 1e9; R.bed = R.P.map((q, i) => { let m = 1e9; for (let a = 0; a < 6; a++) m = Math.min(m, heightAt(q.x + Math.cos(a) * 7, q.z + Math.sin(a) * 7)); bed = Math.min(bed - .12, m - 3.5); return Math.max(bed, -5); });
@@ -428,7 +426,7 @@ function shape(x, z) {
 const ISLES = [[-255, 170, 95, 46], [262, -60, 90, 44], [150, 318, 80, 42], [-140, -205, 85, 42], [318, 170, 60, 38], [-318, -20, 66, 38]];
 const H = new Float32Array(N * N);
 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) H[j * N + i] = shape((i / N - .5) * SIZE, (j / N - .5) * SIZE);
-let _h; function heightAt(x, z) {
+function heightAt(x, z) {
   const tx = clamp((x / SIZE + .5) * N, 0, N - 1.01), tz = clamp((z / SIZE + .5) * N, 0, N - 1.01), i = tx | 0, j = tz | 0, fx = tx - i, fz = tz - j, k = j * N + i;
   return lerp(lerp(H[k], H[k + 1], fx), lerp(H[k + N], H[k + N + 1], fx), fz);
 }
@@ -1460,12 +1458,12 @@ function field(n, L, o) {
 }
 field(320, 90, { seed: 41, size: '.14', a: '.7' });
 /* painted leaves riding the returning wind: a few dozen cards, wrapped around the camera */
-const leafAir = (() => {
+(() => {
   const n = isTouch ? 42 : 72, L = 78, r = rng(19), p = new Float32Array(n * 3), k = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) { p[i * 3] = r() * L; p[i * 3 + 1] = r() * L; p[i * 3 + 2] = r() * L; k[i * 2] = r(); k[i * 2 + 1] = r(); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aK', new THREE.BufferAttribute(k, 2));
   const m = new THREE.Points(g, mat({ transparent: true, nofog: true, uniforms: glows.u, vd: 'attribute vec2 aK;varying vec2 vK;varying float vA;uniform float uPx;', fd: 'varying vec2 vK;varying float vA;', v0: 'n=vec3(0.,1.,0.);vK=aK;', v1: `float br=uBreeze;vec3 dr=vec3(.55,.08,-.83)*uBlow*br+vec3(sin(uTime*(.7+aK.x)+aK.y*9.),sin(uTime*1.3+aK.x*7.)*.6,cos(uTime*.8+aK.y*5.))*(.4+1.6*br);wp=p+dr;wp+=floor((cameraPosition-wp)/${L.toFixed(1)}+.5)*${L.toFixed(1)};float dd=length(wp-cameraPosition);vA=smoothstep(${(L * .48).toFixed(1)},${(L * .28).toFixed(1)},dd)*smoothstep(2.2,8.,dd)*smoothstep(.08,.34,br);`, v2: 'gl_PointSize=clamp((.55+vK.x*.7)*uPx/gl_Position.w,2.,34.);', f: `vec2 q=gl_PointCoord*2.-1.;float a=vK.y*6.283+uTime*(.8+vK.x);float cs=cos(a),sn=sin(a);q=vec2(cs*q.x-sn*q.y,sn*q.x+cs*q.y);q.x*=1.55;float leaf=smoothstep(.92,.18,length(q)+abs(q.x)*.18);if(leaf<.04)discard;col=mix(vec3(.86,.42,.28),mix(vec3(.92,.74,.32),vec3(.42,.62,.34),step(.55,vK.x)),step(.28,vK.y));col=mix(col,uSunCol,.22);al=leaf*vA*.82;` }));
-  m.frustumCulled = false; m.renderOrder = 8; scene.add(m); return m;
+  m.frustumCulled = false; m.renderOrder = 8; scene.add(m);
 })();
 /* rain */
 const rainMesh = (() => { const n = 1400, L = 70, r = rng(8), p = [], k = [], ix = []; for (let i = 0; i < n; i++) { const x = r() * L, y = r() * L, z = r() * L; for (let j = 0; j < 4; j++) { p.push(x, y, z); k.push(j & 1 ? 1 : -1, j >> 1); } const b = i * 4; ix.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(k, 2)); g.setIndex(ix); const u = { uO: { value: 0 } }; const m = new THREE.Mesh(g, mat({ transparent: true, add: true, nofog: true, side: 2, uniforms: u, vd: 'attribute vec2 aK;varying float vA;', fd: 'varying float vA;uniform float uO;', v0: 'n=vec3(0.,1.,0.);', v1: `wp=p+vec3(6.,-46.,-9.)*uTime;wp+=floor((cameraPosition-wp)/${L}.+.5)*${L}.;vec3 cr=normalize(cross(wp-cameraPosition,vec3(-.13,1.,.19)));vA=smoothstep(35.,20.,length(wp-cameraPosition))*smoothstep(5.,11.,length(wp-cameraPosition))*(.4+.6*aK.y);wp+=cr*aK.x*.022+vec3(-.13,1.,.19)*aK.y*1.8;`, f: 'col=mix(uAmbS,uSunCol,.6)+.25;al=vA*uO*.42;' })); m.frustumCulled = false; m.renderOrder = 9; m.visible = false; m.userData.u = u; scene.add(m); return m; })();
@@ -1677,9 +1675,9 @@ for (const [dx, dz, a, o] of [[-3.6, -1.6, 1.2, { coat: hex(0x35606a), hood: hex
 function ringers() { const vis = Math.hypot(camera.position.x, camera.position.z + 770) < 330; RINGERS.forEach((q, i) => { q.g.visible = vis; if (!vis) return; const w = Math.sin(U.uTime.value * 1.9 + i * 2.1); q.armR.rotation.x = -2.7 + w * .22; q.armL.rotation.x = i === 2 ? -2.5 - w * .2 : -.2 + w * .1; q.head.rotation.x = -.18 + w * .05; q.torso.rotation.z = w * .03; }); }
 /* ===== the game ===== */
 const $ = id => document.getElementById(id), UP = new V3(0, 1, 0);
-const S = { stage: 'title', kin: 0, seeds: new Set(), notes: 0, arch: 0, auto: false, breath: 1, done: false, sky: 0, t: 0, st: 0, litT: 0 };
+const S = { stage: 'title', kin: 0, seeds: new Set(), notes: 0, auto: false, breath: 1, done: false, sky: 0, t: 0, st: 0, litT: 0 };
 const P = { p: new V3(TOWER.x, TOWER.y + 4, TOWER.z + 14), yaw: 0, pitch: 0, roll: 0, sp: 30, ix: 0, iy: 0, gust: 0, dive: 0, low: 99, vy: 0, stream: 0 };
-const input = { x: 0, y: 0, gust: false, flare: false, touched: false, held: false, touching: false, level: false };
+const input = { x: 0, y: 0, gust: false, flare: false, held: false, level: false };
 const vis = { mist: 1, hole: 0, rain: 0, bow: 0, fade: 0, fadeT: 1, white: 0 };
 
 /* --- trails of lights and rivers of wind between places --- */
@@ -1709,11 +1707,11 @@ const maskAt = (x, z) => MASK[clamp((z / SIZE + .5) * MASKN | 0, 0, 255) * MASKN
 const meadowPct = () => MEADOW.pts.filter(p => maskAt(p.x, p.z) > 110).length / MEADOW.pts.length;
 
 /* --- words. The valley speaks for itself. --- */
-let sayQ = [], sayT = 0, sayLast = -99, readEase = 0, savedT = 0; const lineEl = $('line'), JOURNAL = []; let journalUnread = 0;
+let sayQ = [], sayT = 0, sayLast = -99, readEase = 0, savedT = 0; const lineEl = $('line'), JOURNAL = [];
 const asLine = (s, who = 'The Valley', kind = 'story', major = false) => typeof s === 'object' && s ? s : { who, text: String(s), kind, major };
 function logJournal(who, text, kind = 'story') {
   if (!text) return; const last = JOURNAL[JOURNAL.length - 1]; if (last && last.text === text && last.who === who) return;
-  JOURNAL.push({ who, text, kind, t: S.t }); journalUnread++; $('pause').classList.add('unread');
+  JOURNAL.push({ who, text, kind, t: S.t }); $('pause').classList.add('unread');
 }
 function say(...a) { sayQ.push(...a.map(s => asLine(s, 'The Valley', 'story', true))); }
 function murmurSay(s) { sayQ.push(asLine(s, 'The Valley', 'story', false)); }
@@ -1744,7 +1742,7 @@ const moodWord = () => S.kin < .2 ? 'shy' : S.kin < .48 ? 'curious' : S.kin < .8
 
 /* --- cinematic camera --- */
 let cine = null; cineNow = () => cine; const camP = new V3(), camL = new V3();
-function play(dur, cam, end, o = {}) { document.body.classList.toggle('canskip', !!(o.skip || o.btn)); cine = { t: 0, dur, cam, end, ...o }; document.body.classList.add('cine'); document.body.classList.toggle('intro', !!o.skip); }
+function play(dur, cam, end, o = {}) { document.body.classList.toggle('canskip', !!(o.skip || o.btn)); cine = { t: 0, dur, cam, end, ...o }; document.body.classList.add('cine'); }
 function endCine() { const c = cine; cine = null; cloudMesh.visible = true; document.body.classList.remove('cine'); snapCam = false; if (c && c.end) c.end(); }
 let snapCam = true;
 
@@ -1757,7 +1755,7 @@ const mistTop = (x, z) => 25 + U.uDome.value * smooth(480, 40, Math.hypot(x - 0,
 /* looking out over the mist while something turns over beneath it */
 const overMist = (a0, R0, y0, y1) => (t, d, pos, look) => { const u = smooth(0, d, t), a = a0 + u * .14, R = R0 - u * 60; pos.set(Math.sin(a) * R, lerp(y0, y1, u), 60 + Math.cos(a) * R); pos.y = Math.max(pos.y, groundAt(pos.x, pos.z) + 12); look.set(0, camera.aspect < 1 ? 104 : 126, 60); };
 const STAGES = {
-  launch: { path: 'reeds', enter() { P.p.set(TOWER.x, TOWER.y + 3, TOWER.z + 24); P.yaw = 0; P.pitch = 0; P.sp = 30; STREAM.reeds.on = true; }, update() { if (S.st > 11) go('reeds'); }, target: () => new V3(690, 30, -20) },
+  launch: {},
   reeds: {
     enter() { STREAM.reeds.on = true; say('Follow the lights. They know the way.'); }, target: () => { const n = nextNote(); return S.near && n ? n.p : new V3(690, 40, -20); }, goal: () => S.near ? nextNote()?.p : null, count: () => S.notes, label: () => S.near && nextLamp() ? `Next note · ${S.notes + 1} of 7` : 'The Reedspires',
     path: 'reeds', update(dt) {
@@ -1849,7 +1847,7 @@ const STAGES = {
       if (t > 30.6) first('g2', () => { later(6, () => sound.chord()); sayNow('They are taking the bells down.', 'No. They are tuning them, to her.'); }); if (t > 30) { vis.rainT = 0; vis.bowT = 1; } if (t > 43.5) first('g3', () => sayNow('You can let that small breeze out of your sails now. It knows the way home.'));
     }, target: () => null
   },
-  free: { enter() { S.kin = Math.max(S.kin, .8); vis.mistT = .0; for (const k in STREAM) STREAM[k].on = true; sound.layer(4); if (!S.resumed) { card('The wind is home', 'Stay as long as you like. The valley has more to show you.'); } document.body.classList.add('free'); }, target: () => null, update() { if (bloomPct() > .9) first('full', () => { sayNow('You have touched every part of me. I will know your shadow anywhere.'); sound.chord(); }); } }
+  free: { enter() { S.kin = Math.max(S.kin, .8); vis.mistT = .0; for (const k in STREAM) STREAM[k].on = true; sound.layer(4); if (!S.resumed) { card('The wind is home', 'Stay as long as you like. The valley has more to show you.'); } }, target: () => null, update() { if (bloomPct() > .9) first('full', () => { sayNow('You have touched every part of me. I will know your shadow anywhere.'); sound.chord(); }); } }
 };
 /* the old city, noticed in passing and never explained */
 function relics() {
@@ -1879,7 +1877,6 @@ function guide(dt) {
   const g = s.goal ? s.goal() : null, key = S.stage + (g ? s.count() : 'go'); if (key !== G2.key) { const rem = g && G2.goal && G2.help > 9 ? 8 : 0; G2.key = key; G2.T = G2.stall = rem; G2.best = 1e9; } // if you needed a hand last time, it comes sooner
   const aim = g || s.target(); if (!aim) return; const d = G2.d = aim.distanceTo(P.p); G2.T += dt; if (d < G2.best - 8) { G2.best = d; G2.easing = 1.2; } G2.easing = (G2.easing || 0) - dt; G2.stall = clamp(G2.stall + (G2.easing > 0 ? -1.6 : 1) * dt, 0, 45);
   G2.goal = !!g; G2.t = g || autoAim(); G2.help = g ? Math.max(G2.stall, G2.T - 12) : G2.stall;
-  if (g && G2.help > 8 && !S.auto) first('help-' + S.stage, () => { });
 }
 /* lights drift to you once you are close, and from further off the longer you have been trying */
 function drift(L, dt) { const cur = nextOf(L); for (const n of L) { if (n.got) continue; n.home = n.home || n.p.clone(); const d = n.p.distanceTo(P.p), late = n === cur ? Math.max(0, G2.help - 9) : 0, R = 85 + late * 16; if (d < R) { const v = lerp(12, P.sp + 28, Math.max(1 - d / R, smooth(8, 18, late))); tmp.copy(P.p).sub(n.p).multiplyScalar(Math.min(1, v * dt / Math.max(d, .01))); n.p.add(tmp); } else n.p.lerp(n.home, 1 - Math.exp(-dt * .6)); } }
@@ -1893,9 +1890,10 @@ function card(a, b) { $('cardT').textContent = a; $('cardB').textContent = b; $(
 /* --- saving --- */
 function snapshot() { let b = ''; for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) b += String.fromCharCode(32 + Math.round(MASK[(j * 4 + 2) * MASKN + i * 4 + 2] / 255 * 90)); return { v: 1, stage: S.stage, seeds: [...S.seeds], kin: S.kin, secrets: [...S.secrets], rests: [...S.rests], b, once: [...once], journal: JOURNAL.slice(-80) }; }
 function save() { if (S.stage === 'title' || S.stage === 'intro') return; try { localStorage.setItem('wind-sleeps', JSON.stringify(snapshot())); } catch (e) { } }
-function load() { try { const s = JSON.parse(localStorage.getItem('wind-sleeps')); return s && s.v === 1 && ORDER.includes(s.stage) ? s : null; } catch (e) { return null; } }
+function load() { try { const s = JSON.parse(localStorage.getItem('wind-sleeps')); return s && s.v === 1 && ORDER.includes(s.stage) && typeof s.b === 'string' && s.b.length >= 4096 ? s : null; } catch (e) { return null; } }
 function restore(s) {
-  S.seeds = new Set(s.seeds); S.kin = s.kin; (s.secrets || []).forEach(i => S.secrets.add(i)); (s.rests || []).forEach(i => S.rests.add(i)); (s.once || []).forEach(o => once.add(o)); JOURNAL.length = 0; (s.journal || []).forEach(e => JOURNAL.push(e)); journalUnread = 0; $('pause').classList.remove('unread'); for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const v = (s.b.charCodeAt(j * 64 + i) - 32) / 90 * 255; if (v > 4) for (let a = 0; a < 4; a++) for (let c = 0; c < 4; c++) { const q = (j * 4 + a) * MASKN + i * 4 + c; if (LANDOK[q]) maskSum += (v - MASK[q]) / 255; MASK[q] = v; } } maskDirty = true;
+  const arr = a => Array.isArray(a) ? a : [];
+  S.seeds = new Set(arr(s.seeds).map(n => +n).filter(n => Number.isFinite(n))); S.kin = Number.isFinite(+s.kin) ? +s.kin : 0; arr(s.secrets).forEach(i => S.secrets.add(i)); arr(s.rests).forEach(i => S.rests.add(i)); arr(s.once).forEach(o => once.add(o)); JOURNAL.length = 0; for (const e of arr(s.journal)) if (e && typeof e.text === 'string' && e.text) JOURNAL.push({ who: String(e.who || 'The Valley'), text: e.text, kind: typeof e.kind === 'string' ? e.kind : 'story', t: e.t || 0 }); $('pause').classList.remove('unread'); for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const v = (s.b.charCodeAt(j * 64 + i) - 32) / 90 * 255; if (v > 4) for (let a = 0; a < 4; a++) for (let c = 0; c < 4; c++) { const q = (j * 4 + a) * MASKN + i * 4 + c; if (LANDOK[q]) maskSum += (v - MASK[q]) / 255; MASK[q] = v; } } maskDirty = true;
   let st = s.stage; st = { great: 'mist', calf: 'flats', canyon: 'arches', launch: 'reeds' }[st] || st; const past = q => ORDER.indexOf(st) > ORDER.indexOf(q);
   if (past('canyon')) veils.forEach(v => v.done = true); moodName = past('mist') ? 'clear' : past('wood') ? 'night' : past('canyon') ? 'wood' : past('calf') ? 'gold' : past('reeds') ? 'morning' : 'dawn'; updateMood(0, true); sound.layer(past('mist') ? 4 : past('canyon') ? 1 : past('calf') ? 2 : past('reeds') ? 1 : 0);
   if (past('mist')) { S.done = S.resumed = true; great.hidden = false; great.wake = great.wakeT = 1; U.uDome.value = 0; great.pos.set(0, 150, 60); great.mode = 'cruise'; S.gt = 99; vis.hole = vis.holeT = 760; vis.mist = 0; vis.bowT = 1; }
@@ -1936,7 +1934,6 @@ function flight(dt) {
   const flareWant = !gust && (flare || climbIn() > .82); P.flare = damp(P.flare || 0, flareWant ? 1 : 0, 3.1, dt); const diveKeep = smooth(-.04, -.30, P.pitch), flareK = (P.flare || 0) * (1 - diveKeep * .88); if (flareK > .04) pt = Math.max(pt, .10 * flareK); P.pitch = damp(P.pitch, pt, 2.7, dt);
   // dives give more than climbs take; a held flare eases you into a slow float without stalling
   const s = Math.sin(P.pitch); P.sp += (s < 0 ? -s * 54 : -s * 18) * dt; const cruise0 = (S.stage === 'launch' ? 25 : 30) + P.gust * 38, cruise = lerp(cruise0, 13.2, flareK); P.sp += (cruise - P.sp) * (P.sp > cruise ? .24 + flareK * .62 : .9 + P.gust) * dt;
-  if (flareK > .2) first('flare', () => { });
   // streams carry you
   let st = 0; for (const k in STREAM) { const q = STREAM[k]; if (q.vis < .3) continue; const [d, i] = q.near(P.p); if (d < 17) { st = 1; const n = q.P[Math.min(q.n, i + 4)]; if (i < q.n - 5) { let a = Math.atan2(n.x - P.p.x, n.z - P.p.z) - P.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) < 1.3) { P.yaw += clamp(a, -1, 1) * dt * 1.0 * (1 - Math.abs(ix) * .8); P.p.y += clamp(n.y - P.p.y, -8, 8) * dt * .8 * (1 - Math.abs(iy) * .7); } else st = 0; } } }
   P.stream = damp(P.stream, st, 2, dt); if (st) { P.sp += (52 - P.sp) * dt * 1.1 * (P.sp < 52 ? 1 : 0); }
@@ -2084,7 +2081,7 @@ function nearestLight() { let best = null, bd = 1e9; for (const s of SEEDS) { if
 function hud(tg) {
   const wander = !cine && STAGES[S.stage] && S.stage !== 'launch' && S.stage !== 'title' && (S.t - (S.litT || 0) > 18) && !G2.goal;
   if (wander) { const n = nearestLight(); if (n) tg = n; }
-  const m = $('mark'), gl = (G2.goal && !!G2.t) || wander; if (tg && !document.body.classList.contains('photo')) { tmp.copy(tg); if (gl) tmp.y += S.stage === 'canyon' ? 0 : 11; tmp.project(camera); const front = tmp.z < 1, w = innerWidth, h = innerHeight; let x = (tmp.x * .5 + .5) * w, y = (-tmp.y * .5 + .5) * h; if (!front) { x = w - x; y = h * .6; } const lab = wander ? 'A light nearby' : STAGES[S.stage].label ? STAGES[S.stage].label() : '', half = lab.length * 4.7 + 10, pad = 34, off = !front || x < pad || x > w - pad || y < 80 || y > (h > w ? h * .72 : h - 150); if (!front) x = x < w / 2 ? pad : w - pad; const cx = clamp(x, pad, w - pad), cy = clamp(y, h > w ? 190 : 90, h > w ? h * .66 : h - 170); m.style.transform = `translate(${cx}px,${cy}px)`; m.classList.add('on'); m.classList.toggle('off', off); m.classList.toggle('wander', !!wander); const d = Math.hypot(tg.x - P.p.x, tg.z - P.p.z); m.style.opacity = off ? 1 : gl ? smooth(14, 30, d) : smooth(40, 120, d); $('arrow').style.transform = off ? `rotate(${Math.atan2(y - h / 2, x - w / 2) + Math.PI / 2}rad)` : 'rotate(180deg)'; $('markL').textContent = lab; $('markL').style.transform = `translateX(${clamp(cx, half, w - half) - cx}px)`; } else { m.classList.remove('on'); m.classList.remove('wander'); }
+  const m = $('mark'), gl = (G2.goal && !!G2.t) || wander; if (tg && !document.body.classList.contains('photo')) { tmp.copy(tg); if (gl) tmp.y += S.stage === 'canyon' ? 0 : 11; tmp.project(camera); const front = tmp.z < 1, w = innerWidth, h = innerHeight; let x = (tmp.x * .5 + .5) * w, y = (-tmp.y * .5 + .5) * h; if (!front) { x = w - x; y = h * .6; } const lab = wander ? 'A light nearby' : STAGES[S.stage].label ? STAGES[S.stage].label() : '', half = lab.length * 4.7 + 10, pad = 34, off = !front || x < pad || x > w - pad || y < 80 || y > (h > w ? h * .72 : h - 150); if (!front) x = x < w / 2 ? pad : w - pad; const cx = clamp(x, pad, w - pad), cy = clamp(y, h > w ? 190 : 90, h > w ? h * .66 : h - 170); m.style.transform = `translate(${cx}px,${cy}px)`; m.classList.add('on'); m.classList.toggle('wander', !!wander); const d = Math.hypot(tg.x - P.p.x, tg.z - P.p.z); m.style.opacity = off ? 1 : gl ? smooth(14, 30, d) : smooth(40, 120, d); $('arrow').style.transform = off ? `rotate(${Math.atan2(y - h / 2, x - w / 2) + Math.PI / 2}rad)` : 'rotate(180deg)'; $('markL').textContent = lab; $('markL').style.transform = `translateX(${clamp(cx, half, w - half) - cx}px)`; } else { m.classList.remove('on'); m.classList.remove('wander'); }
   if (S.t - hudT > .25 || S.t < hudT) { hudT = S.t; const b = bloomPct(); $('ring').style.strokeDashoffset = 100 - b * 100; $('moodL').textContent = 'The valley is ' + moodWord(); $('cnt').textContent = `${S.seeds.size} / ${SEEDS.length} lights · wake the wind`; $('gustR').style.strokeDashoffset = 100 - S.breath * 100; }
 }
 /* ===== resting: set down somewhere quiet, stay as long as you like, and let a breeze lift you off ===== */
@@ -2245,7 +2242,7 @@ const body = document.body; let paused = false, letGo = () => { };
     if (keySteer) { x = (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0); y = (keys.has('u') ? 1 : 0) - (keys.has('d') ? 1 : 0); mouse.on = false; }
     else if (stick) { x = stick.x; y = stick.y; }
     else if (mouseDrag && mouse.on) { x = mouse.x; y = mouse.y; }
-    input.x = x; input.y = y; input.gust = keys.has('g') || gustPtr !== null; input.flare = keys.has('f') || flarePtr !== null; input.held = !!(stick || mouseDrag || keySteer); input.touching = !!stick;
+    input.x = x; input.y = y; input.gust = keys.has('g') || gustPtr !== null; input.flare = keys.has('f') || flarePtr !== null; input.held = !!(stick || mouseDrag || keySteer);
     $('flare').classList.toggle('on', !!input.flare);
   }
   const K = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 'g', ShiftLeft: 'f', ShiftRight: 'f' };
@@ -2308,12 +2305,13 @@ $('snd').onclick = () => { sndText(sound.toggle()); $('snd').blur(); }; $('snd2'
 $('pic').onclick = () => { photo(true); $('pic').blur(); };
 $('skyb').onclick = () => { const l = ['clear', 'gold', 'dusk', 'dawn', 'morning']; S.sky = (S.sky + 1) % 5; setMood(l[S.sky]); $('skyb').blur(); };
 $('replayL').onclick = () => { replayFirstFlight(); };
-function showTab(j) { $('tabJ').setAttribute('aria-selected', j); $('tabS').setAttribute('aria-selected', !j); $('journalPane').hidden = !j; $('settingsPane').hidden = j; if (j) { journalUnread = 0; $('pause').classList.remove('unread'); } }
+function showTab(j) { $('tabJ').setAttribute('aria-selected', j); $('tabS').setAttribute('aria-selected', !j); $('journalPane').hidden = !j; $('settingsPane').hidden = j; if (j) $('pause').classList.remove('unread'); }
 $('tabJ').onclick = () => showTab(true); $('tabS').onclick = () => showTab(false);
 function renderJournal() {
   const list = $('journalList'), empty = $('journalEmpty'); list.innerHTML = '';
   if (!JOURNAL.length) { empty.hidden = false; return; } empty.hidden = true;
-  for (const e of JOURNAL) { const d = document.createElement('article'); d.className = 'jcard ' + (e.kind || 'story'); d.innerHTML = `<div class="who"></div><p></p>`; d.querySelector('.who').textContent = e.who; d.querySelector('p').textContent = e.text; list.appendChild(d); }
+  for (const e of JOURNAL) { if (!e || typeof e.text !== 'string') continue; const d = document.createElement('article'); d.className = 'jcard ' + (e.kind || 'story'); d.innerHTML = `<div class="who"></div><p></p>`; d.querySelector('.who').textContent = e.who; d.querySelector('p').textContent = e.text; list.appendChild(d); }
+  if (!list.children.length) { empty.hidden = false; return; }
   list.scrollTop = list.scrollHeight;
 }
 function pause(v) {
@@ -2327,7 +2325,7 @@ function skip() { if (cine && cine.skip) { sayQ = []; sayT = .3; endCine(); } }
 const saved = TEST ? null : load(); if (saved && saved.stage !== 'launch') $('cont').hidden = false;
 function begin(resume) {
   sound.start(); body.classList.remove('title'); vis.fadeT = 0; $('start').inert = true;
-  const f = () => { vis.fadeT = 1; if (resume) { restore(saved); } else { S.stage = 'intro'; intro(); } }; TEST ? f() : setTimeout(f, 900);
+  const f = () => { vis.fadeT = 1; if (resume) { try { restore(saved); } catch (e) { S.stage = 'intro'; intro(); } } else { S.stage = 'intro'; intro(); } }; TEST ? f() : setTimeout(f, 900);
 }
 $('go').onclick = () => begin(false); $('cont').onclick = () => begin(true);
 function intro() {

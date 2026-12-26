@@ -8,7 +8,7 @@ const body = document.body; let paused = false, letGo = () => { };
     if (keySteer) { x = (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0); y = (keys.has('u') ? 1 : 0) - (keys.has('d') ? 1 : 0); mouse.on = false; }
     else if (stick) { x = stick.x; y = stick.y; }
     else if (mouseDrag && mouse.on) { x = mouse.x; y = mouse.y; }
-    input.x = x; input.y = y; input.gust = keys.has('g') || gustPtr !== null; input.flare = keys.has('f') || flarePtr !== null; input.held = !!(stick || mouseDrag || keySteer); input.touching = !!stick;
+    input.x = x; input.y = y; input.gust = keys.has('g') || gustPtr !== null; input.flare = keys.has('f') || flarePtr !== null; input.held = !!(stick || mouseDrag || keySteer);
     $('flare').classList.toggle('on', !!input.flare);
   }
   const K = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 'g', ShiftLeft: 'f', ShiftRight: 'f' };
@@ -71,12 +71,13 @@ $('snd').onclick = () => { sndText(sound.toggle()); $('snd').blur(); }; $('snd2'
 $('pic').onclick = () => { photo(true); $('pic').blur(); };
 $('skyb').onclick = () => { const l = ['clear', 'gold', 'dusk', 'dawn', 'morning']; S.sky = (S.sky + 1) % 5; setMood(l[S.sky]); $('skyb').blur(); };
 $('replayL').onclick = () => { replayFirstFlight(); };
-function showTab(j) { $('tabJ').setAttribute('aria-selected', j); $('tabS').setAttribute('aria-selected', !j); $('journalPane').hidden = !j; $('settingsPane').hidden = j; if (j) { journalUnread = 0; $('pause').classList.remove('unread'); } }
+function showTab(j) { $('tabJ').setAttribute('aria-selected', j); $('tabS').setAttribute('aria-selected', !j); $('journalPane').hidden = !j; $('settingsPane').hidden = j; if (j) $('pause').classList.remove('unread'); }
 $('tabJ').onclick = () => showTab(true); $('tabS').onclick = () => showTab(false);
 function renderJournal() {
   const list = $('journalList'), empty = $('journalEmpty'); list.innerHTML = '';
   if (!JOURNAL.length) { empty.hidden = false; return; } empty.hidden = true;
-  for (const e of JOURNAL) { const d = document.createElement('article'); d.className = 'jcard ' + (e.kind || 'story'); d.innerHTML = `<div class="who"></div><p></p>`; d.querySelector('.who').textContent = e.who; d.querySelector('p').textContent = e.text; list.appendChild(d); }
+  for (const e of JOURNAL) { if (!e || typeof e.text !== 'string') continue; const d = document.createElement('article'); d.className = 'jcard ' + (e.kind || 'story'); d.innerHTML = `<div class="who"></div><p></p>`; d.querySelector('.who').textContent = e.who; d.querySelector('p').textContent = e.text; list.appendChild(d); }
+  if (!list.children.length) { empty.hidden = false; return; }
   list.scrollTop = list.scrollHeight;
 }
 function pause(v) {
@@ -90,7 +91,7 @@ function skip() { if (cine && cine.skip) { sayQ = []; sayT = .3; endCine(); } }
 const saved = TEST ? null : load(); if (saved && saved.stage !== 'launch') $('cont').hidden = false;
 function begin(resume) {
   sound.start(); body.classList.remove('title'); vis.fadeT = 0; $('start').inert = true;
-  const f = () => { vis.fadeT = 1; if (resume) { restore(saved); } else { S.stage = 'intro'; intro(); } }; TEST ? f() : setTimeout(f, 900);
+  const f = () => { vis.fadeT = 1; if (resume) { try { restore(saved); } catch (e) { S.stage = 'intro'; intro(); } } else { S.stage = 'intro'; intro(); } }; TEST ? f() : setTimeout(f, 900);
 }
 $('go').onclick = () => begin(false); $('cont').onclick = () => begin(true);
 function intro() {

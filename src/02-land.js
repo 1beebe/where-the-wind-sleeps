@@ -13,7 +13,6 @@ function segDist(x, z, pts) {
 }
 /* rivers: each bed only ever runs downhill */
 const RIVERS = [[[300, -985], [255, -900], [215, -800], [262, -700], [205, -600], [232, -500], [150, -420], [120, -330], [80, -270]], [[-640, -640], [-560, -560], [-500, -500], [-420, -455], [-385, -370], [-300, -320], [-245, -255]], [[960, 330], [860, 300], [800, 360], [700, 420], [610, 520], [520, 610], [470, 700]]].map(p => { const c = new THREE.CatmullRomCurve3(p.map(q => new V3(q[0], 0, q[1])), false, 'centripetal'), n = Math.ceil(c.getLength() / 8); return { P: c.getSpacedPoints(n), n }; });
-const riverCells = new Map();
 function carveRivers() {
   for (const R of RIVERS) {
     let bed = 1e9; R.bed = R.P.map((q, i) => { let m = 1e9; for (let a = 0; a < 6; a++) m = Math.min(m, heightAt(q.x + Math.cos(a) * 7, q.z + Math.sin(a) * 7)); bed = Math.min(bed - .12, m - 3.5); return Math.max(bed, -5); });
@@ -60,7 +59,7 @@ function shape(x, z) {
 const ISLES = [[-255, 170, 95, 46], [262, -60, 90, 44], [150, 318, 80, 42], [-140, -205, 85, 42], [318, 170, 60, 38], [-318, -20, 66, 38]];
 const H = new Float32Array(N * N);
 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) H[j * N + i] = shape((i / N - .5) * SIZE, (j / N - .5) * SIZE);
-let _h; function heightAt(x, z) {
+function heightAt(x, z) {
   const tx = clamp((x / SIZE + .5) * N, 0, N - 1.01), tz = clamp((z / SIZE + .5) * N, 0, N - 1.01), i = tx | 0, j = tz | 0, fx = tx - i, fz = tz - j, k = j * N + i;
   return lerp(lerp(H[k], H[k + 1], fx), lerp(H[k + N], H[k + N + 1], fx), fz);
 }
