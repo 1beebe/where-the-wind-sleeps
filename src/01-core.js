@@ -46,14 +46,14 @@ const U = {
   uMist: { value: new THREE.Vector4(0, 60, 510, 24) }, uMistAmt: { value: 1 }, uCamMist: { value: 0 }, uMistHole: { value: 0 }, uDome: { value: 72 }, uDeep: { value: 0 }, uEye: { value: 0 }, uEyeP: { value: new THREE.Vector3() }, uBlow: { value: 0 }, uShade: { value: new THREE.Vector4(0, 60, 2.9, 0) },
   uNight: { value: 0 }, uRain: { value: 0 },
   uH: { value: null }, uBake: { value: null }, uMask: { value: null }, uNoise: { value: null }, uLeaf: { value: null }, uYaw: { value: 0 }, uWoodA: { value: 0 },
-  uPlayer: { value: new V3() }, uSpeed: { value: 0 }, uFocus: { value: new V3() }, uWind: { value: .04 }, uBreeze: { value: 0 }, uPulse: { value: new THREE.Vector4(0, 0, 0, 0) }, uFurrow: { value: null }, uMow: { value: 0 }, uMowAt: { value: new THREE.Vector2() },
+  uPlayer: { value: new V3() }, uSpeed: { value: 0 }, uFocus: { value: new V3() }, uWind: { value: 0 }, uBreeze: { value: 0 }, uPGust: { value: 0 }, uPulse: { value: new THREE.Vector4(0, 0, 0, 0) }, uFurrow: { value: null }, uMow: { value: 0 }, uMowAt: { value: new THREE.Vector2() },
   uClipY: { value: -9999 }, uReflectOn: { value: 0 }, uReflect: { value: null }, uTexMat: { value: new THREE.Matrix4() }
 };
 const SIZE = 2816, N = 512, CELL = SIZE / N, MASKN = 256;
 
 const GLSL = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D;
-uniform float uYaw,uWoodA;uniform vec4 uShade;uniform float uBlow,uDome,uDeep,uEye;uniform vec3 uEyeP;uniform float uTime,uFog,uCover,uMistAmt,uCamMist,uNight,uSpeed,uWind,uBreeze,uRain,uMistHole,uMow;
+uniform float uYaw,uWoodA;uniform vec4 uShade;uniform float uBlow,uDome,uDeep,uEye;uniform vec3 uEyeP;uniform float uTime,uFog,uCover,uMistAmt,uCamMist,uNight,uSpeed,uWind,uBreeze,uPGust,uRain,uMistHole,uMow;
 uniform vec3 uSun,uSunCol,uTop,uMid,uHor,uAmbS,uAmbG,uFogTint,uCloudL,uCloudD,uMistCol,uMistGlow,uPlayer,uFocus;
 uniform vec4 uMist,uPulse;uniform vec2 uMowAt;
 uniform sampler2D uH,uBake,uMask,uNoise,uFurrow,uLeaf,uReflect;

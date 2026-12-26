@@ -227,14 +227,14 @@ const U = {
   uMist: { value: new THREE.Vector4(0, 60, 510, 24) }, uMistAmt: { value: 1 }, uCamMist: { value: 0 }, uMistHole: { value: 0 }, uDome: { value: 72 }, uDeep: { value: 0 }, uEye: { value: 0 }, uEyeP: { value: new THREE.Vector3() }, uBlow: { value: 0 }, uShade: { value: new THREE.Vector4(0, 60, 2.9, 0) },
   uNight: { value: 0 }, uRain: { value: 0 },
   uH: { value: null }, uBake: { value: null }, uMask: { value: null }, uNoise: { value: null }, uLeaf: { value: null }, uYaw: { value: 0 }, uWoodA: { value: 0 },
-  uPlayer: { value: new V3() }, uSpeed: { value: 0 }, uFocus: { value: new V3() }, uWind: { value: .04 }, uBreeze: { value: 0 }, uPulse: { value: new THREE.Vector4(0, 0, 0, 0) }, uFurrow: { value: null }, uMow: { value: 0 }, uMowAt: { value: new THREE.Vector2() },
+  uPlayer: { value: new V3() }, uSpeed: { value: 0 }, uFocus: { value: new V3() }, uWind: { value: 0 }, uBreeze: { value: 0 }, uPGust: { value: 0 }, uPulse: { value: new THREE.Vector4(0, 0, 0, 0) }, uFurrow: { value: null }, uMow: { value: 0 }, uMowAt: { value: new THREE.Vector2() },
   uClipY: { value: -9999 }, uReflectOn: { value: 0 }, uReflect: { value: null }, uTexMat: { value: new THREE.Matrix4() }
 };
 const SIZE = 2816, N = 512, CELL = SIZE / N, MASKN = 256;
 
 const GLSL = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D;
-uniform float uYaw,uWoodA;uniform vec4 uShade;uniform float uBlow,uDome,uDeep,uEye;uniform vec3 uEyeP;uniform float uTime,uFog,uCover,uMistAmt,uCamMist,uNight,uSpeed,uWind,uBreeze,uRain,uMistHole,uMow;
+uniform float uYaw,uWoodA;uniform vec4 uShade;uniform float uBlow,uDome,uDeep,uEye;uniform vec3 uEyeP;uniform float uTime,uFog,uCover,uMistAmt,uCamMist,uNight,uSpeed,uWind,uBreeze,uPGust,uRain,uMistHole,uMow;
 uniform vec3 uSun,uSunCol,uTop,uMid,uHor,uAmbS,uAmbG,uFogTint,uCloudL,uCloudD,uMistCol,uMistGlow,uPlayer,uFocus;
 uniform vec4 uMist,uPulse;uniform vec2 uMowAt;
 uniform sampler2D uH,uBake,uMask,uNoise,uFurrow,uLeaf,uReflect;
@@ -842,7 +842,7 @@ function patch(geo, count, L, body, frag, seed, size, rush) { // rush: smears al
  float ok=smoothstep(1.2,2.6,h)*smoothstep(.70,.82,ny2)*smoothstep(235.,190.,h)*ed*(1.-step(abs(q.x-536.),13.)*step(abs(q.y-742.),39.));
  float ca=cos(iO.z*6.283),sa=sin(iO.z*6.283);vec3 lp=p;lp.xz=mat2(ca,sa,-sa,ca)*lp.xz;
  ${body}
- vec2 wd=vec2(.55,-.83);float wk=.03+.97*uBreeze;float gust=texture2D(uNoise,q*.006-wd*uTime*(.01+.06*uWind)*wk).r;float bend=((gust-.32)*(.22+1.7*uWind)+sin(uTime*2.3+iO.z*20.+q.x*.1)*(.015+.06*uBreeze))*wk;
+ vec2 wd=vec2(.55,-.83);float wk=uBreeze;float gust=texture2D(uNoise,q*.006-wd*uTime*(.01+.06*uWind)*wk).r;float bend=((gust-.32)*(.22+1.7*uWind)+sin(uTime*2.3+iO.z*20.+q.x*.1)*(.015+.06*uBreeze))*wk;
  vec2 pd=q-uPlayer.xz;float pl=length(pd);float push=smoothstep(26.,2.,pl)*smoothstep(24.,4.,uPlayer.y-h)*(1.-uMow);{float wa=smoothstep(205.,150.,length(q-vec2(-590.,-385.)));bl=mix(bl,.62,wa);vB=bl;vS*=mix(1.,.34,wa);}vS*=1.-.75*gliderShade(vec3(q.x,h+.3,q.y));float pu=pulseAt(q);vS+=pu*.9;bend+=pu*1.1;
  lp.xz+=(wd*bend*1.3+normalize(pd+.001)*push*2.1)*lp.y*lp.y*${size};lp.y*=1.-push*.45;
  float cn=distance(vec3(q.x,h+1.,q.y),cameraPosition);lp*=smoothstep(${rush ? '5.,15.' : '4.,16.'},cn);${rush ? 'vec2 rd=normalize(uPlayer.xz-cameraPosition.xz+.001);lp.xz+=rd*dot(lp.xz,rd)*smoothstep(60.,12.,cn)*smoothstep(26.,64.,uSpeed)*2.2;' : ''}wp=vec3(q.x,h-.1,q.y)+lp;wn=normalize(vec3(bk.r*2.-1.,1.4,bk.g*2.-1.));`,
@@ -888,8 +888,8 @@ const objMat = (o = {}) => mat({
   vd: 'attribute vec3 aC;attribute vec2 aK;varying vec3 vC;varying vec2 vK;varying float vL;varying float vB;varying float vSh;' + (o.vd || ''),
   fd: 'varying vec3 vC;varying vec2 vK;varying float vL;varying float vB;varying float vSh;' + (o.fd || ''),
   v0: o.v0, v1: `vC=aC;vK=aK;vL=p.y;vec2 rt=(M*vec4(0.,0.,0.,1.)).xz;${o.leaf ? 'vB=smoothstep(.12,.5,bloomAt(rt));' : 'vB=1.;'}vSh=${o.nosh ? '1.' : 'mix(bake(wp.xz).b,1.,smoothstep(0.,40.,wp.y-hTex(wp.xz)))*.7+.3'};
- float wk=${o.cloth ? 'uBreeze' : '.04+.96*uBreeze'};float gu=texture2D(uNoise,wp.xz*.004-vec2(.55,-.83)*uTime*(.008+.045*uWind)*wk).r-.3;float ph=wp.x*.13+wp.z*.11;
- wp+=aK.x*wk*(vec3(.55,0.,-.83)*(gu*(1.+3.*uWind)+sin(uTime*1.7+ph)*.25*(.4+uWind))+vec3(0.,sin(uTime*2.6+ph*2.)*.12,0.));${o.cloth ? `float hang=clamp(aK.x,0.,1.35);float br=uBreeze;float lift=br*br;vec3 wd=vec3(.55,0.,-.83);wp.y+=hang*hang*lift*1.42;wp+=wd*(hang*lift*1.95+hang*br*sin(uTime*(2.3+br*4.1)+ph)*.48);wp.y+=hang*br*sin(uTime*3.2+ph*1.6)*.17;wp.x+=hang*br*cos(uTime*2.6+ph)*.13;` : ''}${o.v1 || ''}`,
+ float wk=uBreeze;float gu=texture2D(uNoise,wp.xz*.004-vec2(.55,-.83)*uTime*(.008+.045*uWind)*wk).r-.3;float ph=wp.x*.13+wp.z*.11;
+ wp+=aK.x*wk*(vec3(.55,0.,-.83)*(gu*(1.+3.*uWind)+sin(uTime*1.7+ph)*.25*(.4+uWind))+vec3(0.,sin(uTime*2.6+ph*2.)*.12,0.));${o.cloth ? `float hang=clamp(aK.x,0.,1.35);float br=uBreeze;float lift=br*br;vec3 wd=vec3(.55,0.,-.83);wp.y+=hang*hang*lift*1.42;wp+=wd*(hang*lift*1.95+hang*br*sin(uTime*(2.3+br*4.1)+ph)*.48);wp.y+=hang*br*sin(uTime*3.2+ph*1.6)*.17;wp.x+=hang*br*cos(uTime*2.6+ph)*.13;vec2 cpd=wp.xz-uPlayer.xz;float cpl=length(cpd);float cnear=smoothstep(44.,8.,cpl)*smoothstep(34.,5.,abs(uPlayer.y-wp.y));float cpass=cnear*smoothstep(8.,30.,uSpeed);float cloc=max(cpass,cnear*uPGust)*hang+pulseAt(wp.xz)*hang*.85;wp+=wd*(cloc*1.55+cloc*sin(uTime*4.4+ph)*.62);wp.y+=cloc*sin(uTime*5.2+ph*1.5)*.32;wp.xz+=normalize(cpd+.001)*cloc*.48;` : ''}${o.v1 || ''}`,
   f: `if(drowned(vW)){gl_FragColor=vec4(uMistCol,0.);return;}` + (o.f0 || '') + `${o.leaf ? 'vec3 cv=vW-cameraPosition;float cd=length(cv);vec3 cp=uPlayer-cameraPosition;float cl=length(cp);if(cl<40.&&cd<cl+22.){cp/=cl;float ca=dot(cv,cp);float keep=max(smoothstep(8.,16.,length(cv-cp*ca)*cl/max(ca,4.)),smoothstep(cl-1.,cl+3.,ca));keep=min(keep,smoothstep(7.,22.,cd));if(fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))>keep*.92+.08)discard;}' : ''}vec3 c=vC;${o.leaf ? 'float gy=dot(c,vec3(.35));c=mix(mix(vec3(gy)*vec3(1.02,.92,.88),c,.46)*.95,c,vB);' : ''}
  vec4 tn=texture2D(uNoise,vW.xz*.05+vW.y*.043);c*=1.+(tn.b-.5)*.45;float plaster=texture2D(uNoise,vec2(vW.x*.11+vW.z*.03,vW.y*.19)).r;c*=1.+(plaster-.5)*.24;n=normalize(n+(tn.rgb-.5)*${o.bump ?? '.5'});${o.f1 || ''}
  col=lit(c,n,vSh*cloudShade(vW.xz));vec3 v=normalize(vW-cameraPosition);float bs=pow(max(dot(v,uSun),0.),3.);
@@ -1105,10 +1105,24 @@ const MILLS = [];
     }
     const blades = new THREE.Group(); blades.add(new THREE.Mesh(bg.build(), objMat({ side: 2, bump: '.12' }))); blades.position.set(0, 16.35, 3.15);
     const mill = new THREE.Group(); mill.position.set(x, h - .35, z); mill.rotation.y = yaw; mill.add(body); mill.add(blades); scene.add(mill);
-    MILLS.push(blades); SPIRES.push({ x, z, r: 6.0, top: h + 22 }); stampShadow(x, z, 13, .48);
+    blades.userData.x = x; blades.userData.z = z; blades.userData.h = h + 16; MILLS.push(blades); SPIRES.push({ x, z, r: 6.0, top: h + 22 }); stampShadow(x, z, 13, .48);
   }
 }
-function updateMills(dt = 0) { const spin = U.uBreeze.value * U.uBreeze.value; for (let i = 0; i < MILLS.length; i++) { MILLS[i].userData.a = (MILLS[i].userData.a || 0) + dt * spin * (.72 + i * .1); MILLS[i].rotation.z = MILLS[i].userData.a; } }
+function updateMills(dt = 0) {
+  const br = U.uBreeze.value, amb = br * br;
+  for (let i = 0; i < MILLS.length; i++) {
+    const m = MILLS[i], u = m.userData, d = Math.hypot(P.p.x - u.x, P.p.z - u.z), near = smooth(56, 12, d) * smooth(46, 8, Math.abs(P.p.y - u.h));
+    const wake = Math.max(near * smooth(9, 34, P.sp), near * (P.gust || 0), near * (U.uPulse.value.w || 0) * smooth(90, 18, d));
+    if (wake > .16 && !u.hit) { u.w = (u.w || 0) + .62 + wake * 1.25; u.hit = 1; }
+    if (wake < .07) u.hit = 0;
+    const lazy = S.stage !== 'great' && br > .06 && br < .72 ? .38 + .62 * Math.max(0, Math.sin(S.t * .27 + i * 1.7)) : 1;
+    const want = amb * lazy * (.72 + i * .1);
+    u.w = damp(u.w || 0, want, S.stage === 'great' ? 2.1 : br > .18 ? 1.35 : .7, dt);
+    if (br < .08 && wake < .08) u.w *= Math.exp(-dt * .92);
+    if (Math.abs(u.w) < .004 && br < .04) u.w = 0;
+    u.a = (u.a || 0) + dt * (u.w || 0); m.rotation.z = u.a;
+  }
+}
 const UP0 = new V3(0, 1, 0);
 /* ===== the Sill: a village on the terraces ===== */
 const HUTS = []; const villageMat = objMat({ side: 2, bump: '.22' }); let TOWER = new V3(0, 150, -770);
@@ -1474,7 +1488,7 @@ function burst(p, n, col, sp = 14, life = 1.6) { for (let i = 0; i < n && sparks
 class Puffs {
   constructor(n) { this.n = n; this.L = []; const g = this.g = new THREE.BufferGeometry(); this.p = new Float32Array(n * 3); this.k = new Float32Array(n * 3); g.setAttribute('position', new THREE.BufferAttribute(this.p, 3).setUsage(35048)); g.setAttribute('aP', new THREE.BufferAttribute(this.k, 3).setUsage(35048)); this.m = new THREE.Points(g, mat({ transparent: true, nofog: true, uniforms: glows.u, vd: 'attribute vec3 aP;varying vec3 vP;uniform float uPx;', fd: 'varying vec3 vP;', v0: 'n=vec3(0.,1.,0.);', v1: 'vP=aP;', v2: 'gl_PointSize=clamp(aP.x*uPx/gl_Position.w,2.,420.);', f: `vec2 q=gl_PointCoord*2.-1.;float r=length(q);if(r>1.)discard;float t=texture2D(uNoise,q*.16+vP.z*7.).r*.65+texture2D(uNoise,q*.4+vP.z*3.).g*.35;float a=smoothstep(.95,.15,r+(.5-t)*1.7);vec3 v=normalize(vW-cameraPosition);col=mix(uMistCol*.80,uMistCol*1.06,clamp(.55-q.y*.5+(t-.5),0.,1.))+uSunCol*pow(max(dot(v,uSun),0.),5.)*.3;al=a*vP.y;` })); this.m.frustumCulled = false; this.m.renderOrder = 6; scene.add(this.m); }
   add(p, v, s, l, w = 0, phys = 0, o) { if (this.L.length < this.n) this.L.push({ p, v, s, l, w, t: 0, r: Math.random(), phys, sd: Math.sign(w) || 1, ax: o && o.ax, rt: o && o.rt, circ: o ? o.circ : 0, bank: o ? o.bank : 0, v0: o ? o.v0 : 0, drag: o && o.drag || 1.85 }); } // w: how hard it curls over, like the lip of a wake. phys: shed cloud vapor with drag, settling, and wingtip curl
-  update(dt) { const L = this.L; for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; q.t += dt; if (q.t > q.l) { L[i] = L[L.length - 1]; L.pop(); } } L.forEach((q, i) => { if (q.phys) { puffWind.set(.55, .03, -.83).normalize().multiplyScalar((3.2 + U.uWind.value * 8.4) * Math.max(.22, U.uBreeze.value)); const drag = 1 - Math.exp(-dt * (q.drag || 1.85)); q.v.x += (puffWind.x - q.v.x) * drag; q.v.y += (puffWind.y - q.v.y) * drag * .62; q.v.z += (puffWind.z - q.v.z) * drag; const spd = q.v.length(), slow = 1 - Math.min(1, spd / Math.max(q.v0 || spd, 8)); q.v.y -= dt * (1.05 + 1.55 * slow); if (q.ax && q.rt) { q.circ *= Math.exp(-dt * 1.08); q.v.applyAxisAngle(q.ax, q.sd * q.circ * dt); q.v.addScaledVector(q.rt, q.sd * q.circ * (.55 + Math.abs(q.bank) * .7) * dt); q.v.y += q.bank * q.sd * q.circ * .12 * dt; } } else { q.v.multiplyScalar(1 - dt * 1.4); if (q.w) q.v.applyAxisAngle(fwd, q.w * dt); else q.v.y -= dt * 3; } q.p.addScaledVector(q.v, dt); const u = q.t / q.l; this.p.set([q.p.x, q.p.y, q.p.z], i * 3); this.k.set([q.s * (.72 + (q.phys ? 2.15 : 1.9) * u), (q.phys ? .90 : .66) * smooth(0, .08, u) * (1 - u) * smooth(4, 14, q.p.distanceTo(camera.position)), q.r], i * 3); }); this.g.setDrawRange(0, L.length); this.g.attributes.position.needsUpdate = this.g.attributes.aP.needsUpdate = true; }
+  update(dt) { const L = this.L; for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; q.t += dt; if (q.t > q.l) { L[i] = L[L.length - 1]; L.pop(); } } L.forEach((q, i) => { if (q.phys) { puffWind.set(.55, .03, -.83).normalize().multiplyScalar((3.2 + U.uWind.value * 8.4) * U.uBreeze.value); const drag = 1 - Math.exp(-dt * (q.drag || 1.85)); q.v.x += (puffWind.x - q.v.x) * drag; q.v.y += (puffWind.y - q.v.y) * drag * .62; q.v.z += (puffWind.z - q.v.z) * drag; const spd = q.v.length(), slow = 1 - Math.min(1, spd / Math.max(q.v0 || spd, 8)); q.v.y -= dt * (1.05 + 1.55 * slow); if (q.ax && q.rt) { q.circ *= Math.exp(-dt * 1.08); q.v.applyAxisAngle(q.ax, q.sd * q.circ * dt); q.v.addScaledVector(q.rt, q.sd * q.circ * (.55 + Math.abs(q.bank) * .7) * dt); q.v.y += q.bank * q.sd * q.circ * .12 * dt; } } else { q.v.multiplyScalar(1 - dt * 1.4); if (q.w) q.v.applyAxisAngle(fwd, q.w * dt); else q.v.y -= dt * 3; } q.p.addScaledVector(q.v, dt); const u = q.t / q.l; this.p.set([q.p.x, q.p.y, q.p.z], i * 3); this.k.set([q.s * (.72 + (q.phys ? 2.15 : 1.9) * u), (q.phys ? .90 : .66) * smooth(0, .08, u) * (1 - u) * smooth(4, 14, q.p.distanceTo(camera.position)), q.r], i * 3); }); this.g.setDrawRange(0, L.length); this.g.attributes.position.needsUpdate = this.g.attributes.aP.needsUpdate = true; }
 }
 const puffs = new Puffs(220), puffWind = new V3();
 /* dust and pollen wrapped around the camera */
@@ -1855,11 +1869,12 @@ const STAGES = {
   great: {
     enter() {
       S.lock = true; great.hidden = false; great.mode = 'great'; S.gt = 0; S.sh = -1; sayQ = []; sayT = Math.min(sayT, .4); $('hint').classList.remove('on'); hintT = 0; const e = eyeAt(), out = new V3(-Math.cos(great.yaw), 0, Math.sin(great.yaw)), al = new V3(Math.sin(great.yaw), 0, Math.cos(great.yaw));
-      play(53, (t, d, pos, look) => {
-        const tall = camera.aspect < 1, sh = t < 16 ? 0 : t < 31 ? 1 : t < 42 ? 2 : 3; if (sh !== S.sh) { S.sh = sh; cine.cut = true; } cloudMesh.visible = sh !== 2;
+      play(59, (t, d, pos, look) => {
+        const tall = camera.aspect < 1, sh = t < 16 ? 0 : t < 31 ? 1 : t < 37 ? 2 : t < 48 ? 3 : 4; if (sh !== S.sh) { S.sh = sh; cine.cut = true; } cloudMesh.visible = sh !== 3;
         if (sh === 0) { const u = smooth(1, 14, t), R = lerp(tall ? 42 : 30, tall ? 66 : 54, u); pos.copy(e).addScaledVector(out, R).addScaledVector(al, lerp(7, 3, u)); pos.y += lerp(-3, 2, u); look.copy(e).addScaledVector(al, tall ? .5 : 3); look.y += lerp(-1, tall ? -4 : -1, u); return; }
-        if (sh === 2) { const u = (t - 31) / 11, a = 2.5 + u * .5; pos.set(TOWER.x + Math.sin(a) * 44, TOWER.y - 6 + u * 9, TOWER.z + Math.cos(a) * -44); look.set(TOWER.x, TOWER.y + 7, TOWER.z); return; }
-        if (sh === 3) { const u = (t - 42) / 11; pos.set(lerp(120, 40, u), lerp(70, 135, smooth(0, 1, u)), lerp(560, 640, u)); look.set(0, lerp(120, 165, u), -100); return; }
+        if (sh === 2) { const u = smooth(0, 1, (t - 31) / 6); pos.set(lerp(506, 524, u), lerp(tall ? 48 : 41, tall ? 52 : 45, u), lerp(712, 694, u)); pos.y = Math.max(pos.y, groundAt(pos.x, pos.z) + 11); look.set(lerp(566, 588, u), lerp(27, 35, u), lerp(726, 750, u)); return; }
+        if (sh === 3) { const u = (t - 37) / 11, a = 2.5 + u * .5; pos.set(TOWER.x + Math.sin(a) * 44, TOWER.y - 6 + u * 9, TOWER.z + Math.cos(a) * -44); look.set(TOWER.x, TOWER.y + 7, TOWER.z); return; }
+        if (sh === 4) { const u = (t - 48) / 11; pos.set(lerp(120, 40, u), lerp(70, 135, smooth(0, 1, u)), lerp(560, 640, u)); look.set(0, lerp(120, 165, u), -100); return; }
         const k = smooth(16, tall ? 26 : 29, t), f = 105 * (1 - smooth(16, 24, t)), a = great.yaw + (tall ? 1.25 : -1.4) + (t - 16) * .03, R = lerp(120, tall ? 560 : 470, k), hx = great.pos.x + Math.sin(great.yaw) * f, hz = great.pos.z + Math.cos(great.yaw) * f; pos.set(hx + Math.sin(a) * R, great.pos.y * lerp(1, .8, k) + lerp(16, 34, k), hz + Math.cos(a) * R); pos.y = Math.max(pos.y, groundAt(pos.x, pos.z) + 12); look.set(hx, great.pos.y + lerp(6, 24, k), hz);
       }, () => { cloudMesh.visible = true; S.lock = false; S.done = true; P.p.set(-150, 78, -190); P.yaw = .55; P.pitch = 0; P.sp = 32; go('free'); });
     },
@@ -1869,7 +1884,7 @@ const STAGES = {
       if (t > 14.4) first('exhale', () => { sound.breathe(); sound.song(38, .26); vis.white = .45; const e = eyeAt(10, -6, 26); for (let i = 0; i < 70; i++) sparks.push({ p: e.clone().add(new V3((Math.random() - .5) * 30, Math.random() * 16, (Math.random() - .5) * 30)), v: new V3(Math.sin(great.yaw) * 18 + (Math.random() - .5) * 20, 5 + Math.random() * 14, Math.cos(great.yaw) * 18 + (Math.random() - .5) * 20), c: [[1, .82, .5], [.6, 1, .8]][i % 2], t: 0, l: 3 + Math.random() * 2, s: 1.2 }); });
       if (t < 14.9) vis.holeT = 0; else { vis.holeT = 760; vis.holeK = .45; first('open', () => { sound.chord(); setMood('clear'); vis.rainT = 1; sound.layer(4); }); }
       if (t > 16) first('g1', () => grow(0, 60, 760, 16)); if (t > 18.5) first('g4', () => sayNow('That is all the wind ever was. Her, asleep, and happy.'));
-      if (t > 30.6) first('g2', () => { later(6, () => sound.chord()); sayNow('They are taking the bells down.', 'No. They are tuning them, to her.'); }); if (t > 30) { vis.rainT = 0; vis.bowT = 1; } if (t > 43.5) first('g3', () => sayNow('You can let that small breeze out of your sails now. It knows the way home.'));
+      if (t > 30.6) first('g2', () => { later(6, () => sound.chord()); sayNow('They are taking the bells down.', 'No. They are tuning them, to her.'); }); if (t > 30) { vis.rainT = 0; vis.bowT = 1; } if (t > 31.2) first('gTown', () => sayNow('Look. The town is catching it.')); if (t > 49.5) first('g3', () => sayNow('You can let that small breeze out of your sails now. It knows the way home.'));
     }, target: () => null
   },
   free: { enter() { S.kin = Math.max(S.kin, .8); vis.mistT = .0; for (const k in STREAM) STREAM[k].on = true; sound.layer(4); if (!S.resumed) { card('The wind is home', 'Stay as long as you like. The valley has more to show you.'); } showEndNote(true); }, target: () => null, update() { if (bloomPct() > .9) first('full', () => { sayNow('You have touched every part of me. I will know your shadow anywhere.'); sound.chord(); }); } }
@@ -1886,7 +1901,7 @@ function signs(dt) {
   sign.depth = damp(sign.depth, want, .5, dt); sign.breath = Math.sin(t * .62); sign.swell = damp(sign.swell, sign.swellT, .55, dt); sign.shade = damp(sign.shade, sign.shadeT, .7, dt);
   U.uDome.value = (S.done ? 0 : 46) + sign.breath * 3 + sign.swell * 50; const sh = U.uShade.value; sh.z = great.yaw + Math.sin(t * .11) * .14; sh.w = st === 'great' || S.done ? 0 : sign.shade;
   const dk = st === 'mist' && S.deep ? (.34 + .125 * n) * U.uCamMist.value : st === 'great' ? (S.gt < 5 ? .93 : S.gt < 15 ? .72 : 0) : 0; U.uDeep.value = damp(U.uDeep.value, dk, dk < U.uDeep.value ? 1.1 : .7, dt);
-  U.uBlow.value += dt * (2 + 9 * U.uWind.value + (sign.depth * 7 + (S.done ? 5 : 0)) * sign.breath); lens.out.uniforms.deep.value = sign.depth * (1 - U.uDeep.value * .5);
+  U.uBlow.value += dt * Math.max(U.uBreeze.value, U.uWind.value) * (2 + 9 * U.uWind.value + (sign.depth * 7 + (S.done ? 5 : 0)) * sign.breath); lens.out.uniforms.deep.value = sign.depth * (1 - U.uDeep.value * .5);
   const sf = st === 'great' && S.gt < 16 ? 1 : R.on && (R.ph === 'sit' || R.ph === 'walk') ? .7 : 0; lens.out.uniforms.soft.value = damp(lens.out.uniforms.soft.value, sf, 1.4, dt);
   const cl = st === 'flats' || st === 'calf'; sheet.g.visible = cl && !S.found; sheet.g.scale.setScalar(1); if (S.loose) { const q = t - S.loose; sheet.g.visible = q > 0; const u = Math.max(0, q); sheet.pos.set(YARD.x - 8 + u * .9 + Math.sin(u * 1.4) * 1.2, YARD.h + 3.6 + u * u * .22 + Math.sin(u * 2.3) * .5, YARD.z - 1 + u * u * .35); sheet.g.scale.setScalar(.2); sheet.g.rotation.set(1.1 + Math.sin(u * 2) * .5, u * .5, Math.sin(u * 1.7) * .6); } else if (cl) { const h = HOPS[Math.min(2, S.hop || 0)], a = t * .32, far = Math.hypot(h[0] - sheet.pos.x, h[1] - sheet.pos.z) > 70; sheet.swim(h[0] + Math.sin(a) * 34, 17 + Math.sin(t * 1.1) * 4, h[1] + Math.cos(a) * 34, far ? 46 : 11, dt, far ? 1.4 : .8); sheet.g.rotation.set(-sheet.pitch + Math.sin(t * 1.3) * .22 - .25, sheet.yaw + Math.sin(t * .7) * .3, sheet.roll + Math.sin(t * .9) * .3); }
 }
@@ -1948,7 +1963,7 @@ function flight(dt) {
   }
   if (S.stage === 'launch' && !S.auto && !cine && !G2.t) { const act = Math.min(1, Math.hypot(ix, iy) * 3), out = smooth(330, 520, Math.hypot(P.p.x - 40, P.p.z + 400)), k = Math.max(.75 * (1 - act), out * .8), [x, y] = steer(loiter()); ix = lerp(ix, x, k); iy = lerp(iy, y, k * .8); }
   P.ix = damp(P.ix, ix, 5, dt); P.iy = damp(P.iy, iy, 4.2, dt);
-  S.breath = clamp(S.breath + dt * (gust ? -.22 : .10 + (P.alt < 14 ? .25 : 0) + (P.stream > .3 ? .3 : 0))); if (gust && S.breath <= 0) P.winded = true; if (S.breath > .25) P.winded = false; const gOn = gust && !P.winded; if (gOn && P.gust < .1) { P.kick = 1; sound.gust(); burst(P.p, 14, [1, .95, .8], 16, .8); } P.gust = damp(P.gust, gOn ? 1 : 0, 4, dt);
+  S.breath = clamp(S.breath + dt * (gust ? -.22 : .10 + (P.alt < 14 ? .25 : 0) + (P.stream > .3 ? .3 : 0))); if (gust && S.breath <= 0) P.winded = true; if (S.breath > .25) P.winded = false; const gOn = gust && !P.winded; if (gOn && P.gust < .1) { P.kick = 1; sound.gust(); burst(P.p, 14, [1, .95, .8], 16, .8); ripple(P.p.x, P.p.z, 1); } P.gust = damp(P.gust, gOn ? 1 : 0, 4, dt);
   // look ahead: the air turns you from walls before you reach them
   let turn = -P.ix * 1.05 * (1 - .85 * smooth(1130, 1260, Math.hypot(P.p.x, P.p.z * (P.p.z > 0 ? .86 : 1)))); const look = P.sp * .95, gh = groundAt(P.p.x, P.p.z), at = (a, l) => groundAt(P.p.x + Math.sin(P.yaw + a) * l, P.p.z + Math.cos(P.yaw + a) * l), yL = P.p.y + Math.sin(P.pitch) * look * .6;
   const f = at(0, look); if (f > yL - 1) { const L = at(.5, look), R = at(-.5, look), k = clamp((f - yL + 8) / 22); turn += clamp((R - L) / 16, -1, 1) * 1.15 * k; }
@@ -2072,6 +2087,14 @@ function cam(dt) {
   fovNow = damp(fovNow, fov, 2.6, dt); if (Math.abs(camera.fov - fovNow) > .02) { camera.fov = fovNow; camera.updateProjectionMatrix(); } camera.lookAt(lookP); camera.updateMatrixWorld();
 }
 
+/* ambient wind follows the story: still through the opening, stirring later, full when she wakes */
+function valleyBreeze() {
+  if (S.done || S.stage === 'free') return 1;
+  if (S.stage === 'great') { const t = S.gt || 0; return t < 14 ? .03 : t < 31 ? lerp(.08, .52, smooth(14, 31, t)) : lerp(.52, 1, smooth(31, 37, t)); }
+  const st = S.stage; if (!st || st === 'title' || st === 'intro' || st === 'launch' || st === 'reeds') return 0;
+  return { flats: .14, calf: .20, meadow: .28, arches: .36, canyon: .46, wood: .54, mist: .64 }[st] ?? clamp(S.kin);
+}
+
 /* --- one step of the world --- */
 const waits = []; function later(s, f) { waits.push({ s, f }); }
 let murmurAt = 70;
@@ -2091,7 +2114,7 @@ function step(dt) {
   rainMesh.visible = vis.rain > .02; rainMesh.userData.u.uO.value = vis.rain;
   { const c = camera.position, r = Math.hypot(c.x, c.z - 60), y = c.y - U.uDome.value * smooth(480, 40, r), k = smooth(510, 367, r) * smooth(vis.hole - 90, vis.hole + 60, r) * vis.mist * smooth(U.uMist.value.w + 9, U.uMist.value.w - 7, y); U.uCamMist.value = damp(U.uCamMist.value, S.stage === 'great' && S.gt < 16 ? lerp(.9, .42, smooth(3, 9, S.gt)) : k, 3, dt); }
   { const c = camera.position, k = smooth(225, 160, Math.hypot(c.x - WOOD.x, c.z - WOOD.z)) * smooth(125, 78, c.y); U.uWoodA.value = snapCam || cine ? k : damp(U.uWoodA.value, k, 2, dt); for (const m of HUSH.sheets) m.visible = U.uWoodA.value > .02; flowers.visible = U.uWoodA.value < .9; }
-  U.uPlayer.value.copy(P.p); U.uYaw.value = P.yaw; U.uSpeed.value = P.sp; U.uBreeze.value = damp(U.uBreeze.value, S.done || S.stage === 'free' ? 1 : clamp(S.kin), .62, dt); U.uWind.value = damp(U.uWind.value, .03 + U.uBreeze.value * .78 + P.stream * .22 + (S.done ? .08 : 0), .8, dt); tmp.set(camera.position.x, 0, camera.position.z); camera.getWorldDirection(v); U.uFocus.value.copy(tmp).addScaledVector(v.setY(0).normalize(), 68); if (U.uMow.value > .5) U.uFocus.value.set(U.uMowAt.value.x, 0, U.uMowAt.value.y);
+  U.uPlayer.value.copy(P.p); U.uYaw.value = P.yaw; U.uSpeed.value = P.sp; U.uPGust.value = P.gust || 0; U.uBreeze.value = damp(U.uBreeze.value, valleyBreeze(), S.stage === 'great' ? 1.55 : .62, dt); U.uWind.value = damp(U.uWind.value, U.uBreeze.value * .81 + P.stream * .22 + (S.done || S.stage === 'free' ? .08 : 0), .8, dt); tmp.set(camera.position.x, 0, camera.position.z); camera.getWorldDirection(v); U.uFocus.value.copy(tmp).addScaledVector(v.setY(0).normalize(), 68); if (U.uMow.value > .5) U.uFocus.value.set(U.uMowAt.value.x, 0, U.uMowAt.value.y);
   for (const k in STREAM) STREAM[k].update(dt); for (const q of veils) { q.hit = damp(q.hit, 0, 1.3, dt); q.u.uHit.value = q.hit; const on = S.stage === 'canyon' && !q.done ? 1 : q.done ? q.hit : S.stage === 'arches' ? .5 : 0; q.u.uO.value = damp(q.u.uO.value, on, 2, dt); q.m.visible = q.u.uO.value > .01; }
   const tg = !cine && STAGES[S.stage] ? STAGES[S.stage].target() : null, bu = beacon.material.uniforms.uO; if (tg) beacon.position.set(tg.x, groundAt(tg.x, tg.z) - 5, tg.z); bu.value = damp(bu.value, tg ? smooth(90, 260, Math.hypot(tg.x - P.p.x, tg.z - P.p.z)) : 0, 1.5, dt); beacon.visible = bu.value > .01;
   vis.white = damp(vis.white, 0, 1.8, dt); vis.fade = damp(vis.fade, vis.fadeT, 1.6, dt); lens.out.uniforms.white.value = vis.white + (vis.veil || 0); lens.out.uniforms.fade.value = vis.fade;
@@ -2196,7 +2219,7 @@ addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyR') 
 
 /* supper smoke from a few chimneys: thin, pale, and leaning with the wind */
 const HEARTHS = HUTS.filter((_, i) => i % 5 === 2).slice(0, 9); let smokeT = 0;
-function smoke(dt) { smokeT -= dt; if (smokeT > 0) return; smokeT = .16; const d = Math.hypot(camera.position.x, camera.position.z + 740); if (d > 520 || puffs.L.length > 150) return; const q = HEARTHS[(Math.random() * HEARTHS.length) | 0], w = .12 + .88 * U.uBreeze.value; puffs.add(new V3(q[0], q[3] + q[2] * 2.35, q[1]), new V3(1.6 * w, 8.5, -2.4 * w), 1.7, 6.5); }
+function smoke(dt) { smokeT -= dt; if (smokeT > 0) return; smokeT = .16; const d = Math.hypot(camera.position.x, camera.position.z + 740); if (d > 520 || puffs.L.length > 150) return; const q = HEARTHS[(Math.random() * HEARTHS.length) | 0], w = U.uBreeze.value; puffs.add(new V3(q[0], q[3] + q[2] * 2.35, q[1]), new V3(1.6 * w, 8.5, -2.4 * w), 1.7, 6.5); }
 /* ===== first flight: four calm steps, skippable, replayable ===== */
 let invert = false; try { invert = localStorage.getItem('wind-invert') === '1'; } catch { }
 const climbIn = () => invert ? -input.y : input.y;
@@ -2488,7 +2511,7 @@ function releaseSim() { last = performance.now(); held = false; sound.pause(paus
 function frame(now) { requestAnimationFrame(frame); const ms = now - last; last = now; if (document.hidden || paused || held) return; measure(ms); const d = Math.min(.05, ms / 1000), late = Math.min(.5, ms / 1000) - d; if (late > 0) { sayT -= late; if (hintT > .1) hintT = Math.max(.1, hintT - late); } step(d); draw(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) holdSim(); else releaseSim(); }); addEventListener('pagehide', save); setInterval(() => { if (!TEST) save(); }, 15000);
 window.claude?.hot?.snapshot?.(() => (STAGES[S.stage] ? snapshot() : null));
-if (TEST) { window.G = { pause, get paused() { return paused; }, get last() { return last; }, get held() { return held; }, HUSH, STAIR, TOWN, stairV, get invert() { return invert; }, teach, setInvert, cam: camera, snapshot, CITY, renderer, shotCam(e, l) { camera.position.copy(e); camera.up.set(0, 1, 0); camera.lookAt(l); camera.updateMatrixWorld(); draw(); }, yardScene, towerScene, RESTS, R, W, FOLK, YARD, startRest, endRest, startWalk, grow, snapMood: () => updateMood(0, true), G2, L, finishLesson, replayFirstFlight, JOURNAL, get mossa() { return mossa; }, SECRETS, RIVERS, S, P, U, vis, input, step, draw, go, begin, restore, STAGES, get cine() { return cine; }, bloomPct, skip, heightAt, BEASTS, moodWord, setMood, sound, MILLS, craft, puffs, info: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls }), run(n, dt = 1 / 30) { for (let i = 0; i < n; i++) step(dt); draw(); } }; }
+if (TEST) { window.G = { pause, get paused() { return paused; }, get last() { return last; }, get held() { return held; }, HUSH, STAIR, TOWN, stairV, get invert() { return invert; }, teach, setInvert, cam: camera, snapshot, CITY, renderer, shotCam(e, l) { camera.position.copy(e); camera.up.set(0, 1, 0); camera.lookAt(l); camera.updateMatrixWorld(); draw(); }, yardScene, towerScene, RESTS, R, W, FOLK, YARD, startRest, endRest, startWalk, grow, snapMood: () => updateMood(0, true), G2, L, finishLesson, replayFirstFlight, JOURNAL, get mossa() { return mossa; }, SECRETS, RIVERS, S, P, U, vis, input, step, draw, go, begin, restore, STAGES, get cine() { return cine; }, bloomPct, skip, heightAt, BEASTS, moodWord, setMood, sound, MILLS, valleyBreeze, craft, puffs, info: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls }), run(n, dt = 1 / 30) { for (let i = 0; i < n; i++) step(dt); draw(); } }; }
 step(.016); draw(); body.classList.remove('loading'); body.classList.add('title');
 if (!TEST) requestAnimationFrame(t => { last = t; frame(t); }); else vis.fade = 1;
 window.__ready = true;

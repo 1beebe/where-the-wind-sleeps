@@ -66,7 +66,21 @@ const MILLS = [];
     }
     const blades = new THREE.Group(); blades.add(new THREE.Mesh(bg.build(), objMat({ side: 2, bump: '.12' }))); blades.position.set(0, 16.35, 3.15);
     const mill = new THREE.Group(); mill.position.set(x, h - .35, z); mill.rotation.y = yaw; mill.add(body); mill.add(blades); scene.add(mill);
-    MILLS.push(blades); SPIRES.push({ x, z, r: 6.0, top: h + 22 }); stampShadow(x, z, 13, .48);
+    blades.userData.x = x; blades.userData.z = z; blades.userData.h = h + 16; MILLS.push(blades); SPIRES.push({ x, z, r: 6.0, top: h + 22 }); stampShadow(x, z, 13, .48);
   }
 }
-function updateMills(dt = 0) { const spin = U.uBreeze.value * U.uBreeze.value; for (let i = 0; i < MILLS.length; i++) { MILLS[i].userData.a = (MILLS[i].userData.a || 0) + dt * spin * (.72 + i * .1); MILLS[i].rotation.z = MILLS[i].userData.a; } }
+function updateMills(dt = 0) {
+  const br = U.uBreeze.value, amb = br * br;
+  for (let i = 0; i < MILLS.length; i++) {
+    const m = MILLS[i], u = m.userData, d = Math.hypot(P.p.x - u.x, P.p.z - u.z), near = smooth(56, 12, d) * smooth(46, 8, Math.abs(P.p.y - u.h));
+    const wake = Math.max(near * smooth(9, 34, P.sp), near * (P.gust || 0), near * (U.uPulse.value.w || 0) * smooth(90, 18, d));
+    if (wake > .16 && !u.hit) { u.w = (u.w || 0) + .62 + wake * 1.25; u.hit = 1; }
+    if (wake < .07) u.hit = 0;
+    const lazy = S.stage !== 'great' && br > .06 && br < .72 ? .38 + .62 * Math.max(0, Math.sin(S.t * .27 + i * 1.7)) : 1;
+    const want = amb * lazy * (.72 + i * .1);
+    u.w = damp(u.w || 0, want, S.stage === 'great' ? 2.1 : br > .18 ? 1.35 : .7, dt);
+    if (br < .08 && wake < .08) u.w *= Math.exp(-dt * .92);
+    if (Math.abs(u.w) < .004 && br < .04) u.w = 0;
+    u.a = (u.a || 0) + dt * (u.w || 0); m.rotation.z = u.a;
+  }
+}

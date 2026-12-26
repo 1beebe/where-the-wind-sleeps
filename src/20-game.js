@@ -155,11 +155,12 @@ const STAGES = {
   great: {
     enter() {
       S.lock = true; great.hidden = false; great.mode = 'great'; S.gt = 0; S.sh = -1; sayQ = []; sayT = Math.min(sayT, .4); $('hint').classList.remove('on'); hintT = 0; const e = eyeAt(), out = new V3(-Math.cos(great.yaw), 0, Math.sin(great.yaw)), al = new V3(Math.sin(great.yaw), 0, Math.cos(great.yaw));
-      play(53, (t, d, pos, look) => {
-        const tall = camera.aspect < 1, sh = t < 16 ? 0 : t < 31 ? 1 : t < 42 ? 2 : 3; if (sh !== S.sh) { S.sh = sh; cine.cut = true; } cloudMesh.visible = sh !== 2;
+      play(59, (t, d, pos, look) => {
+        const tall = camera.aspect < 1, sh = t < 16 ? 0 : t < 31 ? 1 : t < 37 ? 2 : t < 48 ? 3 : 4; if (sh !== S.sh) { S.sh = sh; cine.cut = true; } cloudMesh.visible = sh !== 3;
         if (sh === 0) { const u = smooth(1, 14, t), R = lerp(tall ? 42 : 30, tall ? 66 : 54, u); pos.copy(e).addScaledVector(out, R).addScaledVector(al, lerp(7, 3, u)); pos.y += lerp(-3, 2, u); look.copy(e).addScaledVector(al, tall ? .5 : 3); look.y += lerp(-1, tall ? -4 : -1, u); return; }
-        if (sh === 2) { const u = (t - 31) / 11, a = 2.5 + u * .5; pos.set(TOWER.x + Math.sin(a) * 44, TOWER.y - 6 + u * 9, TOWER.z + Math.cos(a) * -44); look.set(TOWER.x, TOWER.y + 7, TOWER.z); return; }
-        if (sh === 3) { const u = (t - 42) / 11; pos.set(lerp(120, 40, u), lerp(70, 135, smooth(0, 1, u)), lerp(560, 640, u)); look.set(0, lerp(120, 165, u), -100); return; }
+        if (sh === 2) { const u = smooth(0, 1, (t - 31) / 6); pos.set(lerp(506, 524, u), lerp(tall ? 48 : 41, tall ? 52 : 45, u), lerp(712, 694, u)); pos.y = Math.max(pos.y, groundAt(pos.x, pos.z) + 11); look.set(lerp(566, 588, u), lerp(27, 35, u), lerp(726, 750, u)); return; }
+        if (sh === 3) { const u = (t - 37) / 11, a = 2.5 + u * .5; pos.set(TOWER.x + Math.sin(a) * 44, TOWER.y - 6 + u * 9, TOWER.z + Math.cos(a) * -44); look.set(TOWER.x, TOWER.y + 7, TOWER.z); return; }
+        if (sh === 4) { const u = (t - 48) / 11; pos.set(lerp(120, 40, u), lerp(70, 135, smooth(0, 1, u)), lerp(560, 640, u)); look.set(0, lerp(120, 165, u), -100); return; }
         const k = smooth(16, tall ? 26 : 29, t), f = 105 * (1 - smooth(16, 24, t)), a = great.yaw + (tall ? 1.25 : -1.4) + (t - 16) * .03, R = lerp(120, tall ? 560 : 470, k), hx = great.pos.x + Math.sin(great.yaw) * f, hz = great.pos.z + Math.cos(great.yaw) * f; pos.set(hx + Math.sin(a) * R, great.pos.y * lerp(1, .8, k) + lerp(16, 34, k), hz + Math.cos(a) * R); pos.y = Math.max(pos.y, groundAt(pos.x, pos.z) + 12); look.set(hx, great.pos.y + lerp(6, 24, k), hz);
       }, () => { cloudMesh.visible = true; S.lock = false; S.done = true; P.p.set(-150, 78, -190); P.yaw = .55; P.pitch = 0; P.sp = 32; go('free'); });
     },
@@ -169,7 +170,7 @@ const STAGES = {
       if (t > 14.4) first('exhale', () => { sound.breathe(); sound.song(38, .26); vis.white = .45; const e = eyeAt(10, -6, 26); for (let i = 0; i < 70; i++) sparks.push({ p: e.clone().add(new V3((Math.random() - .5) * 30, Math.random() * 16, (Math.random() - .5) * 30)), v: new V3(Math.sin(great.yaw) * 18 + (Math.random() - .5) * 20, 5 + Math.random() * 14, Math.cos(great.yaw) * 18 + (Math.random() - .5) * 20), c: [[1, .82, .5], [.6, 1, .8]][i % 2], t: 0, l: 3 + Math.random() * 2, s: 1.2 }); });
       if (t < 14.9) vis.holeT = 0; else { vis.holeT = 760; vis.holeK = .45; first('open', () => { sound.chord(); setMood('clear'); vis.rainT = 1; sound.layer(4); }); }
       if (t > 16) first('g1', () => grow(0, 60, 760, 16)); if (t > 18.5) first('g4', () => sayNow('That is all the wind ever was. Her, asleep, and happy.'));
-      if (t > 30.6) first('g2', () => { later(6, () => sound.chord()); sayNow('They are taking the bells down.', 'No. They are tuning them, to her.'); }); if (t > 30) { vis.rainT = 0; vis.bowT = 1; } if (t > 43.5) first('g3', () => sayNow('You can let that small breeze out of your sails now. It knows the way home.'));
+      if (t > 30.6) first('g2', () => { later(6, () => sound.chord()); sayNow('They are taking the bells down.', 'No. They are tuning them, to her.'); }); if (t > 30) { vis.rainT = 0; vis.bowT = 1; } if (t > 31.2) first('gTown', () => sayNow('Look. The town is catching it.')); if (t > 49.5) first('g3', () => sayNow('You can let that small breeze out of your sails now. It knows the way home.'));
     }, target: () => null
   },
   free: { enter() { S.kin = Math.max(S.kin, .8); vis.mistT = .0; for (const k in STREAM) STREAM[k].on = true; sound.layer(4); if (!S.resumed) { card('The wind is home', 'Stay as long as you like. The valley has more to show you.'); } showEndNote(true); }, target: () => null, update() { if (bloomPct() > .9) first('full', () => { sayNow('You have touched every part of me. I will know your shadow anywhere.'); sound.chord(); }); } }
@@ -186,7 +187,7 @@ function signs(dt) {
   sign.depth = damp(sign.depth, want, .5, dt); sign.breath = Math.sin(t * .62); sign.swell = damp(sign.swell, sign.swellT, .55, dt); sign.shade = damp(sign.shade, sign.shadeT, .7, dt);
   U.uDome.value = (S.done ? 0 : 46) + sign.breath * 3 + sign.swell * 50; const sh = U.uShade.value; sh.z = great.yaw + Math.sin(t * .11) * .14; sh.w = st === 'great' || S.done ? 0 : sign.shade;
   const dk = st === 'mist' && S.deep ? (.34 + .125 * n) * U.uCamMist.value : st === 'great' ? (S.gt < 5 ? .93 : S.gt < 15 ? .72 : 0) : 0; U.uDeep.value = damp(U.uDeep.value, dk, dk < U.uDeep.value ? 1.1 : .7, dt);
-  U.uBlow.value += dt * (2 + 9 * U.uWind.value + (sign.depth * 7 + (S.done ? 5 : 0)) * sign.breath); lens.out.uniforms.deep.value = sign.depth * (1 - U.uDeep.value * .5);
+  U.uBlow.value += dt * Math.max(U.uBreeze.value, U.uWind.value) * (2 + 9 * U.uWind.value + (sign.depth * 7 + (S.done ? 5 : 0)) * sign.breath); lens.out.uniforms.deep.value = sign.depth * (1 - U.uDeep.value * .5);
   const sf = st === 'great' && S.gt < 16 ? 1 : R.on && (R.ph === 'sit' || R.ph === 'walk') ? .7 : 0; lens.out.uniforms.soft.value = damp(lens.out.uniforms.soft.value, sf, 1.4, dt);
   const cl = st === 'flats' || st === 'calf'; sheet.g.visible = cl && !S.found; sheet.g.scale.setScalar(1); if (S.loose) { const q = t - S.loose; sheet.g.visible = q > 0; const u = Math.max(0, q); sheet.pos.set(YARD.x - 8 + u * .9 + Math.sin(u * 1.4) * 1.2, YARD.h + 3.6 + u * u * .22 + Math.sin(u * 2.3) * .5, YARD.z - 1 + u * u * .35); sheet.g.scale.setScalar(.2); sheet.g.rotation.set(1.1 + Math.sin(u * 2) * .5, u * .5, Math.sin(u * 1.7) * .6); } else if (cl) { const h = HOPS[Math.min(2, S.hop || 0)], a = t * .32, far = Math.hypot(h[0] - sheet.pos.x, h[1] - sheet.pos.z) > 70; sheet.swim(h[0] + Math.sin(a) * 34, 17 + Math.sin(t * 1.1) * 4, h[1] + Math.cos(a) * 34, far ? 46 : 11, dt, far ? 1.4 : .8); sheet.g.rotation.set(-sheet.pitch + Math.sin(t * 1.3) * .22 - .25, sheet.yaw + Math.sin(t * .7) * .3, sheet.roll + Math.sin(t * .9) * .3); }
 }
@@ -248,7 +249,7 @@ function flight(dt) {
   }
   if (S.stage === 'launch' && !S.auto && !cine && !G2.t) { const act = Math.min(1, Math.hypot(ix, iy) * 3), out = smooth(330, 520, Math.hypot(P.p.x - 40, P.p.z + 400)), k = Math.max(.75 * (1 - act), out * .8), [x, y] = steer(loiter()); ix = lerp(ix, x, k); iy = lerp(iy, y, k * .8); }
   P.ix = damp(P.ix, ix, 5, dt); P.iy = damp(P.iy, iy, 4.2, dt);
-  S.breath = clamp(S.breath + dt * (gust ? -.22 : .10 + (P.alt < 14 ? .25 : 0) + (P.stream > .3 ? .3 : 0))); if (gust && S.breath <= 0) P.winded = true; if (S.breath > .25) P.winded = false; const gOn = gust && !P.winded; if (gOn && P.gust < .1) { P.kick = 1; sound.gust(); burst(P.p, 14, [1, .95, .8], 16, .8); } P.gust = damp(P.gust, gOn ? 1 : 0, 4, dt);
+  S.breath = clamp(S.breath + dt * (gust ? -.22 : .10 + (P.alt < 14 ? .25 : 0) + (P.stream > .3 ? .3 : 0))); if (gust && S.breath <= 0) P.winded = true; if (S.breath > .25) P.winded = false; const gOn = gust && !P.winded; if (gOn && P.gust < .1) { P.kick = 1; sound.gust(); burst(P.p, 14, [1, .95, .8], 16, .8); ripple(P.p.x, P.p.z, 1); } P.gust = damp(P.gust, gOn ? 1 : 0, 4, dt);
   // look ahead: the air turns you from walls before you reach them
   let turn = -P.ix * 1.05 * (1 - .85 * smooth(1130, 1260, Math.hypot(P.p.x, P.p.z * (P.p.z > 0 ? .86 : 1)))); const look = P.sp * .95, gh = groundAt(P.p.x, P.p.z), at = (a, l) => groundAt(P.p.x + Math.sin(P.yaw + a) * l, P.p.z + Math.cos(P.yaw + a) * l), yL = P.p.y + Math.sin(P.pitch) * look * .6;
   const f = at(0, look); if (f > yL - 1) { const L = at(.5, look), R = at(-.5, look), k = clamp((f - yL + 8) / 22); turn += clamp((R - L) / 16, -1, 1) * 1.15 * k; }
@@ -372,6 +373,14 @@ function cam(dt) {
   fovNow = damp(fovNow, fov, 2.6, dt); if (Math.abs(camera.fov - fovNow) > .02) { camera.fov = fovNow; camera.updateProjectionMatrix(); } camera.lookAt(lookP); camera.updateMatrixWorld();
 }
 
+/* ambient wind follows the story: still through the opening, stirring later, full when she wakes */
+function valleyBreeze() {
+  if (S.done || S.stage === 'free') return 1;
+  if (S.stage === 'great') { const t = S.gt || 0; return t < 14 ? .03 : t < 31 ? lerp(.08, .52, smooth(14, 31, t)) : lerp(.52, 1, smooth(31, 37, t)); }
+  const st = S.stage; if (!st || st === 'title' || st === 'intro' || st === 'launch' || st === 'reeds') return 0;
+  return { flats: .14, calf: .20, meadow: .28, arches: .36, canyon: .46, wood: .54, mist: .64 }[st] ?? clamp(S.kin);
+}
+
 /* --- one step of the world --- */
 const waits = []; function later(s, f) { waits.push({ s, f }); }
 let murmurAt = 70;
@@ -391,7 +400,7 @@ function step(dt) {
   rainMesh.visible = vis.rain > .02; rainMesh.userData.u.uO.value = vis.rain;
   { const c = camera.position, r = Math.hypot(c.x, c.z - 60), y = c.y - U.uDome.value * smooth(480, 40, r), k = smooth(510, 367, r) * smooth(vis.hole - 90, vis.hole + 60, r) * vis.mist * smooth(U.uMist.value.w + 9, U.uMist.value.w - 7, y); U.uCamMist.value = damp(U.uCamMist.value, S.stage === 'great' && S.gt < 16 ? lerp(.9, .42, smooth(3, 9, S.gt)) : k, 3, dt); }
   { const c = camera.position, k = smooth(225, 160, Math.hypot(c.x - WOOD.x, c.z - WOOD.z)) * smooth(125, 78, c.y); U.uWoodA.value = snapCam || cine ? k : damp(U.uWoodA.value, k, 2, dt); for (const m of HUSH.sheets) m.visible = U.uWoodA.value > .02; flowers.visible = U.uWoodA.value < .9; }
-  U.uPlayer.value.copy(P.p); U.uYaw.value = P.yaw; U.uSpeed.value = P.sp; U.uBreeze.value = damp(U.uBreeze.value, S.done || S.stage === 'free' ? 1 : clamp(S.kin), .62, dt); U.uWind.value = damp(U.uWind.value, .03 + U.uBreeze.value * .78 + P.stream * .22 + (S.done ? .08 : 0), .8, dt); tmp.set(camera.position.x, 0, camera.position.z); camera.getWorldDirection(v); U.uFocus.value.copy(tmp).addScaledVector(v.setY(0).normalize(), 68); if (U.uMow.value > .5) U.uFocus.value.set(U.uMowAt.value.x, 0, U.uMowAt.value.y);
+  U.uPlayer.value.copy(P.p); U.uYaw.value = P.yaw; U.uSpeed.value = P.sp; U.uPGust.value = P.gust || 0; U.uBreeze.value = damp(U.uBreeze.value, valleyBreeze(), S.stage === 'great' ? 1.55 : .62, dt); U.uWind.value = damp(U.uWind.value, U.uBreeze.value * .81 + P.stream * .22 + (S.done || S.stage === 'free' ? .08 : 0), .8, dt); tmp.set(camera.position.x, 0, camera.position.z); camera.getWorldDirection(v); U.uFocus.value.copy(tmp).addScaledVector(v.setY(0).normalize(), 68); if (U.uMow.value > .5) U.uFocus.value.set(U.uMowAt.value.x, 0, U.uMowAt.value.y);
   for (const k in STREAM) STREAM[k].update(dt); for (const q of veils) { q.hit = damp(q.hit, 0, 1.3, dt); q.u.uHit.value = q.hit; const on = S.stage === 'canyon' && !q.done ? 1 : q.done ? q.hit : S.stage === 'arches' ? .5 : 0; q.u.uO.value = damp(q.u.uO.value, on, 2, dt); q.m.visible = q.u.uO.value > .01; }
   const tg = !cine && STAGES[S.stage] ? STAGES[S.stage].target() : null, bu = beacon.material.uniforms.uO; if (tg) beacon.position.set(tg.x, groundAt(tg.x, tg.z) - 5, tg.z); bu.value = damp(bu.value, tg ? smooth(90, 260, Math.hypot(tg.x - P.p.x, tg.z - P.p.z)) : 0, 1.5, dt); beacon.visible = bu.value > .01;
   vis.white = damp(vis.white, 0, 1.8, dt); vis.fade = damp(vis.fade, vis.fadeT, 1.6, dt); lens.out.uniforms.white.value = vis.white + (vis.veil || 0); lens.out.uniforms.fade.value = vis.fade;

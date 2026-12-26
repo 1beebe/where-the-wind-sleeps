@@ -85,4 +85,4 @@ addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyR') 
 
 /* supper smoke from a few chimneys: thin, pale, and leaning with the wind */
 const HEARTHS = HUTS.filter((_, i) => i % 5 === 2).slice(0, 9); let smokeT = 0;
-function smoke(dt) { smokeT -= dt; if (smokeT > 0) return; smokeT = .16; const d = Math.hypot(camera.position.x, camera.position.z + 740); if (d > 520 || puffs.L.length > 150) return; const q = HEARTHS[(Math.random() * HEARTHS.length) | 0], w = .12 + .88 * U.uBreeze.value; puffs.add(new V3(q[0], q[3] + q[2] * 2.35, q[1]), new V3(1.6 * w, 8.5, -2.4 * w), 1.7, 6.5); }
+function smoke(dt) { smokeT -= dt; if (smokeT > 0) return; smokeT = .16; const d = Math.hypot(camera.position.x, camera.position.z + 740); if (d > 520 || puffs.L.length > 150) return; const q = HEARTHS[(Math.random() * HEARTHS.length) | 0], w = U.uBreeze.value; puffs.add(new V3(q[0], q[3] + q[2] * 2.35, q[1]), new V3(1.6 * w, 8.5, -2.4 * w), 1.7, 6.5); }
