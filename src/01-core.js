@@ -44,7 +44,7 @@ const U = {
   uCloudL: { value: new V3() }, uCloudD: { value: new V3() }, uCover: { value: .5 },
   uMistCol: { value: new V3() }, uMistGlow: { value: new V3() },
   uMist: { value: new THREE.Vector4(0, 60, 510, 24) }, uMistAmt: { value: 1 }, uCamMist: { value: 0 }, uMistHole: { value: 0 }, uDome: { value: 72 }, uHump: { value: new THREE.Vector4(0, 60, 120, 0) }, uHumpS: { value: new THREE.Vector2(1.5, 0) }, uDeep: { value: 0 }, uEye: { value: 0 }, uEyeP: { value: new THREE.Vector3() }, uBlow: { value: 0 }, uShade: { value: new THREE.Vector4(0, 60, 2.9, 0) },
-  uNight: { value: 0 }, uRain: { value: 0 }, uMoon: { value: new THREE.Vector3(0, 1, 1) }, uLamp: { value: null },
+  uNight: { value: 0 }, uRain: { value: 0 }, uMoon: { value: new THREE.Vector3(0, 1, 1) }, uLamp: { value: null }, uWisp: { value: 0 },
   uH: { value: null }, uBake: { value: null }, uMask: { value: null }, uNoise: { value: null }, uLeaf: { value: null }, uYaw: { value: 0 }, uWoodA: { value: 0 },
   uPlayer: { value: new V3() }, uSpeed: { value: 0 }, uFocus: { value: new V3() }, uWind: { value: 0 }, uBreeze: { value: 0 }, uPGust: { value: 0 }, uPulse: { value: new THREE.Vector4(0, 0, 0, 0) }, uFurrow: { value: null }, uMow: { value: 0 }, uMowAt: { value: new THREE.Vector2() },
   uSunMap: { value: null }, uSunM: { value: new THREE.Matrix4() }, uSunOn: { value: 0 },
@@ -57,7 +57,7 @@ precision highp float; precision highp int; precision highp sampler2D;
 uniform float uYaw,uWoodA;uniform vec4 uShade,uHump;uniform vec2 uHumpS;uniform float uBlow,uDome,uDeep,uEye;uniform vec3 uEyeP;uniform float uTime,uFog,uCover,uMistAmt,uCamMist,uNight,uSpeed,uWind,uBreeze,uPGust,uRain,uMistHole,uMow;
 uniform vec3 uSun,uSunCol,uTop,uMid,uHor,uAmbS,uAmbG,uFogTint,uCloudL,uCloudD,uMistCol,uMistGlow,uPlayer,uFocus;
 uniform vec4 uMist,uPulse;uniform vec2 uMowAt;
-uniform sampler2D uH,uBake,uMask,uNoise,uFurrow,uLeaf,uReflect,uLamp;uniform vec3 uMoon;
+uniform sampler2D uH,uBake,uMask,uNoise,uFurrow,uLeaf,uReflect,uLamp;uniform vec3 uMoon;uniform float uWisp;
 uniform float uClipY,uReflectOn;uniform mat4 uTexMat;
 // uHump: one real hill of mist (x, z, radius, height) with a lower shoulder beside it
 // while the hill is being shown, the sunken roofs at its foot stay under: one near tower is enough, and small boxes spoil the great shape
@@ -78,7 +78,7 @@ float bloomAt(vec2 p){return texture2D(uMask,p/SIZE+.5).r;}
 // the light and love you have spread, as pools of color lying on the land. Only seen at night
 vec3 lampAt(vec2 p){return texture2D(uLamp,p/SIZE+.5).rgb;}
 // the craft's own shadow, cut out along the sun: two seed-shaped wings and a hull
-float gliderShade(vec3 w){float up=uPlayer.y-w.y;if(up<-.5||up>130.)return 0.;
+float gliderShade(vec3 w){float up=uPlayer.y-w.y;if(uWisp>.5||up<-.5||up>130.)return 0.;
  // it leans a little with the sun, but mostly runs just ahead, where the one flying can see it
  vec2 d=w.xz+uSun.xz*min(up,14.)*.7-vec2(sin(uYaw),cos(uYaw))*max(up-3.,0.)*1.6-uPlayer.xz;float gr=1.+up*.02;if(dot(d,d)>90.*gr*gr)return 0.;d/=gr;
  float c=cos(uYaw),n=sin(uYaw);vec2 l=vec2(abs(d.x*c-d.y*n),d.x*n+d.y*c)/1.2;float sf=.06+up*.012,a=clamp((l.x-.25)/5.5,0.,1.);

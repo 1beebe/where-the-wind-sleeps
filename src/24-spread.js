@@ -7,7 +7,7 @@ MOODS.sink = mood({ el: .06, sun: hex(0xd98a80).multiplyScalar(.24), top: 0x172a
 MOODS.moonlit = mood({ el: .38, sun: hex(0xa9c2ea).multiplyScalar(.56), top: 0x0f2040, mid: 0x294466, hor: 0x6d86a4, ambS: 0x4a6288, ambG: 0x30364e, fogT: 0x546c8a, fog: .00046, cl: 0xa9bcd8, cd: 0x31425f, cover: .42, mist: 0x5f7898, glow: 0x4a9aa0, night: 1, moon: 1, az: .40 });
 MOODS.moonless = mood({ el: .38, sun: hex(0x8fa8d8).multiplyScalar(.24), top: 0x0a152b, mid: 0x172a45, hor: 0x40566f, ambS: 0x415779, ambG: 0x2c3249, fogT: 0x32465f, fog: .00046, cl: 0x5d7190, cd: 0x1f2c44, cover: .34, mist: 0x3f5673, glow: 0x4a9aa0, night: 1, moon: 1, az: .40 });
 MOODS.turn = mood({ ...MOODS.clear }); for (const k in MU) MOODS.turn[k] = MOODS.clear[k].clone();
-const moonPhase = () => (S.day % MOONS) / MOONS, moonFull = () => .5 + .5 * Math.cos(moonPhase() * TAU); // 1 full, 0 dark
+const moonPhase = () => realFull() ? 0 : (S.day % MOONS) / MOONS, moonFull = () => .5 + .5 * Math.cos(moonPhase() * TAU); // 1 full, 0 dark
 const HOURS = [[0, 'dawn'], [.05, 'dawn'], [.15, 'morning'], [.28, 'morning'], [.36, 'clear'], [.54, 'clear'], [.62, 'gold'], [.68, 'gold'], [.735, 'dusk'], [.765, 'sink'], [.80, 'night'], [.955, 'night'], [.982, 'sink'], [1, 'dawn']];
 const _na = {}; for (const k in MU) _na[k] = new V3();
 function nightNow() { const f = moonFull(), a = MOODS.moonless, b = MOODS.moonlit; for (const k in MU) _na[k].copy(a[k]).lerp(b[k], f); for (const k of ['el', 'fog', 'cover', 'night', 'moon', 'az']) _na[k] = lerp(a[k], b[k], f); return _na; }
@@ -30,6 +30,7 @@ const THINGS = []; // { id, kind, n: name, at() position, r: how near, h: how lo
   MILLS.forEach((m, i) => { const u = m.userData, p = new V3(u.x, u.h, u.z); add({ id: 'mill' + i, n: i ? 'The far windmill' : 'The windmill', p, r: 52, h: 46, pool: 44, lamps: [[u.x, u.h + 7.5, u.z, 13], [u.x, u.h - 4, u.z, 8]] }); });
   add({ id: 'harbor', n: 'The harbor lamps', p: new V3(STAIR.x, 10, STAIR.z - 5), r: 60, h: 45, pool: 30 });
   add({ id: 'beacon', n: 'The harbor light', p: STAIR.lamp.clone(), r: 55, h: 45, pool: 46, lamps: [[STAIR.lamp.x, STAIR.lamp.y, STAIR.lamp.z, 15]] });
+  add({ id: 'fleet', n: 'The fishing boats', at: () => { let b = BOATS[0]; for (const q of BOATS) if (q.lamp.distanceToSquared(P.p) < b.lamp.distanceToSquared(P.p)) b = q; return b.lamp; }, r: 46, h: 40, pool: 0 });
   // the houses share their light by the neighborhood
   const quarters = (id, names, L, r) => { const C = [L[0]]; while (C.length < names.length) C.push(L.reduce((b, q) => { const d = Math.min(...C.map(c => Math.hypot(c[0] - q[0], c[2] - q[2]))); return d > b[0] ? [d, q] : b; }, [-1])[1]); const G = C.map(() => []); for (const q of L) { let b = 0; C.forEach((c, i) => { if (Math.hypot(c[0] - q[0], c[2] - q[2]) < Math.hypot(C[b][0] - q[0], C[b][2] - q[2])) b = i; }); G[b].push(q); }
     G.forEach((g, i) => { const p = new V3(); for (const q of g) p.add(tmp.set(q[0], q[1], q[2])); p.multiplyScalar(1 / g.length); add({ id: id + i, n: names[i], p, r, h: 60, homes: g, pool: 24 }); }); };
@@ -101,6 +102,7 @@ function spreading(dt) {
 /* what shows of it: little by day, a great deal by night */
 function spreadGlows(t) {
   const N = U.uNight.value, c = camera.position; if (S.stage === 'title' || S.stage === 'intro') return; const deep = 1 - U.uDeep.value;
+  { const v = valueOf('fleet'), k = (.10 + (.55 + .55 * v) * N) * deep; for (const b of BOATS) { const d = c.distanceTo(b.lamp); if (d > 1000) continue; const f = k * smooth(1000, 700, d); glows.put(b.lamp.x, b.lamp.y, b.lamp.z, 1.05 * f, .64 * f, .27 * f, 4.5 + d * .016); } if (N > .05) for (const l of WHARF.lamps) { const f = (.3 + .7 * valueOf('harbor')) * N * deep; glows.put(l[0], l[1], l[2], .9 * f, .52 * f, .2 * f, 6); } }
   for (const q of THINGS) {
     const p = q.at(), d = c.distanceTo(p), v = q.v / PIPS; if (d > 900 || (!q.bugs && !q.v)) continue; const far = smooth(900, 620, d);
     if (q.bugs) { const near = v ? far : smooth(lerp(170, 420, N), lerp(90, 260, N), d), b = (v ? .12 + .3 * v : .10) + N * (v ? .35 + .75 * v : .16); q.bugs.forEach((l, i) => { if (i >= 5 + q.v * 1.4) return; const w = .55 + .45 * Math.sin(t * (1.1 + i % 3 * .3) + i * 2.1 + q.ph), k = b * w * near * deep; glows.put(l[0] + Math.sin(t * .5 + i) * 1.6, l[1] + Math.sin(t * .8 + i * 1.3) * .8, l[2] + Math.cos(t * .43 + i * 2) * 1.6, .72 * k, 1.05 * k, .36 * k, l[3] * (1 + N * .5) + d * .006); }); continue; }
