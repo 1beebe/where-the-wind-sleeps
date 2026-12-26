@@ -71,11 +71,10 @@ const press = (b, v) => $(b).setAttribute('aria-pressed', v);
 function photo(v) { body.classList.toggle('photo', v); if (v) pause(false); }
 $('auto').onclick = () => { if (!STAGES[S.stage]) return; S.auto = !S.auto; press('auto', S.auto); hint(S.auto ? 'The breeze in your sails knows the way. Sit back, or nudge it any time.' : 'You have the lines again.', 4); $('auto').blur(); };
 function setInvert(v, quiet) {
-  invert = v; press('inv', v); press('inv2', v); $('invL').textContent = v ? 'Invert steering: pull down to climb' : 'Invert steering';
-  $('inv2').textContent = v ? 'Steering: pull down to climb, like a flight sim' : 'Steering: push up to climb';
+  invert = v; press('inv', v); $('invL').textContent = v ? 'Invert steering: pull down to climb' : 'Invert steering';
   if (quiet) return; try { localStorage.setItem('wind-invert', v ? '1' : '0'); } catch { } if (LESSON[L.i]) { L.held = 0; teachWords(LESSON[L.i]); }
 }
-setInvert(invert, true); $('inv').onclick = () => { setInvert(!invert); $('inv').blur(); }; $('inv2').onclick = () => setInvert(!invert);
+setInvert(invert, true); $('inv').onclick = () => { setInvert(!invert); $('inv').blur(); };
 const sndText = v => { press('snd', v); press('snd2', v); $('snd2').querySelector('span').textContent = v ? 'Sound: on' : 'Sound: off'; }; sndText(true);
 $('snd').onclick = () => { sndText(sound.toggle()); $('snd').blur(); }; $('snd2').onclick = () => sndText(sound.toggle());
 $('pic').onclick = () => { photo(true); $('pic').blur(); };
@@ -120,8 +119,8 @@ $('go').onclick = () => begin(false); $('cont').onclick = () => begin(true);
 // the craft waits at the end of the launching board, high over the Sill, as it does when the story begins
 const PARK = { x: 0, y: TOWER.y - 5.7, z: -745.5, yaw: .30 }, parked = t => { P.p.set(PARK.x, PARK.y + Math.sin(t * .7) * .05, PARK.z); P.yaw = PARK.yaw; P.pitch = .02; P.roll = Math.sin(t * .5) * .02; fwd.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)); };
 function intro() {
-  parked(0); sayQ = []; const W4 = ['I am the valley. I have been holding my breath.', 'A hundred days without wind. They say something in the mist has taken it.', 'One small breeze was left, asleep in a bedsheet.', 'Now it is sewn into these sails. So nobody else can go and look.'];
-  const tall = camera.aspect < 1, Y = YARD, D = [7.4, 8.2, 6.2, 9.6], T = [0]; D.forEach(d => T.push(T[T.length - 1] + d)); let cur = -1; setMood('first'); updateMood(0, true);
+  parked(0); sayQ = []; const W4 = ['I am the valley. I have been holding my breath.', 'A hundred days without wind.', 'One small breeze was left, asleep in a bedsheet.', 'Now it is sewn into your sails.'];
+  const tall = camera.aspect < 1, Y = YARD, D = [7, 6.4, 6.2, 8.8], T = [0]; D.forEach(d => T.push(T[T.length - 1] + d)); let cur = -1; setMood('first'); updateMood(0, true);
   play(T[4], (t, d, pos, look) => {
     let i = 3; while (T[i] > t) i--; const u = clamp((t - T[i]) / D[i]), e = u * u * (3 - 2 * u);
     if (i !== cur) { cur = i; cine.cut = true; sayNow(W4[i]); if (i === 3) U.uMow.value = 0; } cloudMesh.visible = i !== 2; cine.fov = [tall ? 64 : 48, lerp(tall ? 50 : 34, tall ? 64 : 47, e), tall ? 60 : 44, lerp(tall ? 58 : 40, tall ? 76 : 60, e)][i]; parked(t);
