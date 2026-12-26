@@ -9,11 +9,11 @@ function patch(geo, count, L, body, frag, seed, size, rush) { // rush: smears al
     side: 2, vd: 'precision highp sampler2DShadow;uniform sampler2DShadow uSunMap;uniform mat4 uSunM;uniform float uSunOn;\n' + GRASS_VS(), fd: 'varying float vT;varying float vB;varying vec3 vC;varying float vS;',
     v1: `vec2 q=iO.xy+floor((uFocus.xz-iO.xy)/${L.toFixed(1)}+.5)*${L.toFixed(1)};float h=hTex(q);vec4 bk=bake(q);
  float ny2=1.-dot(bk.rg*2.-1.,bk.rg*2.-1.);vec4 tn=texture2D(uNoise,q*.023);
- float bl=smoothstep(.12,.62,bloomAt(q)+(tn.r-.5)*.5);vB=bl;vS=bk.b*mix(.62,1.,smoothstep(.38,.60,texture2D(uNoise,q*.0003+uTime*.0012).r));
+ float bl=smoothstep(.12,.62,bloomAt(q)+(tn.r-.5)*.5);vB=bl;vS=min(landShade(bk.b),cloudShade(q));
  // blades stand in the same tower shadow as the ground under them, or the shadow fills with bright flecks
  if(uSunOn>.01){vec3 sq=(uSunM*vec4(q.x,h+.6,q.y,1.)).xyz;vec2 se=abs(sq.xy-.5);float sd=max(se.x,se.y);if(sd<.499&&sq.z<.999)vS*=mix(1.,mix(.06,1.,texture(uSunMap,vec3(sq.xy,sq.z-.0007))),smoothstep(.499,.40,sd)*uSunOn);}
  float d=length(q-uFocus.xz);float ed=smoothstep(${(L * .5).toFixed(1)},${(L * .34).toFixed(1)},d);
- float ok=smoothstep(1.2,2.6,h)*smoothstep(.70,.82,ny2)*smoothstep(235.,190.,h)*ed*(1.-step(abs(q.x-536.),13.)*step(abs(q.y-742.),39.));
+ float ok=smoothstep(1.2,2.6,h)*smoothstep(.70,.82,ny2)*smoothstep(235.,190.,h)*ed*(1.-step(abs(q.x-536.),13.)*step(abs(q.y-742.),39.))*smoothstep(.70,.56,pathOn(q));
  float ca=cos(iO.z*6.283),sa=sin(iO.z*6.283);vec3 lp=p;lp.xz=mat2(ca,sa,-sa,ca)*lp.xz;
  ${body}
  vec2 wd=vec2(.55,-.83);float wk=uBreeze;float gust=texture2D(uNoise,q*.006-wd*uTime*(.01+.06*uWind)*wk).r;float bend=((gust-.32)*(.22+1.7*uWind)+sin(uTime*2.3+iO.z*20.+q.x*.1)*(.015+.06*uBreeze))*wk;
@@ -30,7 +30,7 @@ const tuft = (() => { // five blades
   for (let q = 0; q < p.length; q++) n.push(q % 3 == 1 ? 1 : 0);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(i); return g;
 })();
-const grassFrag = `vec3 tip=mix(vec3(.80,.76,.60),mix(vec3(.45,.61,.42),vec3(.62,.71,.48),vC.x),vB);vec3 rt=mix(vec3(.62,.60,.51),vec3(.24,.43,.37),vB);
+const grassFrag = `vec3 tip=mix(vec3(.83,.78,.62),mix(vec3(.45,.61,.42),vec3(.62,.71,.48),vC.x),vB);vec3 rt=mix(vec3(.73,.69,.57),vec3(.24,.43,.37),vB);
  vec3 c=mix(rt,tip,vT);col=lit(c,n,vS);float bk=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),2.5);col+=c*uSunCol*bk*.75*vT*vS;if(uNight>.01)col+=vec3(.09,.25,.23)*vB*vT*vT*uNight*(.22+.8*smoothstep(.42,.66,texture2D(uNoise,vW.xz*.011+uTime*.006).r));`;
 const grassNear = patch(tuft, 9000, 190, `float s=ok*mix(1.,smoothstep(30.,46.,length(q-uMowAt)),uMow)*(1.0+iO.w*1.3)*mix(.75,1.25,bl)*step(.25,tn.g+iO.w*.4);lp*=vec3(1.5,1.25,1.5)*s;vT=clamp(p.y*1.1,0.,1.);vC=vec3(smoothstep(.45,.65,tn.r));`, grassFrag, 11, '.22');
 const grassFar = patch(tuft, 9000, 560, `float s=ok*mix(1.,smoothstep(44.,80.,length(q-uMowAt)),uMow)*(1.6+iO.w*1.6)*mix(.7,1.2,bl)*step(.35,tn.g+iO.w*.4);lp*=vec3(3.2,1.35,3.2)*s;vT=clamp(p.y*1.1,0.,1.);vC=vec3(smoothstep(.45,.65,tn.r));`, grassFrag, 12, '.12');
@@ -132,7 +132,7 @@ const TREES = treeSet(0), TREES1 = treeSet(1), TREES2 = treeSet(2), treeCells = 
     const dn = fbm(x * .006 + 80, z * .006, 3); if (dn < .06 + r() * .1) continue; if (Math.hypot(x, z + 850) < 210) continue; if (Math.hypot(x - 690, z + 20) < 150) continue;
     if (openAt(x, z) > .08) { count += r() < .5 ? 1 : 0; continue; } if (blocked(x, z, 0)) continue; const pick = noise(x * .004 + 5, z * .004 + 60); let t = pick < -.18 ? 1 : pick < .12 ? 0 : pick < .3 ? 2 : 3; if (r() < .16) t = 4; if (r() < .1) t = 1;
     const s = .8 + r() * r() * 1.5, k = `${t}|${Math.floor((x + 1200) / 2400 * Q)}|${Math.floor((z + 1200) / 2400 * Q)}`; if (!cells.has(k)) cells.set(k, []);
-    cells.get(k).push(M4(x, h - .5, z, s, s * (.9 + r() * .35), s, 0, (r() - .5) * 1.2 - .9, 0)); stampShadow(x, z, 6 * s, .5); count++;
+    const M = M4(x, h - .5, z, s, s * (.9 + r() * .35), s, 0, (r() - .5) * 1.2 - .9, 0); if (trackAt(x, z) < .3) { cells.get(k).push(M); stampShadow(x, z, 6 * s, .5); } count++;
   }
   ISLES.forEach(([ix, iz, ir], n) => { for (let i = 0; i < 13; i++) { const a = r() * TAU, d = ir * (.06 + .46 * Math.sqrt(r())), x = ix + Math.cos(a) * d, z = iz + Math.sin(a) * d, h = heightAt(x, z); if (h < 3) continue; const t = i === 0 ? 1 : i % 3 ? 0 : 2, s = .55 + r() * .75, k = `${t}|isle${n}`; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(M4(x, h - .5, z, s, s * 1.05, s, 0, r() * TAU, 0)); stampShadow(x, z, 6 * s, .5); } });
   { const x = OPEN[0][0] - 62, z = OPEN[0][1] - 40, h = heightAt(x, z); cells.set('0|open|0', [M4(x, h - .8, z, 3.1, 2.7, 3.1, 0, 1.1, 0)]); stampShadow(x, z, 24, .5); } // the one tree everybody steers by

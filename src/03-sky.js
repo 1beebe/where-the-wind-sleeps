@@ -133,10 +133,10 @@ for (const [lvl, sc, ro] of [[0, 1, 4], [7, 1.7, 5]]) {
 const mood = (o) => { const r = { moon: 0, az: 0 }; for (const k in o) r[k] = typeof o[k] === 'number' && o[k] > 255 ? hex(o[k]) : o[k]; return r; };
 const MOODS = {
   dawn: mood({ el: .23, sun: hex(0xffb070).multiplyScalar(1.0), top: 0x296687, mid: 0x85b7b7, hor: 0xf9c99c, ambS: 0x6b889c, ambG: 0x65505a, fogT: 0xe8c0a4, fog: .00044, cl: 0xffeccb, cd: 0xb8949f, cover: .5, mist: 0xeed5c4, glow: 0xa4d5ce, night: 0 }),
-  morning: mood({ el: .52, sun: hex(0xfff0c8).multiplyScalar(.80), top: 0x266094, mid: 0x86c3d1, hor: 0xe6eed5, ambS: 0x7396a7, ambG: 0x5c6458, fogT: 0xaacdd9, fog: .00043, cl: 0xffffff, cd: 0x7190b2, cover: .5, mist: 0xeaf3ec, glow: 0x8ed8ca, night: 0 }),
+  morning: mood({ el: .52, sun: hex(0xfff0c8).multiplyScalar(.80), top: 0x266094, mid: 0x86c3d1, hor: 0xe6eed5, ambS: 0x7396a7, ambG: 0x5c6458, fogT: 0xaacdd9, fog: .00043, cl: 0xffffff, cd: 0x858fbb, cover: .5, mist: 0xeaf3ec, glow: 0x8ed8ca, night: 0 }),
   gold: mood({ el: .27, sun: hex(0xffb056).multiplyScalar(1.12), top: 0x2a5d8b, mid: 0xb8b4a6, hor: 0xf7bd80, ambS: 0x7084a3, ambG: 0x6d5049, fogT: 0xf0c098, fog: .00045, cl: 0xfff0cc, cd: 0xa38498, cover: .53, mist: 0xdcaa88, glow: 0xd89484, night: 0 }),
   dusk: mood({ el: .13, sun: hex(0xff7f62).multiplyScalar(.72), top: 0x20395d, mid: 0x616c91, hor: 0xed9d84, ambS: 0x596b94, ambG: 0x4a3f5c, fogT: 0xa88294, fog: .00052, cl: 0xffb59b, cd: 0x565a7c, cover: .47, mist: 0x8ea3c4, glow: 0x5ddacb, night: .9 }),
-  clear: mood({ el: .46, sun: hex(0xffe6b0).multiplyScalar(.88), top: 0x1b5290, mid: 0x77c1d7, hor: 0xfdf0ce, ambS: 0x7da2b4, ambG: 0x64705a, fogT: 0xacd0db, fog: .00036, cl: 0xffffff, cd: 0x6f91b4, cover: .46, mist: 0xeef4f5, glow: 0xacecdf, night: 0 })
+  clear: mood({ el: .46, sun: hex(0xffe6b0).multiplyScalar(.88), top: 0x1b5290, mid: 0x77c1d7, hor: 0xfdf0ce, ambS: 0x7da2b4, ambG: 0x64705a, fogT: 0xacd0db, fog: .00036, cl: 0xffffff, cd: 0x848fbc, cover: .46, mist: 0xeef4f5, glow: 0xacecdf, night: 0 })
 };
 // the very first light: a low sun, deep shadow, one great lit cloud
 MOODS.first = mood({ el: .15, sun: hex(0xffa25c).multiplyScalar(1.18), top: 0x14395b, mid: 0x54909f, hor: 0xf7ba86, ambS: 0x516c88, ambG: 0x4a3c50, fogT: 0xd0a08e, fog: .00046, cl: 0xffe2b4, cd: 0x7f6a8c, cover: .45, mist: 0xd9b0a6, glow: 0x8fb8c4, night: .12 });

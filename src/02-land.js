@@ -140,12 +140,12 @@ const terrainMat = mat({
  float b=smoothstep(.12,.62,bloomAt(vW.xz)+(t2.r-.5)*.5);
  float slope=1.-n.y;float h=vW.y;
  float rk=smoothstep(.16,.30,slope+(t2.g-.5)*.14);rk*=1.-.42*b*step(length(vW.xz-vec2(0.,60.)),425.)*smoothstep(3.,7.,vW.y);
- vec3 dry=mix(vec3(.74,.71,.61),vec3(.64,.64,.58),t1.r*1.5-.25);dry=mix(dry,vec3(.82,.77,.65),smoothstep(.5,.7,t2.r)*.4);
+ vec3 dry=mix(vec3(.78,.73,.60),vec3(.69,.665,.57),t1.r*1.5-.25);dry=mix(dry,vec3(.84,.785,.65),smoothstep(.5,.7,t2.r)*.4);
  vec3 lush=mix(vec3(.20,.40,.36),vec3(.38,.55,.36),smoothstep(.32,.68,t1.g));lush=mix(lush,vec3(.56,.65,.42),smoothstep(.52,.72,t2.r)*.4);
  lush=mix(lush,vec3(.80,.66,.58),smoothstep(.60,.70,t1.b)*.2*smoothstep(.4,.6,t2.b));
- vec3 g=mix(dry,lush,b);g*=1.+(t3.r-.5)*.26*near+(t3.b-.5)*.18*near;
- float brush=texture2D(uNoise,vec2(suv.x*.07+t2.r*.04,suv.y*.28)).g;g*=1.+(brush-.5)*.34*near;
- float blades=texture2D(uNoise,vec2(suv.x*.42,suv.y*.09+t3.g*.08)).r;g*=1.+(blades-.5)*.18*near2;
+ vec3 g=mix(dry,lush,b);g*=1.+(t3.r-.5)*.14*near+(t3.b-.5)*.10*near;
+ ${LITE ? '' : `if(near>0.){float brush=texture2D(uNoise,vec2(suv.x*.07+t2.r*.04,suv.y*.28)).g;g*=1.+(brush-.5)*.20*near;
+ float blades=texture2D(uNoise,vec2(suv.x*.42,suv.y*.09+t3.g*.08)).r;g*=1.+(blades-.5)*.12*near2;}`}
  vec3 rc0=rockCol(vW,t1.r);rc0=mix(rc0,mix(vec3(.58,.56,.59),vec3(.78,.55,.46),smoothstep(-330.,-520.,vW.x)*smoothstep(480.,300.,abs(vW.z))),smoothstep(450.,1300.,dist)*.65);vec3 rc=rc0*(1.+(t2.b-.5)*.45);rc=mix(rc,rc*vec3(.84,.95,.88)+vec3(-.01,.04,.02),b*.35);
  float vil=smoothstep(262.,200.,length(vec2(vW.x*.8,vW.z+880.)))*step(vW.z,-640.)*smoothstep(.22,.4,slope);
  if(vil>.01){float al2=vW.x+vW.z*.35;float ry=vW.y*.42+(t2.r-.5)*.7;float row=floor(ry);float cx=al2*.24+row*.5+(fract(sin(row*7.7)*43.)-.5)*.6+(t2.b-.5)*.5;vec2 cell=vec2(floor(cx),row);float id=fract(sin(dot(cell,vec2(12.9,78.2)))*4375.5);vec2 e2=vec2(fract(cx),fract(ry));e2=min(e2,1.-e2);float jo=smoothstep(.0,.12,min(e2.x*2.4,e2.y));
@@ -153,21 +153,26 @@ const terrainMat = mat({
   float up=fract((h-60.)/24.);float hang=texture2D(uNoise,vec2(al2*.035,.3)).r+(texture2D(uNoise,vec2(al2*.16,.7)).g-.5)*.6;float vine=smoothstep(.0,.10,up-(1.12-hang*.9)+(t3.g-.5)*.3)+smoothstep(.16,.05,up+(t3.b-.5)*.12)*.8;
   st=mix(st,mix(vec3(.32,.43,.30),vec3(.55,.63,.36),t3.r*1.4-.2),clamp(vine,0.,1.)*.92);float fl=step(.71,t4.g)*step(.5,vine);st=mix(st,vec3(.90,.58,.53),fl*.8*near2);st*=mix(vec3(1.),vec3(.56,.58,.64),smoothstep(60.,240.,dist));rc=mix(rc,st,vil);}
  vec3 c=mix(g,rc,rk);
+ // a worn footpath, one plain color with a clean edge
+ if(dist<1100.&&rk<.9&&h>0.){float pa=smoothstep(.655,.70,pathOn(vW.xz)+(t3.g-.5)*.05*near)*(1.-rk);c=mix(c,mix(vec3(.70,.60,.50),vec3(.66,.56,.46),b),pa*.9*smoothstep(1100.,700.,dist));}
+ // once there is a wind, it crosses the open grass in broad pale bands
+ if(uBreeze>.01){vec2 gw=vec2(dot(vW.xz,vec2(.55,-.83)),dot(vW.xz,vec2(.83,.55)));float gb=texture2D(uNoise,gw*vec2(.0062,.0016)-vec2(uTime*.045,0.)).r;c*=1.+(smoothstep(.47,.56,gb)-.35)*.17*uBreeze*(1.-rk)*smoothstep(700.,300.,dist);}
  vec3 sand=mix(vec3(.93,.85,.70),vec3(.88,.72,.63),t2.r);
  float sh0=smoothstep(4.5,1.2,h+(t2.r-.5)*4.);c=mix(c,sand,sh0*(1.-rk));
- c*=1.+((t4.b-.5)*.8+(t4.a-.5)*.35)*near2;c=mix(c,sand*vec3(.60,.72,.70),smoothstep(.6,-1.5,h));
+ c*=1.+((t4.b-.5)*.8+(t4.a-.5)*.35)*near2*mix(.45,1.,rk);c=mix(c,sand*vec3(.60,.72,.70),smoothstep(.6,-1.5,h));
  float snow=smoothstep(215.,270.,h+(t1.r-.5)*110.)*smoothstep(.62,.36,slope);c=mix(c,vec3(.97,.95,.93),snow);
 
- n=normalize(n+vec3(t2.b-.5,0.,t2.g-.5)*(.10+.85*rk)+vec3(t4.b-.5,0.,t4.g-.5)*near2*(.3+.7*rk));
+ n=normalize(n+vec3(t2.b-.5,0.,t2.g-.5)*(.06+.89*rk*(1.-.55*smoothstep(350.,900.,dist)))+vec3(t4.b-.5,0.,t4.g-.5)*near2*(.3+.7*rk));
  // light falling through leaves: crisp cream patches where trees throw shade and across bare stone, and thin ink cracks in the rock
  vec4 lx=texture2D(uLeaf,suv*.030),ly=texture2D(uLeaf,suv*.0072+.3);float dn=smoothstep(330.,120.,dist);float dp=mix(.42,smoothstep(.40,.60,lx.a),dn);dp=mix(.5,dp,max(rk,b*.8+.2*dn*b));
  float ink=max(lx.b*smoothstep(170.,50.,dist)*.75,ly.b*smoothstep(900.,300.,dist)*.8)*rk*(1.-vil*.7)*(1.-snow);
  c*=mix(1.,mix(.88,1.14,smoothstep(.35,.65,mix(ly.a,lx.a,dn*.65))),rk*(1.-snow)*smoothstep(620.,160.,dist));c=mix(c,INK,ink*.72);
- float sk=sunAt(vW,n);float sh=mix(bk.b,1.,dp*.85)*cloudShade(vW.xz)*sk;
+ float sk=sunAt(vW,n);float sh=min(mix(landShade(bk.b),1.,dp*.85),cloudShade(vW.xz))*sk;
  float wd=woodAt(vW.xz);if(wd>.01){c=mix(c,mix(vec3(.13,.19,.17),vec3(.24,.30,.20),smoothstep(.4,.65,t2.r))*(.8+t3.r*.4),wd*.9);sh*=mix(1.,mix(.10,1.5,dp*smoothstep(.45,.6,t2.b)),wd);}
- softEdge=.13*(1.-rk);col=lit(c,n,sh)*mix(vec3(.80,.88,1.02),vec3(1.),sk);if(uNight>.01)col+=vec3(.05,.15,.14)*b*(1.-rk)*uNight*(.2+.8*smoothstep(.42,.66,texture2D(uNoise,vW.xz*.011+uTime*.006).r))*smoothstep(2.,6.,h);
- // the far wall of mountains is its own layer: cooler and deeper than the land in front, with its light and dark kept, never hazed over
- {float mf=smoothstep(380.,820.,dist)*smoothstep(95.,175.,h)*.72;col=mix(col,dot(col,vec3(.32,.52,.16))*vec3(.72,.78,.95),mf);}
+ softEdge=.08*(1.-rk);col=lit(c,n,sh)*mix(vec3(.80,.88,1.02),vec3(1.),sk);if(uNight>.01)col+=vec3(.05,.15,.14)*b*(1.-rk)*uNight*(.2+.8*smoothstep(.42,.66,texture2D(uNoise,vW.xz*.011+uTime*.006).r))*smoothstep(2.,6.,h);
+ // mountains step back from dark to light: the near ones deep blue-violet, each one behind it paler and bluer. Only the heights, so the valley floor stays clear
+ if(h>95.&&dist>300.){float mt=smoothstep(95.,185.,h);float mf=smoothstep(300.,620.,dist)*mt;float lu=dot(col,vec3(.32,.52,.16));col=mix(col,lu*mix(vec3(.60,.64,.92),vec3(.86,.87,.98),smoothstep(.45,.95,lu)),mf*.85);
+  float st=(smoothstep(700.,860.,dist)*.34+smoothstep(1080.,1300.,dist)*.33+smoothstep(1500.,1750.,dist)*.33)*mt;col=mix(col,mix(airCol(),uCloudL,smoothstep(.55,1.05,lu)*.55),st*.62*(1.-uCamMist));}
  float back=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),3.);col+=c*uSunCol*back*.28*sh*(1.-rk)*b;
  vec2 pd=vW.xz-uPlayer.xz;float alt=max(uPlayer.y-h,0.);col*=mix(vec3(1.),vec3(.44,.47,.60),gliderShade(vW));
  col+=mix(vec3(1.,.82,.45),vec3(.6,1.,.75),b)*pulseAt(vW.xz)*.30;
@@ -196,9 +201,9 @@ function updateChunks(q) {
   for (const c of chunks) { c.mesh.visible = frustum.intersectsBox(c.box); if (!c.mesh.visible) continue; const d = Math.hypot(c.cx - camera.position.x, c.cz - camera.position.z) / q; c.mesh.geometry = chunkGeo[d < 330 ? 0 : d < 760 ? 1 : d < 1300 ? 2 : 3]; }
 }
 /* far ridges beyond the edge of the world */
-for (const [R, hh, sd] of [[2100, 420, 1], [3100, 680, 2]]) {
-  const pos = [], idx = [], S = 220; for (let i = 0; i <= S; i++) { const a = i / S * TAU, x = Math.sin(a), z = Math.cos(a), open = smooth(.45, .8, z); const h = (hh * (.35 + .9 * ridged(x * 3.1 + sd * 9, z * 3.1, 5))) * (1 - open) - 30 * open - 20; pos.push(x * R, -60, z * R, x * R, h, z * R); if (i < S) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
+for (const [R, hh, sd] of [[2100, 620, 1], [3100, 1080, 2]]) {
+  const pos = [], idx = [], S = 420; for (let i = 0; i <= S; i++) { const a = i / S * TAU, x = Math.sin(a), z = Math.cos(a), open = smooth(.45, .8, z); const h = (hh * (.35 + .9 * ridged(x * 3.1 + sd * 9, z * 3.1, 5))) * (1 - open) - 30 * open - 20; pos.push(x * R, -60, z * R, x * R, h, z * R); if (i < S) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, mat({ side: 2, nofog: true, f: `vec3 d=normalize(vW-cameraPosition);vec3 s=skyCol(vec3(d.x,.03,d.z));float t=texture2D(uNoise,vec2(atan(vW.x,vW.z)*3.,vW.y*.0016)).r;col=mix(s,mix(uTop,uAmbS,.4),${sd == 1 ? '.34' : '.17'}+(t-.5)*.12);col=mix(s,col,smoothstep(-40.,${(hh * .5).toFixed(1)},vW.y)*.8+.2);col=mix(col,mix(uMistCol,uMistGlow,.5),uCamMist);col=mix(col,woodMist(d),uWoodA);` }));
+  const m = new THREE.Mesh(g, mat({ side: 2, nofog: true, f: `vec3 d=normalize(vW-cameraPosition);vec3 s=skyCol(vec3(d.x,.03,d.z));float t=texture2D(uNoise,vec2(atan(vW.x,vW.z)*3.,vW.y*.0016)).r;col=mix(s,airCol(),${sd == 1 ? '.84' : '.60'}+(t-.5)*.06);col=mix(mix(s,col,.55),col,smoothstep(-40.,${(hh * .5).toFixed(1)},vW.y));col*=mix(.93,1.05,smoothstep(.44,.52,texture2D(uNoise,vec2(atan(vW.x,vW.z)*1.6+vW.y*.0005,vW.y*.0004)).r));col=mix(col,mix(uMistCol,uMistGlow,.5),uCamMist);col=mix(col,woodMist(d),uWoodA);` }));
   m.renderOrder = -5; m.frustumCulled = false; scene.add(m);
 }

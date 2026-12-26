@@ -46,7 +46,7 @@ const U = {
   uMist: { value: new THREE.Vector4(0, 60, 510, 24) }, uMistAmt: { value: 1 }, uCamMist: { value: 0 }, uMistHole: { value: 0 }, uDome: { value: 72 }, uHump: { value: new THREE.Vector4(0, 60, 120, 0) }, uHumpS: { value: new THREE.Vector2(1.5, 0) }, uDeep: { value: 0 }, uEye: { value: 0 }, uEyeP: { value: new THREE.Vector3() }, uBlow: { value: 0 }, uShade: { value: new THREE.Vector4(0, 60, 2.9, 0) },
   uNight: { value: 0 }, uRain: { value: 0 }, uMoon: { value: new THREE.Vector3(0, 1, 1) }, uLamp: { value: null }, uWisp: { value: 0 },
   uH: { value: null }, uBake: { value: null }, uMask: { value: null }, uNoise: { value: null }, uLeaf: { value: null }, uYaw: { value: 0 }, uWoodA: { value: 0 },
-  uPlayer: { value: new V3() }, uSpeed: { value: 0 }, uFocus: { value: new V3() }, uWind: { value: 0 }, uBreeze: { value: 0 }, uPGust: { value: 0 }, uPulse: { value: new THREE.Vector4(0, 0, 0, 0) }, uFurrow: { value: null }, uMow: { value: 0 }, uMowAt: { value: new THREE.Vector2() },
+  uPlayer: { value: new V3() }, uSpeed: { value: 0 }, uFocus: { value: new V3() }, uWind: { value: 0 }, uBreeze: { value: 0 }, uPGust: { value: 0 }, uPulse: { value: new THREE.Vector4(0, 0, 0, 0) }, uFurrow: { value: null }, uPath: { value: null }, uMow: { value: 0 }, uMowAt: { value: new THREE.Vector2() },
   uSunMap: { value: null }, uSunM: { value: new THREE.Matrix4() }, uSunOn: { value: 0 },
   uClipY: { value: -9999 }, uReflectOn: { value: 0 }, uReflect: { value: null }, uTexMat: { value: new THREE.Matrix4() }
 };
@@ -57,7 +57,7 @@ precision highp float; precision highp int; precision highp sampler2D;
 uniform float uYaw,uWoodA;uniform vec4 uShade,uHump;uniform vec2 uHumpS;uniform float uBlow,uDome,uDeep,uEye;uniform vec3 uEyeP;uniform float uTime,uFog,uCover,uMistAmt,uCamMist,uNight,uSpeed,uWind,uBreeze,uPGust,uRain,uMistHole,uMow;
 uniform vec3 uSun,uSunCol,uTop,uMid,uHor,uAmbS,uAmbG,uFogTint,uCloudL,uCloudD,uMistCol,uMistGlow,uPlayer,uFocus;
 uniform vec4 uMist,uPulse;uniform vec2 uMowAt;
-uniform sampler2D uH,uBake,uMask,uNoise,uFurrow,uLeaf,uReflect,uLamp;uniform vec3 uMoon;uniform float uWisp;
+uniform sampler2D uH,uBake,uMask,uNoise,uFurrow,uLeaf,uReflect,uLamp,uPath;uniform vec3 uMoon;uniform float uWisp;
 uniform float uClipY,uReflectOn;uniform mat4 uTexMat;
 // uHump: one real hill of mist (x, z, radius, height) with a lower shoulder beside it
 // while the hill is being shown, the sunken roofs at its foot stay under: one near tower is enough, and small boxes spoil the great shape
@@ -72,8 +72,14 @@ float furrowH(vec2 p){float w=furrow(p);return -17.*smoothstep(.2,1.,w)+5.*smoot
 const float SIZE=${SIZE}.0, N=${N}.0;
 vec2 wuv(vec2 p){return p/SIZE+.5+.5/N;}
 vec4 bake(vec2 p){return texture2D(uBake,wuv(p));}
+// great slow cloud shadows with a clean edge: pools of shade with sun between them. The blurred small copy of the noise keeps their outline broad.
+// They start where the opening scenes, the laundry and the harbor, lie in the sun
+float cloudShade(vec2 p){float n=textureLod(uNoise,p*.00060+uTime*.0014+vec2(.453,.547),2.2).r;return mix(.34,1.,smoothstep(.415,.440,n));}
+// hill and tree shadows drawn with a firmer edge than they are baked with
+float landShade(float s){return smoothstep(.20,.72,s);}
 // where the country is kept open for sailing, the ground cover stays low as well
 float openAt(vec2 p){return max(smoothstep(205.,140.,length(p-vec2(-318.,545.))),smoothstep(120.,80.,length(p-vec2(335.,445.))));}
+float pathOn(vec2 p){return texture2D(uPath,p/SIZE+.5).r;}
 float bloomAt(vec2 p){return texture2D(uMask,p/SIZE+.5).r;}
 // the light and love you have spread, as pools of color lying on the land. Only seen at night
 vec3 lampAt(vec2 p){return texture2D(uLamp,p/SIZE+.5).rgb;}
@@ -101,7 +107,8 @@ vec3 skyCol(vec3 d){float h=max(d.y,0.);float s=max(dot(d,uSun),0.);
  c=mix(c,c*vec3(.92,1.02,1.09),smoothstep(.16,.88,h)*.38);
  float low=1.-smoothstep(0.,.5,h);
  c+=uSunCol*(pow(s,6.)*.14*low+pow(s,40.)*.22);return c;}
-float cloudShade(vec2 p){float n=texture2D(uNoise,p*.0003+uTime*.0012).r;return mix(.62,1.,smoothstep(.38,.60,n));}
+// the color of a lot of air: what far mountains fade toward, one step at a time
+vec3 airCol(){return mix(uMid,uAmbS*1.25,.58)*vec3(.98,.98,1.06);}
 float softEdge=0.; // open ground sets this: broad slopes turn from sun to shade gently, built things keep their crisp steps
 vec3 lit(vec3 alb,vec3 n,float sh){
  float nl=dot(n,uSun);
@@ -112,9 +119,9 @@ vec3 lit(vec3 alb,vec3 n,float sh){
  vec3 amb=mix(uAmbG,uAmbS,n.y*.5+.5);
  float shd=mix(sh,mix(.42,1.,sh),.62);
  vec3 light=amb*.84+uSunCol*w*shd*1.10;
- // warm sunlight against a cool teal/cobalt shade; night keeps the moonlit fill
- float shade=(1.-smoothstep(-.02-softEdge,.20+softEdge,nl))*mix(1.,.38,uNight);
- vec3 tint=mix(vec3(1.06,1.02,.94),vec3(.78,.91,1.08),shade);
+ // warm sunlight against a blue-violet shade, on slopes turned away and in every cast shadow alike; night keeps the moonlit fill
+ float shade=max(1.-smoothstep(-.02-softEdge,.20+softEdge,nl),1.-smoothstep(.40,.88,sh))*mix(1.,.38,uNight);
+ vec3 tint=mix(vec3(1.07,1.02,.93),vec3(.75,.78,1.17),shade);
  return alb*light*tint*(1.-.74*uDeep);}
 vec4 cut(vec3 w,vec3 n,float s){vec3 a=abs(n);return texture2D(uLeaf,(a.y>max(a.x,a.z)?w.xz:a.x>a.z?w.zy:w.xy)*s);}
 const vec3 INK=vec3(.20,.12,.11);

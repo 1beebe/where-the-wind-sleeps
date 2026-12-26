@@ -23,8 +23,8 @@ const STRINGS = { bulbs: 0, u: { uPx: glows.u.uPx } };
   /* along the harbor front, lamp to lamp, and from the lamps up to the first row of houses. The middle stays open, where boats and the wind come in */
   const post = v => [X0 + 1.6, 10.2, Z0 + v], wall = v => { const h = TOWN.houses.filter(h => h.x - X0 < 30 && h.x - X0 > 18).sort((a, b) => Math.abs(a.z - Z0 - v) - Math.abs(b.z - Z0 - v))[0]; return [h.x - h.hx - .1, Math.min(h.top - 4.2, 14.4), h.z]; };
   hang(post(-31), post(-12), 1.7); hang(post(5), post(19), 1.4); hang(post(-31), wall(-28), 1.8); hang(post(-12), wall(-13), 1.8); hang(post(19), wall(21), 1.9);
-  /* and out along the jetty */
-  const jet = WHARF.lamps.map(l => [l[0], l[1] + .75, l[2]]); hang(post(-31), jet[0], 1.1); for (let i = 1; i < jet.length; i++) hang(jet[i - 1], jet[i], 1.5);
+  /* and out along the jetty, but not the last stretch: the opening looks at the town from there */
+  const jet = WHARF.lamps.map(l => [l[0], l[1] + .75, l[2]]); hang(post(-31), jet[0], 1.1); for (let i = 1; i < jet.length - 1; i++) hang(jet[i - 1], jet[i], 1.5);
   const SWING = 'p+=vec3(.55,.10,-.83)*(sin(uTime*1.35+aL.y)*.34+sin(uTime*2.9+aL.y*2.)*.10+.16)*aL.x*uBreeze;', geo = g.build(); geo.setAttribute('aL', new THREE.Float32BufferAttribute(swing, 2));
   const m = new THREE.Mesh(geo, objMat({ side: 2, bump: '.02', nosh: true, vd: 'attribute vec2 aL;', v0: SWING })); scene.add(m);
   const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(P0, 3)); hg.setAttribute('aL', new THREE.Float32BufferAttribute(S0, 2));
