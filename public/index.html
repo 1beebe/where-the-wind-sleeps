@@ -55,7 +55,7 @@ body.cine #line{bottom:max(11vh,84px);background:radial-gradient(ellipse 50% 50%
 #card{inset:auto;left:50%;top:42%;transform:translate(-50%,-50%);width:min(88vw,640px);display:block;text-align:center;opacity:0;pointer-events:none;transition:opacity 1.6s;padding:8px 12px}
 #card.on{opacity:1}#card.small{top:max(16vh,118px);transform:translate(-50%,0)}#card.small #cardT{font-size:clamp(32px,5vw,50px)}#cardT{font:400 clamp(44px,8vw,92px)/1 var(--title)}#cardB{margin-top:14px;font-size:20px}
 /* resting */
-.act{bottom:max(26px,4vh);left:50%;transform:translateX(-50%);display:flex;gap:12px}.act button{display:none;background:rgba(255,243,220,.94);color:var(--ink);font-weight:700;font-size:19px;padding:12px 26px 13px;border-radius:30px 11px 30px 11px;box-shadow:0 6px 20px rgba(16,42,48,.3);white-space:nowrap}.act button.on{display:block}.act #walkB{background:rgba(23,63,69,.8);color:var(--cream)}
+.act{bottom:max(26px,4vh);left:50%;transform:translateX(-50%);display:flex;gap:12px}.act button{display:none;background:rgba(255,243,220,.94);color:var(--ink);font-weight:700;font-size:19px;padding:12px 26px 13px;border-radius:30px 11px 30px 11px;box-shadow:0 6px 20px rgba(16,42,48,.3);white-space:nowrap}.act button.on{display:block}.act :is(#walkB,#affB){background:rgba(23,63,69,.8);color:var(--cream)}.act{flex-wrap:wrap;justify-content:center;width:max-content;max-width:94vw}
 .touch .act{bottom:max(142px,17vh)}.resting.touch .act{bottom:max(34px,5vh)}.resting #gust,.resting #mark,.resting #btns{opacity:0;pointer-events:none;visibility:hidden}
 /* first flight */
 /* a ghost thumb where a thumb would go: left, right, then up */
@@ -70,7 +70,7 @@ body:not(.touch) #teach{bottom:5vh}#teach.on{opacity:1}body:has(#base.on) #teach
 /* flight */
 .hud{opacity:1}.title .hud,.cine .hud,.loading .hud,.photo .hud,.paused .hud{opacity:0;pointer-events:none!important;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
 #me{left:18px;top:16px;display:flex;gap:11px;align-items:center;pointer-events:none;line-height:1.2}
-#me svg{width:44px;height:44px;flex:none}#moodL{font-weight:700}#cnt{font-size:15px}
+#meters{display:flex;gap:4px}#me svg{width:38px;height:38px;flex:none;transition:transform .5s}#me svg.up{transform:scale(1.22)}#me circle{transition:stroke-dashoffset .8s}#moodL{font-weight:700}#cnt{font-size:15px}
 #pause{right:16px;top:14px;min-width:46px;height:46px;padding:0 12px 0 10px;border-radius:23px;background:rgba(23,63,69,.55);display:flex;align-items:center;gap:7px;z-index:2;position:fixed}#pause:hover{background:rgba(23,63,69,.8)}#pause svg{width:22px;height:22px;stroke:var(--cream);stroke-width:2.2;stroke-linecap:round;fill:none}#pause span{font-size:14px;font-weight:700;letter-spacing:.02em}.title #pause,.loading #pause,.photo #pause,.paused #pause{opacity:0;pointer-events:none;visibility:hidden}
 #pause .badge{position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:#f2664e;box-shadow:0 0 0 2px rgba(23,63,69,.7);display:none}#pause.unread .badge{display:block}
 #rest{inset:0;z-index:4;display:none;justify-content:flex-end;background:rgba(12,38,44,.42);touch-action:none}.paused #rest{display:flex}.paused #line,.paused #hint,.paused #card,.paused #skip,.paused #saved{visibility:hidden}
@@ -80,8 +80,10 @@ body:not(.touch) #teach{bottom:5vh}#teach.on{opacity:1}body:has(#base.on) #teach
 #tabs{display:flex;gap:8px;margin-bottom:12px}
 #tabs button{flex:1;padding:10px 12px;border-radius:16px 7px 16px 7px;background:rgba(90,58,28,.1);color:#3a2a1c;font-weight:700}
 #tabs button[aria-selected=true]{background:#3a2a1c;color:#f6e6c4}
-#journalPane,#settingsPane{flex:1;overflow:auto;padding-right:4px}
-#journalList{display:flex;flex-direction:column;gap:10px}
+#journalPane,#affPane,#settingsPane{flex:1;overflow:auto;padding-right:4px}
+.mrow{display:flex;align-items:center;gap:10px;font-weight:700;margin:0 0 7px}.mrow span{width:58px}.mrow em{width:40px;font-style:normal;font-weight:500;text-align:right;font-size:15px}.mrow i{flex:1;height:10px;border-radius:6px;background:rgba(90,58,28,.16);overflow:hidden}.mrow b{display:block;height:100%;border-radius:6px}
+#affNext{margin:10px 0 14px;font-size:15px;color:#6a4e32}.jcard.gift{background:#fff6e2;border-color:rgba(217,101,79,.32)}.jcard.gift p{font-size:21px;line-height:1.3}.jcard.gift button{margin-top:10px;padding:8px 16px 9px;border-radius:18px 7px 18px 7px;background:#3a2a1c;color:#f6e6c4;font-weight:700;font-size:15px}
+#journalList,#affList{display:flex;flex-direction:column;gap:10px}
 .jcard{background:rgba(255,248,232,.72);border:1px solid rgba(90,58,28,.16);border-radius:14px 6px 14px 6px;padding:12px 14px 13px;box-shadow:0 1px 0 rgba(255,255,255,.4) inset}
 .jcard .who{font-size:13px;letter-spacing:.03em;text-transform:none;font-weight:500;margin-bottom:4px;opacity:.78}
 .jcard.story .who{color:#8a4a22}.jcard.note .who{color:#3d6a4a}.jcard.secret .who{color:#6a3d72}.jcard.land .who{color:#2f5d6a}
@@ -104,6 +106,7 @@ body:not(.touch) #teach{bottom:5vh}#teach.on{opacity:1}body:has(#base.on) #teach
 #noteSend{align-self:flex-start;background:var(--coral);color:#fff8ea;font-weight:700;padding:10px 20px 11px;border-radius:28px 10px 28px 10px}
 #noteThanks{margin:0;font:400 18px/1.35 var(--title);color:#3d6a4a}
 #endNote{left:50%;bottom:max(11vh,78px);transform:translateX(-50%);padding:10px 18px 11px;border-radius:22px 8px 22px 8px;background:rgba(255,243,220,.92);color:#3a2a1c;font-weight:700;box-shadow:0 6px 20px rgba(16,42,48,.22);z-index:3}
+body:has(.act button.on) #endNote{opacity:0;pointer-events:none}
 #onB{margin-top:14px;align-self:stretch}
 #btns{right:138px;top:14px;display:flex;gap:8px}
 #btns button{min-width:46px;height:46px;padding:0 11px;border-radius:23px;background:rgba(23,63,69,.55);display:flex;align-items:center;justify-content:center;gap:6px;transition:background .3s}
@@ -133,7 +136,7 @@ body:not(.touch) #teach{bottom:5vh}#teach.on{opacity:1}body:has(#base.on) #teach
 <canvas id="c" aria-label="A valley seen from a small sail craft"></canvas>
 <div class="ui bar" style="top:0"></div><div class="ui bar" style="bottom:0"></div>
 <div id="mark" class="ui hud soft"><div><svg id="arrow" viewBox="0 0 22 22"><path d="M11 2 18 18 11 14 4 18Z"/></svg><span id="markL"></span></div></div>
-<div id="me" class="ui hud soft"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15.9" fill="rgba(23,63,69,.5)" stroke="rgba(255,243,220,.35)" stroke-width="3"/><circle id="ring" cx="20" cy="20" r="15.9" fill="none" stroke="#ffd27a" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 20 20)"/><path d="M20 29c0-7 0-9 0-10M20 20c-5 0-7-3-7-7 5 0 7 3 7 7Zm0 0c0-5 3-7 7-7 0 5-3 7-7 7Z" fill="#8fd19a" stroke="#8fd19a" stroke-width="1.4" stroke-linecap="round"/></svg><div><div id="moodL">The valley is shy</div><div id="cnt"></div></div></div>
+<div id="me" class="ui hud soft"><div id="meters" aria-hidden="true"><svg id="m-grow" viewBox="0 0 40 40"><circle cx="20" cy="20" r="15.900" fill="rgba(23,63,69,.5)" stroke="rgba(255,243,220,.32)" stroke-width="3"/><circle id="r-grow" cx="20" cy="20" r="15.900" fill="none" stroke="#8fd19a" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 20 20)"/><path d="M20 29c0-7 0-9 0-10M20 20c-5 0-7-3-7-7 5 0 7 3 7 7Zm0 0c0-5 3-7 7-7 0 5-3 7-7 7Z" fill="#8fd19a" stroke="#8fd19a" stroke-width="1.4" stroke-linecap="round"/></svg><svg id="m-light" viewBox="0 0 40 40"><circle cx="20" cy="20" r="15.900" fill="rgba(23,63,69,.5)" stroke="rgba(255,243,220,.32)" stroke-width="3"/><circle id="r-light" cx="20" cy="20" r="15.900" fill="none" stroke="#ffd27a" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 20 20)"/><path d="M14.500 17h11l-1.500 10h-8ZM16 17c0-6 8-6 8 0M14 28.500h12" fill="none" stroke="#ffd27a" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="22" r="2.300" fill="#ffd27a"/></svg><svg id="m-love" viewBox="0 0 40 40"><circle cx="20" cy="20" r="15.900" fill="rgba(23,63,69,.5)" stroke="rgba(255,243,220,.32)" stroke-width="3"/><circle id="r-love" cx="20" cy="20" r="15.900" fill="none" stroke="#ff9d8c" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 20 20)"/><path d="M20 28c-6-4-8.500-7-8.500-10.300 0-4.700 6.200-5.900 8.500-1.700 2.300-4.200 8.500-3 8.500 1.700C28.500 21 26 24 20 28Z" fill="#ff9d8c"/></svg></div><div><div id="moodL">The valley is shy</div><div id="cnt"></div></div></div>
 <div id="btns" class="ui hud">
 <button id="auto" aria-pressed="false" aria-label="Auto-fly"><svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2 2 0 1 1-2 2"/></svg><span>Auto-fly</span></button>
 <button id="snd" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9Z"/><path class="wv" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><span>Sound</span></button></div>
@@ -141,9 +144,9 @@ body:not(.touch) #teach{bottom:5vh}#teach.on{opacity:1}body:has(#base.on) #teach
 <button id="gust" class="ui hud"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="rgba(255,243,220,.3)" stroke-width="2"/><circle id="gustR" cx="20" cy="20" r="18" fill="none" stroke="#ffd27a" stroke-width="2" pathLength="100" stroke-dasharray="100" transform="rotate(-90 20 20)"/></svg>Gust<small>Space</small></button>
 <button id="flare" class="ui hud" aria-label="Hold to slow down and float">Float<small>Shift</small></button>
 <div id="base" class="ui"><i></i><div id="nub"></div></div>
-<div id="hint" class="ui" role="status"></div><div id="line" class="ui soft" aria-live="polite"><span id="lineWho" hidden></span><span id="lineTxt"></span><div id="saved" role="status"><i></i>Saved to your Flight Journal</div></div>
+<div id="hint" class="ui" role="status"></div><div id="line" class="ui soft" aria-live="polite"><span id="lineWho" hidden></span><span id="lineTxt"></span><div id="saved" role="status"><i></i><span id="savedL">Saved to your Flight Journal</span></div></div>
 <div id="teach" class="ui hud" role="status"><div id="teachD"><i></i></div><div id="teachT"></div></div><button id="noteach" class="ui hud soft">Skip</button>
-<div class="ui hud act"><button id="restB">Rest here</button><button id="walkB">Stretch your legs</button><button id="flyB">Fly on</button></div>
+<div class="ui hud act"><button id="restB">Rest here</button><button id="affB">Your affirmations</button><button id="walkB">Stretch your legs</button><button id="flyB">Fly on</button></div>
 <button id="skip" class="ui soft">Skip</button>
 <div id="card" class="ui soft"><div id="cardT"></div><div id="cardB"></div></div>
 <button id="endNote" class="ui hud" hidden>Leave a note about your flight</button>
@@ -151,8 +154,9 @@ body:not(.touch) #teach{bottom:5vh}#teach.on{opacity:1}body:has(#base.on) #teach
 <div id="book">
 <h2 id="restT">Flight Journal</h2>
 <p class="sub">Notes, secrets, and the story so far.</p>
-<div id="tabs"><button type="button" id="tabJ" aria-selected="true">Flight Journal</button><button type="button" id="tabS" aria-selected="false">Controls &amp; Settings</button></div>
+<div id="tabs"><button type="button" id="tabJ" aria-selected="true">Story</button><button type="button" id="tabA" aria-selected="false">Affirmations</button><button type="button" id="tabS" aria-selected="false">Settings</button></div>
 <div id="journalPane"><div id="journalEmpty">The pages are still blank. Fly, listen, and the valley will write itself here.</div><div id="journalList"></div></div>
+<div id="affPane" hidden><div id="affM"></div><p id="affNext"></p><div id="affList"></div></div>
 <div id="settingsPane" hidden>
 <div class="setrow">
 <button type="button" id="skyb"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg><span>Change the light</span></button>
@@ -233,7 +237,7 @@ const U = {
   uCloudL: { value: new V3() }, uCloudD: { value: new V3() }, uCover: { value: .5 },
   uMistCol: { value: new V3() }, uMistGlow: { value: new V3() },
   uMist: { value: new THREE.Vector4(0, 60, 510, 24) }, uMistAmt: { value: 1 }, uCamMist: { value: 0 }, uMistHole: { value: 0 }, uDome: { value: 72 }, uHump: { value: new THREE.Vector4(0, 60, 120, 0) }, uHumpS: { value: new THREE.Vector2(1.5, 0) }, uDeep: { value: 0 }, uEye: { value: 0 }, uEyeP: { value: new THREE.Vector3() }, uBlow: { value: 0 }, uShade: { value: new THREE.Vector4(0, 60, 2.9, 0) },
-  uNight: { value: 0 }, uRain: { value: 0 },
+  uNight: { value: 0 }, uRain: { value: 0 }, uMoon: { value: new THREE.Vector3(0, 1, 1) }, uLamp: { value: null },
   uH: { value: null }, uBake: { value: null }, uMask: { value: null }, uNoise: { value: null }, uLeaf: { value: null }, uYaw: { value: 0 }, uWoodA: { value: 0 },
   uPlayer: { value: new V3() }, uSpeed: { value: 0 }, uFocus: { value: new V3() }, uWind: { value: 0 }, uBreeze: { value: 0 }, uPGust: { value: 0 }, uPulse: { value: new THREE.Vector4(0, 0, 0, 0) }, uFurrow: { value: null }, uMow: { value: 0 }, uMowAt: { value: new THREE.Vector2() },
   uSunMap: { value: null }, uSunM: { value: new THREE.Matrix4() }, uSunOn: { value: 0 },
@@ -246,7 +250,7 @@ precision highp float; precision highp int; precision highp sampler2D;
 uniform float uYaw,uWoodA;uniform vec4 uShade,uHump;uniform vec2 uHumpS;uniform float uBlow,uDome,uDeep,uEye;uniform vec3 uEyeP;uniform float uTime,uFog,uCover,uMistAmt,uCamMist,uNight,uSpeed,uWind,uBreeze,uPGust,uRain,uMistHole,uMow;
 uniform vec3 uSun,uSunCol,uTop,uMid,uHor,uAmbS,uAmbG,uFogTint,uCloudL,uCloudD,uMistCol,uMistGlow,uPlayer,uFocus;
 uniform vec4 uMist,uPulse;uniform vec2 uMowAt;
-uniform sampler2D uH,uBake,uMask,uNoise,uFurrow,uLeaf,uReflect;
+uniform sampler2D uH,uBake,uMask,uNoise,uFurrow,uLeaf,uReflect,uLamp;uniform vec3 uMoon;
 uniform float uClipY,uReflectOn;uniform mat4 uTexMat;
 // uHump: one real hill of mist (x, z, radius, height) with a lower shoulder beside it
 // while the hill is being shown, the sunken roofs at its foot stay under: one near tower is enough, and small boxes spoil the great shape
@@ -264,6 +268,8 @@ vec4 bake(vec2 p){return texture2D(uBake,wuv(p));}
 // where the country is kept open for sailing, the ground cover stays low as well
 float openAt(vec2 p){return max(smoothstep(205.,140.,length(p-vec2(-318.,545.))),smoothstep(120.,80.,length(p-vec2(335.,445.))));}
 float bloomAt(vec2 p){return texture2D(uMask,p/SIZE+.5).r;}
+// the light and love you have spread, as pools of color lying on the land. Only seen at night
+vec3 lampAt(vec2 p){return texture2D(uLamp,p/SIZE+.5).rgb;}
 // the craft's own shadow, cut out along the sun: two seed-shaped wings and a hull
 float gliderShade(vec3 w){float up=uPlayer.y-w.y;if(up<-.5||up>130.)return 0.;
  // it leans a little with the sun, but mostly runs just ahead, where the one flying can see it
@@ -349,7 +355,7 @@ function mat(o) {
  ${o.v1 || ''}
  vW=wp;vN=wn;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);${o.v2 || ''}}`,
     fragmentShader: GLSL + 'varying vec3 vW;varying vec3 vN;\n' + FRAG + (o.fd || '') + `void main(){${o.noclip ? '' : 'if(uClipY>-900.&&vW.y<uClipY)discard;'}${o.transparent ? '' : 'if(uHump.w>.01&&aside(vW))discard;'}vec3 n=normalize(vN);vec3 col=vec3(1.);float al=1.;${o.f}
- ${o.nofog ? '' : 'col=fogged(col,vW);'}gl_FragColor=vec4(col,al);}`,
+ ${o.transparent || o.nofog ? '' : 'if(uNight>.01)col+=(col*2.1+.022)*lampAt(vW.xz)*uNight;'}${o.nofog ? '' : 'col=fogged(col,vW);'}gl_FragColor=vec4(col,al);}`,
     side: o.side ?? THREE.FrontSide, transparent: !!o.transparent, ...(o.transparent && !o.add ? { blending: THREE.CustomBlending, blendSrc: 204, blendDst: 205, blendSrcAlpha: 200, blendDstAlpha: 205 } : {}), depthWrite: o.depthWrite ?? !o.transparent,
     ...(o.add ? { blending: THREE.AdditiveBlending } : {}), vertexColors: false
   });
@@ -577,7 +583,7 @@ const terrainMat = mat({
  c*=mix(1.,mix(.88,1.14,smoothstep(.35,.65,mix(ly.a,lx.a,dn*.65))),rk*(1.-snow)*smoothstep(620.,160.,dist));c=mix(c,INK,ink*.72);
  float sk=sunAt(vW,n);float sh=mix(bk.b,1.,dp*.85)*cloudShade(vW.xz)*sk;
  float wd=woodAt(vW.xz);if(wd>.01){c=mix(c,mix(vec3(.13,.19,.17),vec3(.24,.30,.20),smoothstep(.4,.65,t2.r))*(.8+t3.r*.4),wd*.9);sh*=mix(1.,mix(.10,1.5,dp*smoothstep(.45,.6,t2.b)),wd);}
- softEdge=.13*(1.-rk);col=lit(c,n,sh)*mix(vec3(.80,.88,1.02),vec3(1.),sk);
+ softEdge=.13*(1.-rk);col=lit(c,n,sh)*mix(vec3(.80,.88,1.02),vec3(1.),sk);if(uNight>.01)col+=vec3(.05,.15,.14)*b*(1.-rk)*uNight*(.2+.8*smoothstep(.42,.66,texture2D(uNoise,vW.xz*.011+uTime*.006).r))*smoothstep(2.,6.,h);
  // the far wall of mountains is its own layer: cooler and deeper than the land in front, with its light and dark kept, never hazed over
  {float mf=smoothstep(380.,820.,dist)*smoothstep(95.,175.,h)*.72;col=mix(col,dot(col,vec3(.32,.52,.16))*vec3(.72,.78,.95),mf);}
  float back=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),3.);col+=c*uSunCol*back*.28*sh*(1.-rk)*b;
@@ -679,7 +685,12 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(5000, 32, 20), mat({
  if(uNight>.01){vec2 q=d.xz/(d.y+.4)*5.;vec2 c=floor(q*9.);float r=fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);vec2 f=fract(q*9.)-.5-.3*vec2(sin(r*40.),cos(r*70.));float st=step(.86,r)*smoothstep(.12,.0,length(f))*(.6+.4*sin(uTime*2.+r*90.));col+=vec3(1.,.95,.85)*st*uNight*smoothstep(.08,.4,d.y);
   float au=texture2D(uNoise,vec2(d.x*.6+uTime*.004,d.z*.25)).r;float cur=pow(texture2D(uNoise,vec2(d.x*1.3+au*.4,uTime*.006)).g,2.);col+=mix(vec3(.2,.9,.7),vec3(.9,.4,.6),y)*cur*smoothstep(.12,.35,d.y)*smoothstep(.95,.5,d.y)*uNight*.55;}
  // sun
- col+=uSunCol*(smoothstep(.99935,.9997,s)*1.6+pow(s,700.)*.8)*(1.-uCamMist);
+ col+=uSunCol*(smoothstep(.99935,.9997,s)*1.6+pow(s,700.)*.8)*(1.-uCamMist)*(1.-uMoon.x);
+ // the moon: uMoon.y runs from 1 (full) to -1 (dark), uMoon.z is the side the shadow comes from
+ if(uMoon.x>.01&&s>.9){vec3 mr=normalize(cross(vec3(0.,1.,0.),uSun)),mu=cross(uSun,mr);vec2 q=vec2(dot(d,mr),dot(d,mu))/.050;float r=length(q);float full=uMoon.y*.5+.5;
+  float disc=smoothstep(1.,.95,r),edge=uMoon.y*sqrt(max(1.-q.y*q.y,0.));float litm=smoothstep(-.05,.07,edge-q.x*uMoon.z);float sea=smoothstep(.42,.62,texture2D(uNoise,q*.10+.21).r);
+  vec3 face=mix(vec3(.13,.17,.25),vec3(1.,.96,.84)*mix(1.,.80,sea),litm);col=mix(col,face,disc*uMoon.x*(1.-uCamMist));
+  col+=vec3(.55,.66,.80)*(pow(max(1.-r*.16,0.),3.)*.30+pow(max(1.-r*.42,0.),2.)*.22)*(1.-disc)*full*uMoon.x*(1.-uCamMist);}
  // two decks of painted cloud
  vec2 uv=d.xz/(d.y+.10);float fade=smoothstep(.015,.16,d.y);
  vec2 o=uSun.xz*.018;
@@ -693,7 +704,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(5000, 32, 20), mat({
  // the great painted clouds
  {vec4 g=ringAt(d,1.);col=mix(col,g.rgb,g.a);}
  // rainbow after the rain
- if(uRain>.01){float ang=acos(clamp(dot(d,-uSun*vec3(1.,-.05,1.)/length(uSun*vec3(1.,.05,1.))),-1.,1.));float q=(ang-.68)/.085;vec3 rb=clamp(vec3(1.-abs(q-.85)*2.2,1.-abs(q-.5)*2.4,1.-abs(q-.15)*2.4),0.,1.);col+=rb*.34*uRain*smoothstep(-.02,.1,d.y);}
+ if(uRain*(1.-uNight)>.01){float ang=acos(clamp(dot(d,-uSun*vec3(1.,-.05,1.)/length(uSun*vec3(1.,.05,1.))),-1.,1.));float q=(ang-.68)/.085;vec3 rb=clamp(vec3(1.-abs(q-.85)*2.2,1.-abs(q-.5)*2.4,1.-abs(q-.15)*2.4),0.,1.);col+=rb*.34*uRain*(1.-uNight)*smoothstep(-.02,.1,d.y);}
  vec3 mc=mix(uMistCol,uMistGlow,.45)+uSunCol*pow(s,4.)*.3;col=mix(col,mc,uCamMist*smoothstep(.9,-.1,d.y));col=mix(col,woodMist(d),uWoodA*smoothstep(.85,.05,d.y));col*=mix(vec3(1.),vec3(.13,.18,.23)*(.75+.6*smoothstep(-.3,.9,d.y)),uDeep);`
 }));
 sky.renderOrder = 3; /* last of the solid things, so hidden sky costs nothing */ sky.frustumCulled = false; scene.add(sky);
@@ -777,7 +788,7 @@ for (const [lvl, sc, ro] of [[0, 1, 4], [7, 1.7, 5]]) {
 }
 
 /* moods of light. The story moves through them. */
-const mood = (o) => { const r = {}; for (const k in o) r[k] = typeof o[k] === 'number' && o[k] > 255 ? hex(o[k]) : o[k]; return r; };
+const mood = (o) => { const r = { moon: 0, az: 0 }; for (const k in o) r[k] = typeof o[k] === 'number' && o[k] > 255 ? hex(o[k]) : o[k]; return r; };
 const MOODS = {
   dawn: mood({ el: .23, sun: hex(0xffb070).multiplyScalar(1.0), top: 0x296687, mid: 0x85b7b7, hor: 0xf9c99c, ambS: 0x6b889c, ambG: 0x65505a, fogT: 0xe8c0a4, fog: .00044, cl: 0xffeccb, cd: 0xb8949f, cover: .5, mist: 0xeed5c4, glow: 0xa4d5ce, night: 0 }),
   morning: mood({ el: .52, sun: hex(0xfff0c8).multiplyScalar(.80), top: 0x266094, mid: 0x86c3d1, hor: 0xe6eed5, ambS: 0x7396a7, ambG: 0x5c6458, fogT: 0xaacdd9, fog: .00043, cl: 0xffffff, cd: 0x7190b2, cover: .5, mist: 0xeaf3ec, glow: 0x8ed8ca, night: 0 }),
@@ -788,16 +799,16 @@ const MOODS = {
 // the very first light: a low sun, deep shadow, one great lit cloud
 MOODS.first = mood({ el: .15, sun: hex(0xffa25c).multiplyScalar(1.18), top: 0x14395b, mid: 0x54909f, hor: 0xf7ba86, ambS: 0x516c88, ambG: 0x4a3c50, fogT: 0xd0a08e, fog: .00046, cl: 0xffe2b4, cd: 0x7f6a8c, cover: .45, mist: 0xd9b0a6, glow: 0x8fb8c4, night: .12 });
 // moonlight through old trees: near-black teal, a pale green glow behind it
-MOODS.wood = mood({ el: .34, sun: hex(0xc4ead2).multiplyScalar(.62), top: 0x0f2735, mid: 0x224e55, hor: 0x94bfa9, ambS: 0x34545c, ambG: 0x232c36, fogT: 0x679894, fog: .0006, cl: 0x9cc6bc, cd: 0x274850, cover: .5, mist: 0xa4ccb8, glow: 0x549890, night: .8 });
-MOODS.night = mood({ el: .16, sun: hex(0x9fb4d8).multiplyScalar(.42), top: 0x11213b, mid: 0x2e4462, hor: 0x717f98, ambS: 0x44587a, ambG: 0x2f3348, fogT: 0x586c86, fog: .0007, cl: 0x9db0cc, cd: 0x33425e, cover: .5, mist: 0x5f7898, glow: 0x4a9aa0, night: 1 });
-const moodNow = { el: .23, fog: .0005, cover: .5, night: 0 }; let moodName = 'dawn';
+MOODS.wood = mood({ el: .34, sun: hex(0xc4ead2).multiplyScalar(.62), top: 0x0f2735, mid: 0x224e55, hor: 0x94bfa9, ambS: 0x34545c, ambG: 0x232c36, fogT: 0x679894, fog: .0006, cl: 0x9cc6bc, cd: 0x274850, cover: .5, mist: 0xa4ccb8, glow: 0x549890, night: .8, moon: 1 });
+MOODS.night = mood({ el: .16, sun: hex(0x9fb4d8).multiplyScalar(.42), top: 0x11213b, mid: 0x2e4462, hor: 0x717f98, ambS: 0x44587a, ambG: 0x2f3348, fogT: 0x586c86, fog: .0007, cl: 0x9db0cc, cd: 0x33425e, cover: .5, mist: 0x5f7898, glow: 0x4a9aa0, night: 1, moon: 1 });
+const moodNow = { el: .23, fog: .0005, cover: .5, night: 0, moon: 0, az: 0 }; let moodName = 'dawn';
 const MU = { sun: 'uSunCol', top: 'uTop', mid: 'uMid', hor: 'uHor', ambS: 'uAmbS', ambG: 'uAmbG', fogT: 'uFogTint', cl: 'uCloudL', cd: 'uCloudD', mist: 'uMistCol', glow: 'uMistGlow' };
 function updateMood(dt, snap) {
   const m = MOODS[moodName], k = snap ? 1 : 1 - Math.exp(-dt * .35);
   for (const q in MU) U[MU[q]].value.lerp(m[q], k);
-  for (const q of ['el', 'fog', 'cover', 'night']) moodNow[q] = lerp(moodNow[q], m[q], k);
-  U.uFog.value = moodNow.fog; U.uCover.value = moodNow.cover; U.uNight.value = moodNow.night;
-  const a = Math.atan2(-.5, .75), e = moodNow.el; U.uSun.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+  for (const q of ['el', 'fog', 'cover', 'night', 'moon', 'az']) moodNow[q] = lerp(moodNow[q], m[q], k);
+  U.uFog.value = moodNow.fog; U.uCover.value = moodNow.cover; U.uNight.value = moodNow.night; U.uMoon.value.x = moodNow.moon;
+  const a = Math.atan2(-.5, .75) + moodNow.az, e = moodNow.el; U.uSun.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
 }
 /* ===== planar water reflections: mirror the camera across sea level ===== */
 const WATER_Y = 0;
@@ -896,7 +907,7 @@ const tuft = (() => { // five blades
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(i); return g;
 })();
 const grassFrag = `vec3 tip=mix(vec3(.80,.76,.60),mix(vec3(.45,.61,.42),vec3(.62,.71,.48),vC.x),vB);vec3 rt=mix(vec3(.62,.60,.51),vec3(.24,.43,.37),vB);
- vec3 c=mix(rt,tip,vT);col=lit(c,n,vS);float bk=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),2.5);col+=c*uSunCol*bk*.75*vT*vS;`;
+ vec3 c=mix(rt,tip,vT);col=lit(c,n,vS);float bk=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),2.5);col+=c*uSunCol*bk*.75*vT*vS;if(uNight>.01)col+=vec3(.09,.25,.23)*vB*vT*vT*uNight*(.22+.8*smoothstep(.42,.66,texture2D(uNoise,vW.xz*.011+uTime*.006).r));`;
 const grassNear = patch(tuft, 9000, 190, `float s=ok*mix(1.,smoothstep(30.,46.,length(q-uMowAt)),uMow)*(1.0+iO.w*1.3)*mix(.75,1.25,bl)*step(.25,tn.g+iO.w*.4);lp*=vec3(1.5,1.25,1.5)*s;vT=clamp(p.y*1.1,0.,1.);vC=vec3(smoothstep(.45,.65,tn.r));`, grassFrag, 11, '.22');
 const grassFar = patch(tuft, 9000, 560, `float s=ok*mix(1.,smoothstep(44.,80.,length(q-uMowAt)),uMow)*(1.6+iO.w*1.6)*mix(.7,1.2,bl)*step(.35,tn.g+iO.w*.4);lp*=vec3(3.2,1.35,3.2)*s;vT=clamp(p.y*1.1,0.,1.);vC=vec3(smoothstep(.45,.65,tn.r));`, grassFrag, 12, '.12');
 const grassRest = patch(tuft, isTouch ? 6000 : 9000, 84, `float s=ok*uMow*(.42+iO.w*.5)*smoothstep(60.,40.,length(q-uMowAt))*mix(.75,1.15,bl);lp*=vec3(1.05,1.15,1.05)*s;vT=clamp(p.y*1.1,0.,1.);vC=vec3(smoothstep(.45,.65,tn.r));`, grassFrag, 13, '.30'); grassRest.visible = false;
@@ -1170,7 +1181,7 @@ const ARCH_F1 = /* glsl */`
   float rim=smoothstep(1.1,.2,vU.w-tr);c=mix(c,vec3(.70,.70,.70)*(.8+.4*tb.b),rim*.6);c*=1.-.45*uDeep*smoothstep(25.,60.,distance(vW,uPlayer));c=mix(c,c*vec3(.45,.60,.56),smoothstep(7.,.5,vW.y+ta.r*3.));}
  if(ng.y>.2)shk*=mix(1.,.38,gliderShade(vW)*smoothstep(.2,.5,ng.y));}
 `;
-const ARCH_F2 = 'if(vK.x<.12)col*=mix(vec3(.80,.89,1.07),vec3(1.),shk);col+=vec3(1.,.70,.32)*lamp*(.42+uNight*1.1+uDeep*1.9+uCamMist*.5);';
+const ARCH_F2 = 'if(vK.x<.12)col*=mix(vec3(.80,.89,1.07),vec3(1.),shk);col+=vec3(1.,.70,.32)*lamp*(.42+uNight*(.55+2.*lampAt(vW.xz).r)+uDeep*1.9+uCamMist*.5);';
 const archOf = o => objMat({ side: 2, bump: '.16', vd: 'attribute vec4 aU;attribute vec2 aO;varying vec4 vU;varying vec2 vO;', fd: ARCH_GLSL, v0: 'vU=aU;vO=aO;', f1: ARCH_F1, f2: ARCH_F2, ...o });
 const archMat = archOf({ f2: '{float gy=dot(col,vec3(.3,.59,.11));col=mix(col,vec3(gy)*vec3(1.03,1.,.95),.24*(1.-smoothstep(.02,.10,c.g-max(c.r,c.b))));}' + ARCH_F2 }), cityMat = archOf({ nosh: true, f2: 'if(ty==7.||ty==9.){float gy=dot(col,vec3(.3,.59,.11));col=mix(col,vec3(gy)*vec3(.97,1.,1.06),.52*(1.-smoothstep(.02,.10,c.g-max(c.r,c.b))));}' + ARCH_F2 }); // the city stands in mist, away from the hillside's own shade
 
@@ -2081,7 +2092,7 @@ function updateSay(dt) {
   if (sayT <= 0 && sayQ.length) {
     const s = asLine(sayQ.shift()); $('lineTxt').textContent = s.text; lineEl.classList.add('on');
     const read = Math.max(s.major ? 5.2 : 3.4, HUSHED + 2.1 + s.text.length * .055); sayT = read; sayLast = S.t;
-    logJournal(s.who, s.text, s.kind); if (s.major && !cine && STAGES[S.stage] && S.stage !== 'launch') { readEase = 2.8; $('saved').classList.add('on'); savedT = 2.6; }
+    if (s.kind === 'gift') { $('savedL').textContent = 'An affirmation, yours to keep or to send'; $('saved').classList.add('on'); savedT = 5; return; } logJournal(s.who, s.text, s.kind); $('savedL').textContent = 'Saved to your Flight Journal'; if (s.major && !cine && STAGES[S.stage] && S.stage !== 'launch') { readEase = 2.8; $('saved').classList.add('on'); savedT = 2.6; }
   }
   if (readEase > 0) { if (Math.abs(input.x) > .18 || Math.abs(input.y) > .18) readEase = 0; else readEase -= dt; }
 }
@@ -2259,7 +2270,7 @@ function ripple(x, z, s) { U.uPulse.value.set(x, z, 0, s); }
 function card(a, b) { $('cardT').textContent = a; $('cardB').textContent = b; $('card').classList.add('on'); setTimeout(() => $('card').classList.remove('on'), 7500); }
 
 /* --- saving --- */
-function snapshot() { let b = ''; for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) b += String.fromCharCode(32 + Math.round(MASK[(j * 4 + 2) * MASKN + i * 4 + 2] / 255 * 90)); return { v: 1, stage: S.stage, seeds: [...S.seeds], kin: S.kin, secrets: [...S.secrets], rests: [...S.rests], b, once: [...once], journal: JOURNAL.slice(-80) }; }
+function snapshot() { let b = ''; for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) b += String.fromCharCode(32 + Math.round(MASK[(j * 4 + 2) * MASKN + i * 4 + 2] / 255 * 90)); return { v: 1, stage: S.stage, seeds: [...S.seeds], kin: S.kin, secrets: [...S.secrets], rests: [...S.rests], b, once: [...once], journal: JOURNAL.slice(-80), spread: saveSpread() }; }
 function save() { if (S.stage === 'title' || S.stage === 'intro') return; try { localStorage.setItem('wind-sleeps', JSON.stringify(snapshot())); } catch (e) { } }
 function load() { try { const s = JSON.parse(localStorage.getItem('wind-sleeps')); return s && s.v === 1 && ORDER.includes(s.stage) && typeof s.b === 'string' && s.b.length >= 4096 ? s : null; } catch (e) { return null; } }
 function restore(s) {
@@ -2268,7 +2279,7 @@ function restore(s) {
   let st = s.stage; st = { great: 'mist', calf: 'flats', canyon: 'arches', launch: 'reeds' }[st] || st; const past = q => ORDER.indexOf(st) > ORDER.indexOf(q);
   if (past('canyon')) veils.forEach(v => v.done = true); moodName = past('mist') ? 'clear' : past('wood') ? 'night' : past('canyon') ? 'wood' : past('calf') ? 'gold' : past('reeds') ? 'morning' : 'dawn'; updateMood(0, true); sound.layer(past('mist') ? 4 : past('canyon') ? 1 : past('calf') ? 2 : past('reeds') ? 1 : 0);
   if (past('mist')) { S.done = S.resumed = true; great.hidden = false; great.wake = great.wakeT = 1; U.uDome.value = 0; great.pos.set(0, 150, 60); great.mode = 'cruise'; S.gt = 99; vis.hole = vis.holeT = 760; vis.mist = 0; vis.bowT = 1; }
-  const at = { reeds: [0, 214, -738, 0], flats: [690, 80, 40, 0], meadow: [60, 50, 800, -2.2], arches: [-250, 60, 600, -.6], wood: [-890, 60, -90, 3.04], mist: [-420, 60, -352, .95], free: [0, 214, -738, 0] }[st]; P.p.set(at[0], at[1], at[2]); P.yaw = at[3]; markLightsSeen(); go(st);
+  const at = { reeds: [0, 214, -738, 0], flats: [690, 80, 40, 0], meadow: [60, 50, 800, -2.2], arches: [-250, 60, 600, -.6], wood: [-890, 60, -90, 3.04], mist: [-420, 60, -352, .95], free: [0, 214, -738, 0] }[st]; P.p.set(at[0], at[1], at[2]); P.yaw = at[3]; markLightsSeen(); restoreSpread(s.spread); go(st);
 }
 
 /* --- where the wind would steer you --- */
@@ -2344,7 +2355,7 @@ function beasts(dt) {
     else if (b.mode === 'cruise') { const a = t * .012; b.swim(Math.sin(a) * 400, 185 + 20 * Math.sin(t * .05), 40 + Math.cos(a) * 400, 11, dt, .06); }
     if (b.mode && b.mode !== 'great' && b.pos.y < floor) b.pos.y = damp(b.pos.y, floor, 1.4, dt);
     // your air parts gently around them
-    if (!cine && !b.hidden && b.wake > .5) { const dx = P.p.x - b.pos.x, dz = P.p.z - b.pos.z, c = Math.cos(b.yaw), s = Math.sin(b.yaw), lx = (dx * c - dz * s) / (6.2 * b.s), lz = (dx * s + dz * c) / (11 * b.s), ly = (P.p.y - b.pos.y) / (4.6 * b.s), q = Math.sqrt(lx * lx + ly * ly + lz * lz); if (q < 1.15 && q > .01) { const k = (1.15 - q) * dt * 2.4; P.p.y += (ly >= -.1 ? 1 : -1) * k * 5 * b.s; P.p.x += dx * k * .6; P.p.z += dz * k * .6; } if (q < 2) first('pet' + BEASTS.indexOf(b), () => { sound.song(b === great ? 36 : 47, .12); b.u.uGlow.value = 1; }); b.u.uGlow.value = damp(b.u.uGlow.value, q < 2 ? .7 : 0, .8, dt); }
+    if (!cine && !b.hidden && b.wake > .5) { const dx = P.p.x - b.pos.x, dz = P.p.z - b.pos.z, c = Math.cos(b.yaw), s = Math.sin(b.yaw), lx = (dx * c - dz * s) / (6.2 * b.s), lz = (dx * s + dz * c) / (11 * b.s), ly = (P.p.y - b.pos.y) / (4.6 * b.s), q = Math.sqrt(lx * lx + ly * ly + lz * lz); if (q < 1.15 && q > .01) { const k = (1.15 - q) * dt * 2.4; P.p.y += (ly >= -.1 ? 1 : -1) * k * 5 * b.s; P.p.x += dx * k * .6; P.p.z += dz * k * .6; } if (q < 2) first('pet' + BEASTS.indexOf(b), () => { sound.song(b === great ? 36 : 47, .12); b.u.uGlow.value = 1; }); b.u.uGlow.value = damp(b.u.uGlow.value, Math.max(q < 2 ? .7 : 0, valueOf('tideback') * U.uNight.value * 1.1), .8, dt); }
     if (!(!cine && b.wake > .5)) b.u.uGlow.value = damp(b.u.uGlow.value, 0, .5, dt); b.update(dt);
   }
 }
@@ -2353,14 +2364,14 @@ function beasts(dt) {
 const fire = [];
 function lights(dt) {
   const t = S.t; glows.begin(); let best = null;
-  for (const s of SEEDS) { if (S.seeds.has(s.i)) continue; const d = s.p.distanceTo(P.p); if (d > 620) continue; if (d < 13 && !cine && S.stage !== 'title') { S.seeds.add(s.i); noteLights(); S.litT = S.t; sound.pick(); S.run = S.t - (S.runT || 0) < 3 ? (S.run || 0) + 1 : 1; S.runT = S.t; if (S.run % 7 === 0) flourish(); burst(s.p, 12, [1, .88, .5], 10, .9); P.sp = Math.min(92, P.sp + 3); P.kick = Math.max(P.kick || 0, .3); S.kin = Math.min(1, S.kin + .006); S.breath = Math.min(1, S.breath + .2); P.lift = Math.max(P.lift || 0, 2.5); if (S.seeds.size <= 3) { ripple(s.p.x, s.p.z, 1); grow(s.p.x, s.p.z, 150, 3); petals(30); sound.note(S.seeds.size - 1); if (S.seeds.size === 1) first('asleep-breath', () => say('That part of me was asleep. It gave you a little breath.')); } else paintBloom(s.p.x, s.p.z, 62); if (fire.length < 3) fire.push(Math.random() * TAU); continue; } const k = smooth(620, 420, d), pull = d < 30 ? (30 - d) / 30 : 0; if (pull) s.p.lerp(P.p, pull * dt * 3.5); glows.put(s.p.x, s.p.y + Math.sin(t * 1.6 + s.ph) * .8, s.p.z, 1 * k, .80 * k, .42 * k, 3.4 + Math.sin(t * 3 + s.ph) * .4); }
+  for (const s of SEEDS) { if (S.seeds.has(s.i)) continue; const d = s.p.distanceTo(P.p); if (d > 620) continue; if (d < 13 && !cine && S.stage !== 'title') { S.seeds.add(s.i); noteLights(); spread('grow'); S.litT = S.t; sound.pick(); S.run = S.t - (S.runT || 0) < 3 ? (S.run || 0) + 1 : 1; S.runT = S.t; if (S.run % 7 === 0) flourish(); burst(s.p, 12, [1, .88, .5], 10, .9); P.sp = Math.min(92, P.sp + 3); P.kick = Math.max(P.kick || 0, .3); S.kin = Math.min(1, S.kin + .006); S.breath = Math.min(1, S.breath + .2); P.lift = Math.max(P.lift || 0, 2.5); if (S.seeds.size <= 3) { ripple(s.p.x, s.p.z, 1); grow(s.p.x, s.p.z, 150, 3); petals(30); sound.note(S.seeds.size - 1); if (S.seeds.size === 1) first('asleep-breath', () => say('That part of me was asleep. It gave you a little breath.')); } else paintBloom(s.p.x, s.p.z, 62); if (fire.length < 3) fire.push(Math.random() * TAU); continue; } const k = smooth(620, 420, d), pull = d < 30 ? (30 - d) / 30 : 0; if (pull) s.p.lerp(P.p, pull * dt * 3.5); glows.put(s.p.x, s.p.y + Math.sin(t * 1.6 + s.ph) * .8, s.p.z, 1 * k, .80 * k, .42 * k, 3.4 + Math.sin(t * 3 + s.ph) * .4); }
   // a thin thread of light rises from the nearest sleeping ones, so there is always somewhere to go
   if (!cine && S.stage !== 'title' && !G2.goal && U.uCamMist.value < .3) { if (!(S.nsT > S.t)) { S.nsT = S.t + .4; const c = SEEDS.filter(s => !S.seeds.has(s.i) && (s.p.x - P.p.x) * fwd.x + (s.p.z - P.p.z) * fwd.z > 0).map(s => [s.p.distanceTo(P.p), s]).filter(q => q[0] < 420).sort((a, b) => a[0] - b[0]); S.ns = []; for (const [, s] of c) if (S.ns.length < 2 && S.ns.every(q => q.p.distanceTo(s.p) > 70)) S.ns.push(s); }
     for (const s of S.ns || []) { if (S.seeds.has(s.i)) continue; const d = s.p.distanceTo(P.p), k = smooth(14, 50, d) * smooth(430, 330, d); s.k = damp(s.k || 0, k, 2, dt); for (let i = 0; i < 5; i++) { const u = (i / 5 + t * .09 + s.ph) % 1, b = s.k * Math.sin(Math.min(1, u * 5) * Math.PI / 2) * (1 - u); glows.put(s.p.x + Math.sin(u * 5 + s.ph + t * .5) * (1 + u * 3), s.p.y + u * 34, s.p.z + Math.cos(u * 4 + s.ph) * u * 3, 1.4 * b, 1.0 * b, .46 * b, 3 + d * .024); } glows.put(s.p.x, s.p.y, s.p.z, .42 * s.k, .28 * s.k, .12 * s.k, 9 + d * .05); } }
   if (S.stage === 'reeds') for (const n of NOTES) if (!n.got) { const y = n.p.y + Math.sin(t + n.i) * 2; { const d = n.p.distanceTo(P.p), z = n === NOTES.cur ? 1.5 : 1; glows.put(n.p.x, y, n.p.z, 1.6, .5, .4, (14 + d * .07) * z + Math.sin(t * 2.4 + n.i) * 2); glows.put(n.p.x, y, n.p.z, .42, .11, .08, (26 + d * .15) * z); } for (let k = 0; k < 3; k++) glows.put(n.p.x + Math.cos(t * 1.5 + k * 2.1) * 5, y + Math.sin(t * 2 + k) * 2, n.p.z + Math.sin(t * 1.5 + k * 2.1) * 5, 1, .7, .5, 1.6); }
   if (L.light && !L.light.got) { const q = L.light.p, d = q.distanceTo(P.p); glows.put(q.x, q.y, q.z, 1.6, .5, .4, 20 + d * .08); glows.put(q.x, q.y, q.z, .42, .11, .08, 34 + d * .16); }
   if (S.stage === 'mist') for (const n of DREAMS) if (!n.got) { { const d = n.p.distanceTo(P.p), z = n === DREAMS.cur ? 1.5 : 1; glows.put(n.p.x, n.p.y + Math.sin(t + n.i) * 2, n.p.z, .4, 1.3, .9, (15 + d * .07) * z + Math.sin(t * 2 + n.i) * 2); glows.put(n.p.x, n.p.y, n.p.z, .1, .42, .3, (34 + d * .16) * z); } for (let k = 0; k < 3; k++) glows.put(n.p.x + Math.cos(t + k * 2.1) * 7, n.p.y + Math.sin(t * 1.7 + k) * 3, n.p.z + Math.sin(t + k * 2.1) * 7, .4, 1, .7, 2); }
-  if (camera.position.x > 0 && camera.position.z > 200) { const f = .55 + .45 * U.uNight.value; for (const q of STAIR.lamps) glows.put(q[0], q[1], q[2], .5 * f, .27 * f, .1 * f, 9); const l = STAIR.lamp, d = l.distanceTo(P.p); glows.put(l.x, l.y, l.z, .75 * f, .46 * f, .2 * f, 11 + d * .02); }
+  if (camera.position.x > 0 && camera.position.z > 200) { const f = .55 + (.9 * valueOf('harbor') - .15) * U.uNight.value; for (const q of STAIR.lamps) glows.put(q[0], q[1], q[2], .5 * f, .27 * f, .1 * f, 9); const l = STAIR.lamp, d = l.distanceTo(P.p); glows.put(l.x, l.y, l.z, .75 * f, .46 * f, .2 * f, 11 + d * .02); }
   { const wd = Math.hypot(P.p.x - WOOD.x, P.p.z - WOOD.z); if (wd < 620) { // lanterns, and the small pale things that blink between the trunks and are gone when you look
     for (const l of [...HUSH.lamps, ...HUSH.far]) { l.k = damp(l.k, l.lit || S.done ? 1 : 0, l.lit ? 3 : 6, dt); if (l.k > .02) { const f = l.k * (.9 + .1 * Math.sin(t * 7 + l.i * 3)); glows.put(l.at.x, l.at.y, l.at.z, 1.5 * f, .82 * f, .34 * f, 8); glows.put(l.at.x, l.at.y, l.at.z, .30 * f, .14 * f, .05 * f, 30); } if (S.stage === 'wood' && l === nextLamp()) { const d = l.at.distanceTo(P.p), b = .75 + .25 * Math.sin(t * 2.2); glows.put(l.at.x, l.at.y, l.at.z, .9 * b, .6 * b, .3 * b, 5 + d * .05); } }
     if (U.uWoodA.value > .2 && !S.done) for (const e of HUSH.eyes) { const dx = P.p.x - e.x, dz = P.p.z - e.z, d = Math.hypot(dx, dz), k = smooth(34, 62, d) * smooth(190, 120, d) * (Math.sin(t * .7 + e.ph) > -.3 && Math.sin(t * 3.1 + e.ph * 5) > -.96 ? 1 : 0) * U.uWoodA.value; e.k = damp(e.k || 0, k, 12, dt); if (e.k < .03) continue; const ux = dx / d, uz = dz / d; for (const s of [-1, 1]) glows.put(e.x + ux * e.r - uz * s * .62, e.y, e.z + uz * e.r + ux * s * .62, .75 * e.k, 1.05 * e.k, .8 * e.k, 1.15); } } }
@@ -2401,7 +2412,7 @@ function lights(dt) {
       puffs.add(qp, vel, 2.35 + Math.random() * 1.55, 1.85 + Math.random() * .7, sd, 1, { ax, rt, circ, bank: P.roll, v0: P.sp, drag: 1.78 + Math.random() * .28 });
     }
   }
-  vis.veil = S.wet * .30; puffs.update(dt);
+  spreadGlows(t); vis.veil = S.wet * .30; puffs.update(dt);
   glows.end();
 }
 
@@ -2441,7 +2452,7 @@ function step(dt) {
   for (let i = growers.length - 1; i >= 0; i--) { const g = growers[i]; g.t += dt; g.k += dt; if (g.k > .1 || g.t >= g.d) { g.k = 0; paintBloom(g.x, g.z, g.r * smooth(0, g.d, g.t)); } if (g.t >= g.d) growers.splice(i, 1); }
   if (maskDirty && (S.mt = (S.mt || 0) + dt) > .05) { maskTex.needsUpdate = true; maskDirty = false; S.mt = 0; }
   const pu = U.uPulse.value; pu.z += dt * 95; pu.w = Math.max(0, pu.w - dt * .42);
-  updateMood(dt); vis.hole = damp(vis.hole, vis.holeT || 0, vis.holeK || .16, dt); vis.mist = damp(vis.mist, vis.mistT ?? 1, .25, dt); vis.rain = damp(vis.rain, vis.rainT || 0, .7, dt); vis.bow = damp(vis.bow, vis.bowT || 0, .3, dt); U.uMistHole.value = vis.hole; U.uMistAmt.value = vis.mist; U.uRain.value = vis.bow; for (const m of mistMats) m.mesh.visible = vis.mist > .02;
+  if (STAGES[S.stage]) { turning(dt); spreading(dt); } updateMood(dt); vis.hole = damp(vis.hole, vis.holeT || 0, vis.holeK || .16, dt); vis.mist = damp(vis.mist, vis.mistT ?? 1, .25, dt); vis.rain = damp(vis.rain, vis.rainT || 0, .7, dt); vis.bow = damp(vis.bow, vis.bowT || 0, .3, dt); U.uMistHole.value = vis.hole; U.uMistAmt.value = vis.mist; U.uRain.value = vis.bow; for (const m of mistMats) m.mesh.visible = vis.mist > .02;
   rainMesh.visible = vis.rain > .02; rainMesh.userData.u.uO.value = vis.rain;
   { const c = camera.position, r = Math.hypot(c.x, c.z - 60), y = c.y - U.uDome.value * smooth(480, 40, r), k = smooth(510, 367, r) * smooth(vis.hole - 90, vis.hole + 60, r) * vis.mist * smooth(U.uMist.value.w + 9, U.uMist.value.w - 7, y); U.uCamMist.value = damp(U.uCamMist.value, S.stage === 'great' && S.gt < 16 ? lerp(.9, .42, smooth(3, 9, S.gt)) : k, 3, dt); }
   { const c = camera.position, k = smooth(225, 160, Math.hypot(c.x - WOOD.x, c.z - WOOD.z)) * smooth(125, 78, c.y); U.uWoodA.value = snapCam || cine ? k : damp(U.uWoodA.value, k, 2, dt); for (const m of HUSH.sheets) m.visible = U.uWoodA.value > .02; flowers.visible = U.uWoodA.value < .9; }
@@ -2461,7 +2472,7 @@ function hud(tg) {
   const wander = !cine && STAGES[S.stage] && S.stage !== 'launch' && S.stage !== 'title' && (S.t - (S.litT || 0) > 18) && !G2.goal;
   if (wander) { const n = nearestLight(); if (n) tg = n; }
   const m = $('mark'), gl = (G2.goal && !!G2.t) || wander; if (tg && !document.body.classList.contains('photo')) { tmp.copy(tg); if (gl) tmp.y += S.stage === 'canyon' ? 0 : 11; tmp.project(camera); const front = tmp.z < 1, w = innerWidth, h = innerHeight; let x = (tmp.x * .5 + .5) * w, y = (-tmp.y * .5 + .5) * h; if (!front) { x = w - x; y = h * .6; } const lab = wander ? 'A light nearby' : STAGES[S.stage].label ? STAGES[S.stage].label() : '', half = lab.length * 4.7 + 10, pad = 34, off = !front || x < pad || x > w - pad || y < 80 || y > (h > w ? h * .72 : h - 150); if (!front) x = x < w / 2 ? pad : w - pad; const cx = clamp(x, pad, w - pad); $('markL').textContent = lab; let minY = h > w ? 190 : 90, maxY = h > w ? h * .66 : h - 170; if (h > w) { const mh = Math.max(29, (m.firstElementChild.getBoundingClientRect().height || 58) / 2); minY = 112 + mh; const lift = el => { if (!el) return; const r = el.getBoundingClientRect(); if (r.height > 1 && r.width > 1) minY = Math.max(minY, r.bottom + 12 + mh); }; lift($('me')); if ($('hint').classList.contains('on')) lift($('hint')); if ($('teach').classList.contains('on')) lift($('teach')); if (document.body.classList.contains('learning')) lift($('noteach')); if ($('card').classList.contains('on')) lift($('card')); maxY = h * .62; if ($('line').classList.contains('on')) { const lr = $('line').getBoundingClientRect(); if (lr.height > 1) { if (lr.top < h * .5) minY = Math.max(minY, lr.bottom + 12 + mh); else maxY = Math.min(maxY, lr.top - 12 - mh); } } const actOn = document.querySelector('.act button.on'); if (actOn) { const ar = actOn.getBoundingClientRect(); if (ar.height > 1) maxY = Math.min(maxY, ar.top - 12 - mh); } if (maxY < minY) maxY = minY; } const cy = clamp(y, minY, maxY); m.style.transform = `translate(${cx}px,${cy}px)`; m.classList.add('on'); m.classList.toggle('wander', !!wander); const d = Math.hypot(tg.x - P.p.x, tg.z - P.p.z); m.style.opacity = off ? 1 : gl ? smooth(14, 30, d) : smooth(40, 120, d); $('arrow').style.transform = off ? `rotate(${Math.atan2(y - h / 2, x - w / 2) + Math.PI / 2}rad)` : 'rotate(180deg)'; $('markL').style.transform = `translateX(${clamp(cx, half, w - half) - cx}px)`; } else { m.classList.remove('on'); m.classList.remove('wander'); }
-  if (S.t - hudT > .25 || S.t < hudT) { hudT = S.t; const b = bloomPct(); $('ring').style.strokeDashoffset = 100 - b * 100; $('moodL').textContent = 'The valley is ' + moodWord(); $('cnt').textContent = `${S.seeds.size} / ${SEEDS.length} lights · wake the wind`; $('gustR').style.strokeDashoffset = 100 - S.breath * 100; }
+  if (S.t - hudT > .25 || S.t < hudT) { hudT = S.t; spreadHud(); $('gustR').style.strokeDashoffset = 100 - S.breath * 100; }
 }
 /* ===== resting: set down somewhere quiet, stay as long as you like, and let a breeze lift you off ===== */
 const RESTS = [
@@ -2483,7 +2494,7 @@ const W = { p: new V3(), yaw: 0, sp: 0, ph: 0, cy: 0, near: null };
 const turnTo = (a, b, k) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; };
 function restUI() {
   const st = STAGES[S.stage] && !cine && !S.lock && S.stage !== 'launch' && !document.body.classList.contains('photo'); document.body.classList.toggle('resting', !!R.on);
-  $('restB').classList.toggle('on', !!(st && !R.on && R.near)); $('flyB').classList.toggle('on', R.on && (R.ph === 'sit' || R.ph === 'walk')); $('walkB').classList.toggle('on', !!(R.on && R.on.walk && R.ph === 'sit')); $('flyB').textContent = R.ph === 'walk' ? 'Back to the sail' : 'Fly on';
+  $('restB').classList.toggle('on', !!(st && !R.on && R.near)); $('flyB').classList.toggle('on', R.on && (R.ph === 'sit' || R.ph === 'walk')); $('walkB').classList.toggle('on', !!(R.on && R.on.walk && R.ph === 'sit')); $('affB').classList.toggle('on', !!(R.on && R.ph === 'sit' && S.gifts)); $('flyB').textContent = R.ph === 'walk' ? 'Back to the sail' : 'Fly on';
 }
 function startRest(q) {
   if (!q || R.on || cine || S.lock) return; R.on = q; R.ph = 'in'; R.t = 0; R.from.copy(P.p); R.yaw0 = P.yaw; R.end.set(q.x, q.h + 1.5, q.z); const d = R.from.distanceTo(R.end); R.dur = clamp(d / 26, 2.8, 6.5);
@@ -2554,6 +2565,145 @@ addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyR') 
 /* supper smoke from a few chimneys: thin, pale, and leaning with the wind */
 const HEARTHS = HUTS.filter((_, i) => i % 5 === 2).slice(0, 9); let smokeT = 0;
 function smoke(dt) { smokeT -= dt; if (smokeT > 0) return; smokeT = .16; const d = Math.hypot(camera.position.x, camera.position.z + 740); if (d > 520 || puffs.L.length > 150) return; const q = HEARTHS[(Math.random() * HEARTHS.length) | 0], w = U.uBreeze.value; puffs.add(new V3(q[0], q[3] + q[2] * 2.35, q[1]), new V3(1.6 * w, 8.5, -2.4 * w), 1.7, 6.5); }
+/* ===== spreading: grass, light and love. What you wake by day is what shines by night ===== */
+const DAYLEN = 480, NIGHT0 = .75, MOONS = 6, PIPS = 3, GIFT = 20; // eight minutes to a day, the last quarter of it night; six nights from one full moon to the next
+S.clock = DAYLEN * .46; S.day = 0; S.spreads = 0; S.gifts = 0; S.sent = new Set(); S.holdSky = false;
+
+/* --- the turning of the days. The story keeps its own light; once the wind is home, time moves --- */
+MOODS.sink = mood({ el: .06, sun: hex(0xd98a80).multiplyScalar(.24), top: 0x172a49, mid: 0x3d4c70, hor: 0xa87f8c, ambS: 0x4a5c82, ambG: 0x3a3650, fogT: 0x7d7890, fog: .00052, cl: 0xb08d9c, cd: 0x424d6e, cover: .47, mist: 0x7488aa, glow: 0x54b4b4, night: .9, moon: .4, az: .2 });
+MOODS.moonlit = mood({ el: .38, sun: hex(0xa9c2ea).multiplyScalar(.56), top: 0x0f2040, mid: 0x294466, hor: 0x6d86a4, ambS: 0x4a6288, ambG: 0x30364e, fogT: 0x546c8a, fog: .00046, cl: 0xa9bcd8, cd: 0x31425f, cover: .42, mist: 0x5f7898, glow: 0x4a9aa0, night: 1, moon: 1, az: .40 });
+MOODS.moonless = mood({ el: .38, sun: hex(0x8fa8d8).multiplyScalar(.24), top: 0x0a152b, mid: 0x172a45, hor: 0x40566f, ambS: 0x415779, ambG: 0x2c3249, fogT: 0x32465f, fog: .00046, cl: 0x5d7190, cd: 0x1f2c44, cover: .34, mist: 0x3f5673, glow: 0x4a9aa0, night: 1, moon: 1, az: .40 });
+MOODS.turn = mood({ ...MOODS.clear }); for (const k in MU) MOODS.turn[k] = MOODS.clear[k].clone();
+const moonPhase = () => (S.day % MOONS) / MOONS, moonFull = () => .5 + .5 * Math.cos(moonPhase() * TAU); // 1 full, 0 dark
+const HOURS = [[0, 'dawn'], [.05, 'dawn'], [.15, 'morning'], [.28, 'morning'], [.36, 'clear'], [.54, 'clear'], [.62, 'gold'], [.68, 'gold'], [.735, 'dusk'], [.765, 'sink'], [.80, 'night'], [.955, 'night'], [.982, 'sink'], [1, 'dawn']];
+const _na = {}; for (const k in MU) _na[k] = new V3();
+function nightNow() { const f = moonFull(), a = MOODS.moonless, b = MOODS.moonlit; for (const k in MU) _na[k].copy(a[k]).lerp(b[k], f); for (const k of ['el', 'fog', 'cover', 'night', 'moon', 'az']) _na[k] = lerp(a[k], b[k], f); return _na; }
+function moonFace() { const p = STAGES[S.stage] && S.stage === 'free' ? moonPhase() : 0; U.uMoon.value.y = Math.cos(p * TAU); U.uMoon.value.z = p < .5 ? 1 : -1; }
+function turning(dt) {
+  moonFace(); if (S.stage !== 'free' || S.holdSky) return;
+  if (!cine) S.clock += dt; if (S.clock >= DAYLEN) { S.clock -= DAYLEN; S.day++; save(); }
+  const u = S.clock / DAYLEN, i = Math.max(1, HOURS.findIndex(h => h[0] > u)), A = HOURS[i - 1], B = HOURS[i], k = smooth(A[0], B[0], u), n = nightNow(), a = A[1] === 'night' ? n : MOODS[A[1]], b = B[1] === 'night' ? n : MOODS[B[1]], T = MOODS.turn;
+  for (const q in MU) T[q].copy(a[q]).lerp(b[q], k); for (const q of ['el', 'fog', 'cover', 'night', 'moon', 'az']) T[q] = lerp(a[q], b[q], k); moodName = 'turn';
+  if (u > .80 && u < .94 && !cine) { aside('night1', 'Night. Now we can see what you have lit.'); if (moonFull() < .1) aside('newmoon', 'No moon tonight. We have your lights.'); }
+}
+/* "Change the light" steps on to the next part of the day instead of stopping the clock */
+function nextLight() { const u = S.clock / DAYLEN, t = [.02, .20, .42, .64, .82].find(q => q > u + .01); if (t === undefined) { S.clock = DAYLEN * .02; S.day++; } else S.clock = DAYLEN * t; S.holdSky = false; }
+
+/* --- what can be lit, and who can be loved --- */
+const KINDS = { grow: { n: 'Growth', c: '#8fd19a' }, light: { n: 'Light', c: '#ffd27a' }, love: { n: 'Love', c: '#ff9d8c' } }; // one more kind is one more line here, one ring in the corner, and things that carry it
+const THINGS = []; // { id, kind, n: name, at() position, r: how near, h: how low, lamps: [[x, y, z, size]], pool: how far its light lies, v: 0..3 }
+{
+  const add = o => THINGS.push({ v: 0, t: -99, d: 0, out: true, ph: THINGS.length * 1.7, kind: 'light', lamps: [], pool: 34, r: 60, h: 60, ...o, at: o.at || (() => o.p) });
+  MILLS.forEach((m, i) => { const u = m.userData, p = new V3(u.x, u.h, u.z); add({ id: 'mill' + i, n: i ? 'The far windmill' : 'The windmill', p, r: 52, h: 46, pool: 44, lamps: [[u.x, u.h + 7.5, u.z, 13], [u.x, u.h - 4, u.z, 8]] }); });
+  add({ id: 'harbor', n: 'The harbor lamps', p: new V3(STAIR.x, 10, STAIR.z - 5), r: 60, h: 45, pool: 30 });
+  add({ id: 'beacon', n: 'The harbor light', p: STAIR.lamp.clone(), r: 55, h: 45, pool: 46, lamps: [[STAIR.lamp.x, STAIR.lamp.y, STAIR.lamp.z, 15]] });
+  // the houses share their light by the neighborhood
+  const quarters = (id, names, L, r) => { const C = [L[0]]; while (C.length < names.length) C.push(L.reduce((b, q) => { const d = Math.min(...C.map(c => Math.hypot(c[0] - q[0], c[2] - q[2]))); return d > b[0] ? [d, q] : b; }, [-1])[1]); const G = C.map(() => []); for (const q of L) { let b = 0; C.forEach((c, i) => { if (Math.hypot(c[0] - q[0], c[2] - q[2]) < Math.hypot(C[b][0] - q[0], C[b][2] - q[2])) b = i; }); G[b].push(q); }
+    G.forEach((g, i) => { const p = new V3(); for (const q of g) p.add(tmp.set(q[0], q[1], q[2])); p.multiplyScalar(1 / g.length); add({ id: id + i, n: names[i], p, r, h: 60, homes: g, pool: 24 }); }); };
+  quarters('sill', ['The bell quarter', 'The windy terraces', 'The far terraces', 'The highest houses', 'The washing terraces'], HUTS.map(q => [q[0], q[3] + 3, q[1]]), 62);
+  quarters('stair', ['The painted houses', 'The harbor houses', 'The upper steps'], TOWN.houses.map(q => [q.x, q.top - 5, q.z]), 46);
+  { const q = SECRETS[3]; add({ id: 'nest', n: 'The lantern nest', p: new V3(q.x, q.h + 5, q.z), r: 55, h: 60, pool: 42, lamps: [[q.x, q.h + 6, q.z, 14]] }); }
+  // glow bugs, asleep in the grass until somebody flies low over them
+  const r = rng(8181), spots = []; for (let k = 0; k < 4000 && spots.length < 14; k++) { const x = (r() - .5) * 1960, z = (r() - .5) * 1960, h = heightAt(x, z); if (Math.hypot(x, z) > 1010 || h < 2.5 || h > 120 || Math.hypot(x, z - 60) < 470 || Math.hypot(x - WOOD.x, z - WOOD.z) < 240 || town(x, z) || spots.some(q => Math.hypot(q[0] - x, q[1] - z) < 235)) continue; let s = 0; for (let a = 0; a < 6; a++) s = Math.max(s, Math.abs(heightAt(x + Math.cos(a) * 12, z + Math.sin(a) * 12) - h)); if (s > 5) continue; spots.push([x, z]);
+    const L = []; for (let i = 0; i < 9; i++) { const a = i * 2.4, R = 3 + 4.4 * Math.sqrt(i), X = x + Math.cos(a) * R, Z = z + Math.sin(a) * R; L.push([X, heightAt(X, Z) + 1.6 + r() * 2.6, Z, 2.2 + r()]); } add({ id: 'bugs' + (spots.length - 1), n: 'Glow bugs', bugs: L, p: new V3(x, h + 3, z), r: 46, h: 42, pool: 36 }); }
+  add({ id: 'tideback', n: 'The tideback', at: () => great.pos, r: 150, h: 150, pool: 0, when: () => S.done });
+  // people
+  FOLK.forEach((f, i) => add({ id: 'folk' + i, kind: 'love', n: ['The step counter', 'The child on the stair', 'The washing keeper', 'The bell tuner', 'The child on the terrace'][i], f, at: () => f.g.position, r: 42, h: 32, pool: 18 }));
+  RINGERS.forEach((f, i) => add({ id: 'ring' + i, kind: 'love', n: ['The bell ringer', 'The second ringer', 'The smallest ringer'][i], f, at: () => f.g.position, r: 46, h: 36, pool: 15 }));
+}
+const THING = Object.fromEntries(THINGS.map(q => [q.id, q])), valueOf = id => THING[id] ? THING[id].v / PIPS : 0;
+const meter = k => { if (k === 'grow') return bloomPct(); let a = 0, n = 0; for (const q of THINGS) if (q.kind === k) { a += q.v; n += PIPS; } return a / n; };
+
+/* the pools of color on the ground */
+const LAMPS = new Uint8Array(MASKN * MASKN * 4), lampTex = new THREE.DataTexture(LAMPS, MASKN, MASKN, THREE.RGBAFormat); lampTex.magFilter = lampTex.minFilter = THREE.LinearFilter; U.uLamp.value = lampTex;
+const POOL = { light: [1, .60, .22], bugs: [.62, .95, .32], love: [1, .42, .34] };
+function paintLamps() {
+  LAMPS.fill(0); const k = MASKN / SIZE;
+  const pool = (x, z, r, c, a) => { const cx = (x / SIZE + .5) * MASKN - .5, cz = (z / SIZE + .5) * MASKN - .5, R = r * k + 1; for (let j = Math.max(0, Math.ceil(cz - R)); j <= Math.min(MASKN - 1, cz + R); j++) for (let i = Math.max(0, Math.ceil(cx - R)); i <= Math.min(MASKN - 1, cx + R); i++) { const d = Math.hypot(i - cx, j - cz) / R; if (d >= 1) continue; const q = (j * MASKN + i) * 4, w = 255 * a * (1 - d) * (1 - d); for (let e = 0; e < 3; e++) LAMPS[q + e] = Math.max(LAMPS[q + e], w * c[e]); } };
+  for (const q of THINGS) { if (!q.v || !q.pool) continue; const p = q.at(), a = .35 + .65 * q.v / PIPS, c = POOL[q.bugs ? 'bugs' : q.kind]; if (q.homes) for (const h of q.homes) pool(h[0], h[2], q.pool, c, a * .8); else pool(p.x, p.z, q.pool * (.7 + .3 * q.v / PIPS), c, a); }
+  lampTex.needsUpdate = true;
+}
+paintLamps();
+
+/* --- one spread, of any kind. Twenty of them, and the valley has something to say to you --- */
+const AFFIRM = [
+  'Something woke up today just because you passed near it.',
+  'You do not have to be loud to be felt.',
+  'You are allowed to arrive slowly.',
+  'Small light is still light. Ask anyone who has stood in the dark.',
+  'Someone is steadier today because of you. They may not have said so.',
+  'You have carried more than you let on. Set a little of it down.',
+  'Nothing that grows does it all in one season.',
+  'You can begin again as many times as the tide does.',
+  'The way you notice things is a kind of love.',
+  'You are not late. The sky has never once checked the time.',
+  'What you gave away is still warm.',
+  'You can be tired and still be wonderful.',
+  'There is room for you here, exactly the size you are.',
+  'Whatever went quiet in you is only sleeping.',
+  'Even the moon goes dark for a night, and nobody calls it finished.',
+  'You were kind when no one was counting. I was counting.',
+  'You are easier to love than you think.',
+  'Wherever you land, something will be glad of it.'
+];
+function spread(kind, thing) {
+  S.spreads++; S.spk = S.spk || {}; S.spk[kind] = S.t; if (thing) S.chip = { n: thing.n, k: kind, v: thing.v, t: S.t + 4 };
+  const due = Math.min(AFFIRM.length, Math.floor(S.spreads / GIFT)); if (due > S.gifts) S.giftDue = due;
+}
+/* it waits for a quiet moment, so it never talks over the story */
+function gifts() {
+  if (!(S.giftDue > S.gifts) || cine || S.lock || sayQ.length || sayT > 0 || S.t - sayLast < 7 || hintT > 0) return;
+  const i = S.gifts++; sayQ.push(asLine(AFFIRM[i], 'Affirmation', 'gift')); sound.chord(); $('pause').classList.add('unread'); track('affirmation', { n: S.gifts, stage: S.stage }); save();
+}
+function touch(q) {
+  q.t = S.t; q.out = false; if (q.v < PIPS) { q.v++; paintLamps(); } else if (S.day > q.d) q.d = S.day; else return; q.d = Math.max(q.d, S.day);
+  const p = q.at(), love = q.kind === 'love'; spread(q.kind, q); sound.note(love ? 1 + q.v : 3 + q.v); if (q.id !== 'tideback') burst(love ? tmp.copy(p).setY(p.y + 3).clone() : p.clone(), love ? 7 : 10, love ? [1, .55, .46] : q.bugs ? [.75, 1, .4] : [1, .8, .42], love ? 4 : 7, 1.2);
+}
+function spreading(dt) {
+  gifts(); S.spt = (S.spt || 0) - dt; if (S.spt > 0 || cine || S.lock || S.stage === 'launch') return; S.spt = .18;
+  const pct = Math.floor(bloomPct() * 100); if (S.gp === undefined) S.gp = pct; if (pct > S.gp) { S.gp = pct; if (!(S.t - (S.gpT ?? -9) < 4)) { S.gpT = S.t; spread('grow'); } }
+  if (R.on && R.ph !== 'walk') return; const foot = R.ph === 'walk', me = foot ? W.p : P.p;
+  for (const q of THINGS) { if (q.when && !q.when()) continue; const p = q.at(), d = Math.hypot(p.x - me.x, p.z - me.z), r = foot && q.kind === 'love' ? 8.5 : foot ? q.r * .3 : q.r; if (d > r * 1.35) q.out = true; if (d < r && Math.abs(p.y - me.y) < q.h && q.out && S.t - q.t > 9) { touch(q); break; } }
+}
+/* what shows of it: little by day, a great deal by night */
+function spreadGlows(t) {
+  const N = U.uNight.value, c = camera.position; if (S.stage === 'title' || S.stage === 'intro') return; const deep = 1 - U.uDeep.value;
+  for (const q of THINGS) {
+    const p = q.at(), d = c.distanceTo(p), v = q.v / PIPS; if (d > 900 || (!q.bugs && !q.v)) continue; const far = smooth(900, 620, d);
+    if (q.bugs) { const near = v ? far : smooth(lerp(170, 420, N), lerp(90, 260, N), d), b = (v ? .12 + .3 * v : .10) + N * (v ? .35 + .75 * v : .16); q.bugs.forEach((l, i) => { if (i >= 5 + q.v * 1.4) return; const w = .55 + .45 * Math.sin(t * (1.1 + i % 3 * .3) + i * 2.1 + q.ph), k = b * w * near * deep; glows.put(l[0] + Math.sin(t * .5 + i) * 1.6, l[1] + Math.sin(t * .8 + i * 1.3) * .8, l[2] + Math.cos(t * .43 + i * 2) * 1.6, .72 * k, 1.05 * k, .36 * k, l[3] * (1 + N * .5) + d * .006); }); continue; }
+    if (q.f) { if (d > 420 || !q.f.g.visible) continue; const s = q.f.g.scale.x, a = q.f.g.rotation.y, k = (.12 + .9 * N) * v * smooth(420, 300, d); glows.put(p.x + Math.cos(a) * .55 * s, p.y + 1.05 * s, p.z - Math.sin(a) * .55 * s, 1.1 * k, .52 * k, .40 * k, 3.4 + d * .012); continue; }
+    const k = (.10 + .95 * N) * (.3 + .7 * v) * far * deep * (.94 + .06 * Math.sin(t * 2.3 + q.ph)); for (const l of q.lamps) { glows.put(l[0], l[1], l[2], 1.05 * k, .66 * k, .28 * k, l[3] + d * .012); }
+    if (q.homes && N > .05) for (let i = 0; i < q.homes.length; i += Math.ceil(q.homes.length / 6)) { const h = q.homes[i]; glows.put(h[0], h[1], h[2], .5 * k, .29 * k, .12 * k, 11); }
+  }
+}
+
+/* --- three small rings in the corner, and the Affirmations page of the Journal --- */
+const pipsOf = v => '●'.repeat(v) + '○'.repeat(PIPS - v);
+function spreadHud() {
+  for (const k in KINDS) { $('r-' + k).style.strokeDashoffset = 100 - meter(k) * 100; $('m-' + k).classList.toggle('up', S.t - (S.spk && S.spk[k] || -9) < 1.2); }
+  const c = S.chip && S.chip.t > S.t ? S.chip : null, left = GIFT - S.spreads % GIFT; $('moodL').textContent = c ? c.n : 'The valley is ' + moodWord();
+  $('cnt').textContent = c ? `${KINDS[c.k].n} ${pipsOf(c.v)}` : S.gifts >= AFFIRM.length ? `${S.seeds.size} / ${SEEDS.length} lights` : `${GIFT - left} / ${GIFT} to an affirmation`;
+}
+function renderAffirm() {
+  $('affM').innerHTML = ''; for (const k in KINDS) { const p = Math.round(meter(k) * 100), d = document.createElement('div'); d.className = 'mrow'; d.innerHTML = `<span>${KINDS[k].n}</span><i><b style="width:${p}%;background:${{ grow: '#5f9f62', light: '#d99a2b', love: '#d9654f' }[k]}"></b></i><em>${p}%</em>`; $('affM').append(d); }
+  const L = $('affList'), n = S.gifts, left = GIFT - S.spreads % GIFT; L.innerHTML = ''; $('affNext').textContent = n >= AFFIRM.length ? 'You have every one I know. They are yours to give.' : `${left} more to wake, light or greet, and the valley has something to tell you.`;
+  for (let i = n - 1; i >= 0; i--) { const d = document.createElement('article'), b = document.createElement('button'), p = document.createElement('p'); d.className = 'jcard gift'; p.textContent = AFFIRM[i]; b.type = 'button'; b.textContent = S.sent.has(i) ? 'Send again' : 'Send to someone'; b.onclick = () => sendAffirm(i, b); d.append(p, b); L.append(d); }
+}
+/* the player picks who it goes to and presses send in their own phone's share sheet; the game never sends anything by itself */
+async function sendAffirm(i, b) {
+  const text = `“${AFFIRM[i]}”`, url = location.origin + '/', done = w => { b.textContent = w; if (!S.sent.has(i)) { S.sent.add(i); spread('love'); save(); } track('affirmation_send', { n: i + 1 }); };
+  try { if (navigator.share) { await navigator.share({ text, url }); done('Sent'); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text + '\n' + url); done('Copied. Paste it to someone.'); } catch { b.textContent = 'This browser would not share it.'; }
+}
+$('affB').onclick = () => { $('affB').blur(); pause(true); showTab('a'); };
+
+/* --- keeping it --- */
+function saveSpread() { return { n: S.spreads, g: S.gifts, c: Math.round(S.clock), d: S.day, sent: [...S.sent], v: Object.fromEntries(THINGS.filter(q => q.v).map(q => [q.id, [q.v, q.d]])) }; }
+function restoreSpread(o) {
+  o = o && typeof o === 'object' ? o : {}; const num = (v, d) => Number.isFinite(+v) && +v >= 0 ? +v : d;
+  S.spreads = num(o.n ?? 0, 0) | 0; S.gifts = Math.min(AFFIRM.length, num(o.g ?? 0, 0) | 0); S.clock = num(o.c ?? S.clock, S.clock) % DAYLEN; S.day = num(o.d ?? 0, 0) | 0; S.sent = new Set(Array.isArray(o.sent) ? o.sent.filter(i => AFFIRM[i]) : []); S.gp = undefined;
+  for (const q of THINGS) { const e = o.v && o.v[q.id]; q.v = Array.isArray(e) ? Math.min(PIPS, num(e[0], 0) | 0) : 0; q.d = Array.isArray(e) ? num(e[1], 0) | 0 : 0; } paintLamps();
+}
 /* ===== first flight: steer, a light, a gust. Skippable, replayable ===== */
 let invert = false; try { invert = localStorage.getItem('wind-invert') === '1'; } catch { }
 const climbIn = () => invert ? -input.y : input.y;
@@ -2782,10 +2932,10 @@ setInvert(invert, true); $('inv').onclick = () => { setInvert(!invert); $('inv')
 const sndText = v => { press('snd', v); press('snd2', v); $('snd2').querySelector('span').textContent = v ? 'Sound: on' : 'Sound: off'; }; sndText(true);
 $('snd').onclick = () => { sndText(sound.toggle()); $('snd').blur(); }; $('snd2').onclick = () => sndText(sound.toggle());
 $('pic').onclick = () => { photo(true); $('pic').blur(); };
-$('skyb').onclick = () => { const l = ['clear', 'gold', 'dusk', 'dawn', 'morning']; S.sky = (S.sky + 1) % 5; setMood(l[S.sky]); $('skyb').blur(); };
+$('skyb').onclick = () => { if (S.stage === 'free') nextLight(); else { const l = ['clear', 'gold', 'dusk', 'night', 'dawn', 'morning']; S.sky = (S.sky + 1) % 6; setMood(l[S.sky]); } $('skyb').blur(); };
 $('replayL').onclick = () => { replayFirstFlight(); };
-function showTab(j) { $('tabJ').setAttribute('aria-selected', j); $('tabS').setAttribute('aria-selected', !j); $('journalPane').hidden = !j; $('settingsPane').hidden = j; if (j) $('pause').classList.remove('unread'); }
-$('tabJ').onclick = () => showTab(true); $('tabS').onclick = () => showTab(false);
+function showTab(j) { const k = j === 'a' ? 'a' : j ? 'j' : 's'; for (const [t, id, pane] of [['j', 'tabJ', 'journalPane'], ['a', 'tabA', 'affPane'], ['s', 'tabS', 'settingsPane']]) { $(id).setAttribute('aria-selected', t === k); $(pane).hidden = t !== k; } if (k === 'a') renderAffirm(); if (k !== 's') $('pause').classList.remove('unread'); }
+$('tabJ').onclick = () => showTab(true); $('tabA').onclick = () => showTab('a'); $('tabS').onclick = () => showTab(false);
 function journalPlace(e) {
   const who = String(e && e.who || '').trim();
   if (!who || who === 'The Valley' || who === 'Field Note') return '';
@@ -2857,7 +3007,7 @@ function releaseSim() { last = performance.now(); held = false; sound.pause(paus
 function frame(now) { requestAnimationFrame(frame); const ms = now - last; last = now; if (document.hidden || paused || held) return; measure(ms); const d = Math.min(.05, ms / 1000), late = Math.min(.5, ms / 1000) - d; if (late > 0) { sayT -= late; if (hintT > .1) hintT = Math.max(.1, hintT - late); } step(d); draw(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) holdSim(); else releaseSim(); }); addEventListener('pagehide', save); setInterval(() => { if (!TEST) save(); }, 15000);
 window.claude?.hot?.snapshot?.(() => (STAGES[S.stage] ? snapshot() : null));
-if (TEST) { window.G = { pause, get paused() { return paused; }, get last() { return last; }, get held() { return held; }, HUSH, STAIR, TOWN, stairV, get invert() { return invert; }, teach, setInvert, cam: camera, snapshot, CITY, renderer, shotCam(e, l) { camera.position.copy(e); camera.up.set(0, 1, 0); camera.lookAt(l); camera.updateMatrixWorld(); draw(); }, yardScene, towerScene, RESTS, R, W, FOLK, YARD, startRest, endRest, startWalk, grow, snapMood: () => updateMood(0, true), G2, L, finishLesson, replayFirstFlight, JOURNAL, get mossa() { return mossa; }, SECRETS, RIVERS, S, P, U, vis, input, step, draw, go, begin, restore, STAGES, get cine() { return cine; }, bloomPct, skip, heightAt, BEASTS, moodWord, setMood, sound, MILLS, valleyBreeze, craft, puffs, info: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls }), run(n, dt = 1 / 30) { for (let i = 0; i < n; i++) step(dt); draw(); } }; }
+if (TEST) { window.G = { THINGS, AFFIRM, touch, spread, moonFull, nextLight, restoreSpread, saveSpread, DAYLEN, MOODS, pause, get paused() { return paused; }, get last() { return last; }, get held() { return held; }, HUSH, STAIR, TOWN, stairV, get invert() { return invert; }, teach, setInvert, cam: camera, snapshot, CITY, renderer, shotCam(e, l) { camera.position.copy(e); camera.up.set(0, 1, 0); camera.lookAt(l); camera.updateMatrixWorld(); draw(); }, yardScene, towerScene, RESTS, R, W, FOLK, YARD, startRest, endRest, startWalk, grow, snapMood: () => updateMood(0, true), G2, L, finishLesson, replayFirstFlight, JOURNAL, get mossa() { return mossa; }, SECRETS, RIVERS, S, P, U, vis, input, step, draw, go, begin, restore, STAGES, get cine() { return cine; }, bloomPct, skip, heightAt, BEASTS, moodWord, setMood, sound, MILLS, valleyBreeze, craft, puffs, info: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls }), run(n, dt = 1 / 30) { for (let i = 0; i < n; i++) step(dt); draw(); } }; }
 step(.016); draw(); body.classList.remove('loading'); body.classList.add('title');
 if (!TEST) requestAnimationFrame(t => { last = t; frame(t); }); else vis.fade = 1;
 window.__ready = true;

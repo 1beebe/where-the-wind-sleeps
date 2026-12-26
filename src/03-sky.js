@@ -18,7 +18,12 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(5000, 32, 20), mat({
  if(uNight>.01){vec2 q=d.xz/(d.y+.4)*5.;vec2 c=floor(q*9.);float r=fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);vec2 f=fract(q*9.)-.5-.3*vec2(sin(r*40.),cos(r*70.));float st=step(.86,r)*smoothstep(.12,.0,length(f))*(.6+.4*sin(uTime*2.+r*90.));col+=vec3(1.,.95,.85)*st*uNight*smoothstep(.08,.4,d.y);
   float au=texture2D(uNoise,vec2(d.x*.6+uTime*.004,d.z*.25)).r;float cur=pow(texture2D(uNoise,vec2(d.x*1.3+au*.4,uTime*.006)).g,2.);col+=mix(vec3(.2,.9,.7),vec3(.9,.4,.6),y)*cur*smoothstep(.12,.35,d.y)*smoothstep(.95,.5,d.y)*uNight*.55;}
  // sun
- col+=uSunCol*(smoothstep(.99935,.9997,s)*1.6+pow(s,700.)*.8)*(1.-uCamMist);
+ col+=uSunCol*(smoothstep(.99935,.9997,s)*1.6+pow(s,700.)*.8)*(1.-uCamMist)*(1.-uMoon.x);
+ // the moon: uMoon.y runs from 1 (full) to -1 (dark), uMoon.z is the side the shadow comes from
+ if(uMoon.x>.01&&s>.9){vec3 mr=normalize(cross(vec3(0.,1.,0.),uSun)),mu=cross(uSun,mr);vec2 q=vec2(dot(d,mr),dot(d,mu))/.050;float r=length(q);float full=uMoon.y*.5+.5;
+  float disc=smoothstep(1.,.95,r),edge=uMoon.y*sqrt(max(1.-q.y*q.y,0.));float litm=smoothstep(-.05,.07,edge-q.x*uMoon.z);float sea=smoothstep(.42,.62,texture2D(uNoise,q*.10+.21).r);
+  vec3 face=mix(vec3(.13,.17,.25),vec3(1.,.96,.84)*mix(1.,.80,sea),litm);col=mix(col,face,disc*uMoon.x*(1.-uCamMist));
+  col+=vec3(.55,.66,.80)*(pow(max(1.-r*.16,0.),3.)*.30+pow(max(1.-r*.42,0.),2.)*.22)*(1.-disc)*full*uMoon.x*(1.-uCamMist);}
  // two decks of painted cloud
  vec2 uv=d.xz/(d.y+.10);float fade=smoothstep(.015,.16,d.y);
  vec2 o=uSun.xz*.018;
@@ -32,7 +37,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(5000, 32, 20), mat({
  // the great painted clouds
  {vec4 g=ringAt(d,1.);col=mix(col,g.rgb,g.a);}
  // rainbow after the rain
- if(uRain>.01){float ang=acos(clamp(dot(d,-uSun*vec3(1.,-.05,1.)/length(uSun*vec3(1.,.05,1.))),-1.,1.));float q=(ang-.68)/.085;vec3 rb=clamp(vec3(1.-abs(q-.85)*2.2,1.-abs(q-.5)*2.4,1.-abs(q-.15)*2.4),0.,1.);col+=rb*.34*uRain*smoothstep(-.02,.1,d.y);}
+ if(uRain*(1.-uNight)>.01){float ang=acos(clamp(dot(d,-uSun*vec3(1.,-.05,1.)/length(uSun*vec3(1.,.05,1.))),-1.,1.));float q=(ang-.68)/.085;vec3 rb=clamp(vec3(1.-abs(q-.85)*2.2,1.-abs(q-.5)*2.4,1.-abs(q-.15)*2.4),0.,1.);col+=rb*.34*uRain*(1.-uNight)*smoothstep(-.02,.1,d.y);}
  vec3 mc=mix(uMistCol,uMistGlow,.45)+uSunCol*pow(s,4.)*.3;col=mix(col,mc,uCamMist*smoothstep(.9,-.1,d.y));col=mix(col,woodMist(d),uWoodA*smoothstep(.85,.05,d.y));col*=mix(vec3(1.),vec3(.13,.18,.23)*(.75+.6*smoothstep(-.3,.9,d.y)),uDeep);`
 }));
 sky.renderOrder = 3; /* last of the solid things, so hidden sky costs nothing */ sky.frustumCulled = false; scene.add(sky);
@@ -116,7 +121,7 @@ for (const [lvl, sc, ro] of [[0, 1, 4], [7, 1.7, 5]]) {
 }
 
 /* moods of light. The story moves through them. */
-const mood = (o) => { const r = {}; for (const k in o) r[k] = typeof o[k] === 'number' && o[k] > 255 ? hex(o[k]) : o[k]; return r; };
+const mood = (o) => { const r = { moon: 0, az: 0 }; for (const k in o) r[k] = typeof o[k] === 'number' && o[k] > 255 ? hex(o[k]) : o[k]; return r; };
 const MOODS = {
   dawn: mood({ el: .23, sun: hex(0xffb070).multiplyScalar(1.0), top: 0x296687, mid: 0x85b7b7, hor: 0xf9c99c, ambS: 0x6b889c, ambG: 0x65505a, fogT: 0xe8c0a4, fog: .00044, cl: 0xffeccb, cd: 0xb8949f, cover: .5, mist: 0xeed5c4, glow: 0xa4d5ce, night: 0 }),
   morning: mood({ el: .52, sun: hex(0xfff0c8).multiplyScalar(.80), top: 0x266094, mid: 0x86c3d1, hor: 0xe6eed5, ambS: 0x7396a7, ambG: 0x5c6458, fogT: 0xaacdd9, fog: .00043, cl: 0xffffff, cd: 0x7190b2, cover: .5, mist: 0xeaf3ec, glow: 0x8ed8ca, night: 0 }),
@@ -127,14 +132,14 @@ const MOODS = {
 // the very first light: a low sun, deep shadow, one great lit cloud
 MOODS.first = mood({ el: .15, sun: hex(0xffa25c).multiplyScalar(1.18), top: 0x14395b, mid: 0x54909f, hor: 0xf7ba86, ambS: 0x516c88, ambG: 0x4a3c50, fogT: 0xd0a08e, fog: .00046, cl: 0xffe2b4, cd: 0x7f6a8c, cover: .45, mist: 0xd9b0a6, glow: 0x8fb8c4, night: .12 });
 // moonlight through old trees: near-black teal, a pale green glow behind it
-MOODS.wood = mood({ el: .34, sun: hex(0xc4ead2).multiplyScalar(.62), top: 0x0f2735, mid: 0x224e55, hor: 0x94bfa9, ambS: 0x34545c, ambG: 0x232c36, fogT: 0x679894, fog: .0006, cl: 0x9cc6bc, cd: 0x274850, cover: .5, mist: 0xa4ccb8, glow: 0x549890, night: .8 });
-MOODS.night = mood({ el: .16, sun: hex(0x9fb4d8).multiplyScalar(.42), top: 0x11213b, mid: 0x2e4462, hor: 0x717f98, ambS: 0x44587a, ambG: 0x2f3348, fogT: 0x586c86, fog: .0007, cl: 0x9db0cc, cd: 0x33425e, cover: .5, mist: 0x5f7898, glow: 0x4a9aa0, night: 1 });
-const moodNow = { el: .23, fog: .0005, cover: .5, night: 0 }; let moodName = 'dawn';
+MOODS.wood = mood({ el: .34, sun: hex(0xc4ead2).multiplyScalar(.62), top: 0x0f2735, mid: 0x224e55, hor: 0x94bfa9, ambS: 0x34545c, ambG: 0x232c36, fogT: 0x679894, fog: .0006, cl: 0x9cc6bc, cd: 0x274850, cover: .5, mist: 0xa4ccb8, glow: 0x549890, night: .8, moon: 1 });
+MOODS.night = mood({ el: .16, sun: hex(0x9fb4d8).multiplyScalar(.42), top: 0x11213b, mid: 0x2e4462, hor: 0x717f98, ambS: 0x44587a, ambG: 0x2f3348, fogT: 0x586c86, fog: .0007, cl: 0x9db0cc, cd: 0x33425e, cover: .5, mist: 0x5f7898, glow: 0x4a9aa0, night: 1, moon: 1 });
+const moodNow = { el: .23, fog: .0005, cover: .5, night: 0, moon: 0, az: 0 }; let moodName = 'dawn';
 const MU = { sun: 'uSunCol', top: 'uTop', mid: 'uMid', hor: 'uHor', ambS: 'uAmbS', ambG: 'uAmbG', fogT: 'uFogTint', cl: 'uCloudL', cd: 'uCloudD', mist: 'uMistCol', glow: 'uMistGlow' };
 function updateMood(dt, snap) {
   const m = MOODS[moodName], k = snap ? 1 : 1 - Math.exp(-dt * .35);
   for (const q in MU) U[MU[q]].value.lerp(m[q], k);
-  for (const q of ['el', 'fog', 'cover', 'night']) moodNow[q] = lerp(moodNow[q], m[q], k);
-  U.uFog.value = moodNow.fog; U.uCover.value = moodNow.cover; U.uNight.value = moodNow.night;
-  const a = Math.atan2(-.5, .75), e = moodNow.el; U.uSun.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+  for (const q of ['el', 'fog', 'cover', 'night', 'moon', 'az']) moodNow[q] = lerp(moodNow[q], m[q], k);
+  U.uFog.value = moodNow.fog; U.uCover.value = moodNow.cover; U.uNight.value = moodNow.night; U.uMoon.value.x = moodNow.moon;
+  const a = Math.atan2(-.5, .75) + moodNow.az, e = moodNow.el; U.uSun.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
 }

@@ -18,7 +18,7 @@ const W = { p: new V3(), yaw: 0, sp: 0, ph: 0, cy: 0, near: null };
 const turnTo = (a, b, k) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; };
 function restUI() {
   const st = STAGES[S.stage] && !cine && !S.lock && S.stage !== 'launch' && !document.body.classList.contains('photo'); document.body.classList.toggle('resting', !!R.on);
-  $('restB').classList.toggle('on', !!(st && !R.on && R.near)); $('flyB').classList.toggle('on', R.on && (R.ph === 'sit' || R.ph === 'walk')); $('walkB').classList.toggle('on', !!(R.on && R.on.walk && R.ph === 'sit')); $('flyB').textContent = R.ph === 'walk' ? 'Back to the sail' : 'Fly on';
+  $('restB').classList.toggle('on', !!(st && !R.on && R.near)); $('flyB').classList.toggle('on', R.on && (R.ph === 'sit' || R.ph === 'walk')); $('walkB').classList.toggle('on', !!(R.on && R.on.walk && R.ph === 'sit')); $('affB').classList.toggle('on', !!(R.on && R.ph === 'sit' && S.gifts)); $('flyB').textContent = R.ph === 'walk' ? 'Back to the sail' : 'Fly on';
 }
 function startRest(q) {
   if (!q || R.on || cine || S.lock) return; R.on = q; R.ph = 'in'; R.t = 0; R.from.copy(P.p); R.yaw0 = P.yaw; R.end.set(q.x, q.h + 1.5, q.z); const d = R.from.distanceTo(R.end); R.dur = clamp(d / 26, 2.8, 6.5);

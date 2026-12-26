@@ -44,7 +44,7 @@ const U = {
   uCloudL: { value: new V3() }, uCloudD: { value: new V3() }, uCover: { value: .5 },
   uMistCol: { value: new V3() }, uMistGlow: { value: new V3() },
   uMist: { value: new THREE.Vector4(0, 60, 510, 24) }, uMistAmt: { value: 1 }, uCamMist: { value: 0 }, uMistHole: { value: 0 }, uDome: { value: 72 }, uHump: { value: new THREE.Vector4(0, 60, 120, 0) }, uHumpS: { value: new THREE.Vector2(1.5, 0) }, uDeep: { value: 0 }, uEye: { value: 0 }, uEyeP: { value: new THREE.Vector3() }, uBlow: { value: 0 }, uShade: { value: new THREE.Vector4(0, 60, 2.9, 0) },
-  uNight: { value: 0 }, uRain: { value: 0 },
+  uNight: { value: 0 }, uRain: { value: 0 }, uMoon: { value: new THREE.Vector3(0, 1, 1) }, uLamp: { value: null },
   uH: { value: null }, uBake: { value: null }, uMask: { value: null }, uNoise: { value: null }, uLeaf: { value: null }, uYaw: { value: 0 }, uWoodA: { value: 0 },
   uPlayer: { value: new V3() }, uSpeed: { value: 0 }, uFocus: { value: new V3() }, uWind: { value: 0 }, uBreeze: { value: 0 }, uPGust: { value: 0 }, uPulse: { value: new THREE.Vector4(0, 0, 0, 0) }, uFurrow: { value: null }, uMow: { value: 0 }, uMowAt: { value: new THREE.Vector2() },
   uSunMap: { value: null }, uSunM: { value: new THREE.Matrix4() }, uSunOn: { value: 0 },
@@ -57,7 +57,7 @@ precision highp float; precision highp int; precision highp sampler2D;
 uniform float uYaw,uWoodA;uniform vec4 uShade,uHump;uniform vec2 uHumpS;uniform float uBlow,uDome,uDeep,uEye;uniform vec3 uEyeP;uniform float uTime,uFog,uCover,uMistAmt,uCamMist,uNight,uSpeed,uWind,uBreeze,uPGust,uRain,uMistHole,uMow;
 uniform vec3 uSun,uSunCol,uTop,uMid,uHor,uAmbS,uAmbG,uFogTint,uCloudL,uCloudD,uMistCol,uMistGlow,uPlayer,uFocus;
 uniform vec4 uMist,uPulse;uniform vec2 uMowAt;
-uniform sampler2D uH,uBake,uMask,uNoise,uFurrow,uLeaf,uReflect;
+uniform sampler2D uH,uBake,uMask,uNoise,uFurrow,uLeaf,uReflect,uLamp;uniform vec3 uMoon;
 uniform float uClipY,uReflectOn;uniform mat4 uTexMat;
 // uHump: one real hill of mist (x, z, radius, height) with a lower shoulder beside it
 // while the hill is being shown, the sunken roofs at its foot stay under: one near tower is enough, and small boxes spoil the great shape
@@ -75,6 +75,8 @@ vec4 bake(vec2 p){return texture2D(uBake,wuv(p));}
 // where the country is kept open for sailing, the ground cover stays low as well
 float openAt(vec2 p){return max(smoothstep(205.,140.,length(p-vec2(-318.,545.))),smoothstep(120.,80.,length(p-vec2(335.,445.))));}
 float bloomAt(vec2 p){return texture2D(uMask,p/SIZE+.5).r;}
+// the light and love you have spread, as pools of color lying on the land. Only seen at night
+vec3 lampAt(vec2 p){return texture2D(uLamp,p/SIZE+.5).rgb;}
 // the craft's own shadow, cut out along the sun: two seed-shaped wings and a hull
 float gliderShade(vec3 w){float up=uPlayer.y-w.y;if(up<-.5||up>130.)return 0.;
  // it leans a little with the sun, but mostly runs just ahead, where the one flying can see it
@@ -160,7 +162,7 @@ function mat(o) {
  ${o.v1 || ''}
  vW=wp;vN=wn;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);${o.v2 || ''}}`,
     fragmentShader: GLSL + 'varying vec3 vW;varying vec3 vN;\n' + FRAG + (o.fd || '') + `void main(){${o.noclip ? '' : 'if(uClipY>-900.&&vW.y<uClipY)discard;'}${o.transparent ? '' : 'if(uHump.w>.01&&aside(vW))discard;'}vec3 n=normalize(vN);vec3 col=vec3(1.);float al=1.;${o.f}
- ${o.nofog ? '' : 'col=fogged(col,vW);'}gl_FragColor=vec4(col,al);}`,
+ ${o.transparent || o.nofog ? '' : 'if(uNight>.01)col+=(col*2.1+.022)*lampAt(vW.xz)*uNight;'}${o.nofog ? '' : 'col=fogged(col,vW);'}gl_FragColor=vec4(col,al);}`,
     side: o.side ?? THREE.FrontSide, transparent: !!o.transparent, ...(o.transparent && !o.add ? { blending: THREE.CustomBlending, blendSrc: 204, blendDst: 205, blendSrcAlpha: 200, blendDstAlpha: 205 } : {}), depthWrite: o.depthWrite ?? !o.transparent,
     ...(o.add ? { blending: THREE.AdditiveBlending } : {}), vertexColors: false
   });

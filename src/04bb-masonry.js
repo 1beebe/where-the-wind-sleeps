@@ -79,7 +79,7 @@ const ARCH_F1 = /* glsl */`
   float rim=smoothstep(1.1,.2,vU.w-tr);c=mix(c,vec3(.70,.70,.70)*(.8+.4*tb.b),rim*.6);c*=1.-.45*uDeep*smoothstep(25.,60.,distance(vW,uPlayer));c=mix(c,c*vec3(.45,.60,.56),smoothstep(7.,.5,vW.y+ta.r*3.));}
  if(ng.y>.2)shk*=mix(1.,.38,gliderShade(vW)*smoothstep(.2,.5,ng.y));}
 `;
-const ARCH_F2 = 'if(vK.x<.12)col*=mix(vec3(.80,.89,1.07),vec3(1.),shk);col+=vec3(1.,.70,.32)*lamp*(.42+uNight*1.1+uDeep*1.9+uCamMist*.5);';
+const ARCH_F2 = 'if(vK.x<.12)col*=mix(vec3(.80,.89,1.07),vec3(1.),shk);col+=vec3(1.,.70,.32)*lamp*(.42+uNight*(.55+2.*lampAt(vW.xz).r)+uDeep*1.9+uCamMist*.5);';
 const archOf = o => objMat({ side: 2, bump: '.16', vd: 'attribute vec4 aU;attribute vec2 aO;varying vec4 vU;varying vec2 vO;', fd: ARCH_GLSL, v0: 'vU=aU;vO=aO;', f1: ARCH_F1, f2: ARCH_F2, ...o });
 const archMat = archOf({ f2: '{float gy=dot(col,vec3(.3,.59,.11));col=mix(col,vec3(gy)*vec3(1.03,1.,.95),.24*(1.-smoothstep(.02,.10,c.g-max(c.r,c.b))));}' + ARCH_F2 }), cityMat = archOf({ nosh: true, f2: 'if(ty==7.||ty==9.){float gy=dot(col,vec3(.3,.59,.11));col=mix(col,vec3(gy)*vec3(.97,1.,1.06),.52*(1.-smoothstep(.02,.10,c.g-max(c.r,c.b))));}' + ARCH_F2 }); // the city stands in mist, away from the hillside's own shade
 
