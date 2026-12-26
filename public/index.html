@@ -263,6 +263,8 @@ float furrowH(vec2 p){float w=furrow(p);return -17.*smoothstep(.2,1.,w)+5.*smoot
 const float SIZE=${SIZE}.0, N=${N}.0;
 vec2 wuv(vec2 p){return p/SIZE+.5+.5/N;}
 vec4 bake(vec2 p){return texture2D(uBake,wuv(p));}
+// where the country is kept open for sailing, the ground cover stays low as well
+float openAt(vec2 p){return max(smoothstep(205.,140.,length(p-vec2(-318.,545.))),smoothstep(120.,80.,length(p-vec2(335.,445.))));}
 float bloomAt(vec2 p){return texture2D(uMask,p/SIZE+.5).r;}
 // the craft's own shadow, cut out along the sun: two seed-shaped wings and a hull
 float gliderShade(vec3 w){float up=uPlayer.y-w.y;if(up<-.5||up>130.)return 0.;
@@ -416,6 +418,9 @@ const CANYON = [[-330, 90], [-440, 70], [-520, 10], [-600, -40], [-690, -10], [-
 const WOOD = { x: -590, z: -385, y: 19 }, LANE = [[-800, -325], [-735, -390], [-660, -425], [-590, -400], [-530, -350], [-465, -345], [-405, -362]];
 // a warm hillside over the shallows, facing the afternoon: water, a landing, then up
 const STAIR = { x: 532, z: 742, rise: u => u < 15 ? 2.6 : 2.6 + (Math.min(u, 95) - 15) * .7 };
+// room to sail: wide, quiet country between the crowded places. [x, z, radius]; nothing tall grows here but one tree
+const OPEN = [[-318, 545, 205], [335, 445, 120]], DOWNS = [[0, -640], [40, -575], [120, -505], [235, -400], [380, -300], [500, -215]];
+const openAt = (x, z) => { let k = 0; for (const [a, b, R] of OPEN) k = Math.max(k, smooth(R, R * .72, Math.hypot(x - a, z - b))); return Math.max(k, smooth(78, 52, segDist(x, z, DOWNS))); };
 function segDist(x, z, pts) {
   let best = 1e9; for (let i = 0; i < pts.length - 1; i++) {
     const [ax, az] = pts[i], [bx, bz] = pts[i + 1], dx = bx - ax, dz = bz - az;
@@ -453,6 +458,8 @@ function shape(x, z) {
   }
   // the Hush, in its hollow
   { const k = smooth(265, 180, Math.hypot(x - WOOD.x, z - WOOD.z) + 26 * noise(x * .013, z * .013)); if (k > 0) h = lerp(h, WOOD.y + 7 * fbm(x * .016, z * .016 + 9, 3) - 3.5 * smooth(26, 8, segDist(x, z, LANE)), k); }
+  // the Long Meadow and the downs: slow swells, no sudden hills
+  { const m0 = Math.hypot(x - OPEN[0][0], z - OPEN[0][1]) < 260, k = m0 ? smooth(1, .5, Math.hypot(x - OPEN[0][0], z - OPEN[0][1]) / OPEN[0][2]) : openAt(x, z) * smooth(400, 520, Math.hypot(x - PLACES.reeds[0], z - PLACES.reeds[1])) * smooth(290, 200, z), w = k * smooth(2, 17, h); if (w > 0) { h = lerp(h, m0 ? 13 + 9 * noise(x * .0055, z * .0055) + 4 * noise(x * .013 + 5, z * .013) : 40 + 62 * fbm(wx * .0024, wz * .0024, 2), w * .92); } }
   // the lake that the mist hides
   {
     const d = Math.hypot(x, z - 60) + 60 * noise(x * .006 + 4, z * .006); const k = smooth(500, 330, d);
@@ -510,6 +517,9 @@ function finishBake() {
 /* ===== the bloom mask: where life has come back ===== */
 const MASK = new Uint8Array(MASKN * MASKN), maskTex = new THREE.DataTexture(MASK, MASKN, MASKN, THREE.RedFormat);
 maskTex.magFilter = maskTex.minFilter = THREE.LinearFilter; U.uMask.value = maskTex; let maskDirty = true, maskSum = 0;
+// the six islands in the drowned city never dried out: moss and a few trees all year. They do not count as woken land
+function mossIsles() { for (const [ix, iz, ir] of ISLES) { const n = Math.ceil(ir * 1.1 / SIZE * MASKN), ci = Math.round((ix / SIZE + .5) * MASKN), cj = Math.round((iz / SIZE + .5) * MASKN); for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const q = (cj + j) * MASKN + ci + i; MASK[q] = Math.max(MASK[q], 204 * smooth(1.1, .7, Math.hypot(i, j) * SIZE / MASKN / ir)); } } maskDirty = true; }
+mossIsles();
 const LANDOK = new Uint8Array(MASKN * MASKN); let LANDTOTAL = 0;
 for (let j = 0; j < MASKN; j++) for (let i = 0; i < MASKN; i++) { const x = (i / MASKN - .5) * SIZE, z = (j / MASKN - .5) * SIZE; if (Math.hypot(x, z) < 1080 && heightAt(x, z) > 0 && heightAt(x, z) < 190) { LANDOK[j * MASKN + i] = 1; LANDTOTAL++; } }
 function paintBloom(x, z, r, amt = 1) {
@@ -538,7 +548,7 @@ const terrainMat = mat({
  float near=smoothstep(260.,20.,dist);vec4 t4=texture2D(uNoise,suv*.53+t2.rg*.2);float near2=smoothstep(90.,8.,dist);
  float b=smoothstep(.12,.62,bloomAt(vW.xz)+(t2.r-.5)*.5);
  float slope=1.-n.y;float h=vW.y;
- float rk=smoothstep(.16,.30,slope+(t2.g-.5)*.14);
+ float rk=smoothstep(.16,.30,slope+(t2.g-.5)*.14);rk*=1.-.75*b*step(length(vW.xz-vec2(0.,60.)),425.)*smoothstep(3.,7.,vW.y);
  vec3 dry=mix(vec3(.74,.71,.61),vec3(.64,.64,.58),t1.r*1.5-.25);dry=mix(dry,vec3(.82,.77,.65),smoothstep(.5,.7,t2.r)*.4);
  vec3 lush=mix(vec3(.20,.40,.36),vec3(.38,.55,.36),smoothstep(.32,.68,t1.g));lush=mix(lush,vec3(.56,.65,.42),smoothstep(.52,.72,t2.r)*.4);
  lush=mix(lush,vec3(.80,.66,.58),smoothstep(.60,.70,t1.b)*.2*smoothstep(.4,.6,t2.b));
@@ -888,7 +898,7 @@ const blossom = (() => { // stem and a cupped ring of petals
   const pt = new THREE.BufferGeometry(); const p = [], ix = []; for (let k = 0; k < 6; k++) { const a = k / 6 * TAU, b = a + .52, c = a - .52, q = p.length / 3; p.push(0, .96, 0, Math.cos(c) * .3, 1.08, Math.sin(c) * .3, Math.cos(b) * .3, 1.08, Math.sin(b) * .3, Math.cos(a) * .52, 1.2, Math.sin(a) * .52); ix.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } pt.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); pt.setIndex(ix); pt.computeVertexNormals();
   g.add(pt, null, new V3(1, 0, 0), [0, 0], (x, y, z) => ({ c: new V3(1, Math.hypot(x, z) * 1.9, 0) })); return g.build();
 })();
-const flowers = patch(blossom, 5200, 330, `float gr=smoothstep(.35+iO.w*.4,.75+iO.w*.4,bl);gr=gr*(1.+.6*sin(gr*3.14159))*smoothstep(150.,205.,length(q-vec2(-590.,-385.)));float s=ok*gr*(1.1+iO.w*1.5)*mix(1.,mix(.36,1.,smoothstep(25.,60.,length(q-uMowAt))),uMow);lp*=s;vT=aC.x;float hu=fract(tn.b*3.+iO.z*.35);vC=hu<.3?vec3(.94,.48,.42):hu<.55?vec3(.96,.80,.42):hu<.8?vec3(.98,.93,.88):vec3(.64,.56,.86);vC=mix(vC*1.0,vec3(1.,.95,.7),(1.-aC.y)*.7*aC.x);`,
+const flowers = patch(blossom, 5200, 330, `float gr=smoothstep(.35+iO.w*.4,.75+iO.w*.4,bl);gr=gr*(1.+.6*sin(gr*3.14159))*smoothstep(150.,205.,length(q-vec2(-590.,-385.)));float s=ok*gr*(1.1+iO.w*1.5)*(1.-openAt(q)*step(.4,iO.z))*mix(1.,mix(.36,1.,smoothstep(25.,60.,length(q-uMowAt))),uMow);lp*=s;vT=aC.x;float hu=fract(tn.b*3.+iO.z*.35);vC=hu<.3?vec3(.94,.48,.42):hu<.55?vec3(.96,.80,.42):hu<.8?vec3(.98,.93,.88):vec3(.64,.56,.86);vC=mix(vC*1.0,vec3(1.,.95,.7),(1.-aC.y)*.7*aC.x);`,
   `vec3 c=mix(vec3(.25,.5,.3),vC,vT);col=lit(c,n,vS)+c*.16;float bk=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),2.5);col+=c*uSunCol*bk*.5;`, 21, '.12', true);
 flowers.material.vertexShader = flowers.material.vertexShader.replace('varying vec3 vC;', 'varying vec3 vC;attribute vec3 aC;');
 
@@ -900,7 +910,7 @@ const spray = (() => {
     const s = new THREE.BufferGeometry(), sp = []; for (let i = 0; i < 3; i++) { const p = at(i / 3), q = at((i + 1) / 3); sp.push(p[0] - dz * .02, p[1], p[2] + dx * .02, p[0] + dz * .02, p[1], p[2] - dx * .02, ...q); } s.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); s.setIndex([0, 1, 2, 3, 4, 5, 6, 7, 8]); s.computeVertexNormals(); g.add(s, null, new V3(0, 0, 0)); }
   return g.build();
 })();
-const sprays = patch(spray, isTouch ? 700 : 1000, 150, `float s=ok*smoothstep(.3,.6,bl)*smoothstep(.46,.60,tn.r+iO.w*.12)*mix(1.,smoothstep(16.,30.,length(q-uMowAt)),uMow)*(2.8+iO.w*2.6);lp*=s;vT=aC.x;vC=vec3(aC.y,aC.z,iO.z);`,
+const sprays = patch(spray, isTouch ? 700 : 1000, 150, `float s=ok*(1.-openAt(q))*smoothstep(.3,.6,bl)*smoothstep(.46,.60,tn.r+iO.w*.12)*mix(1.,smoothstep(16.,30.,length(q-uMowAt)),uMow)*(2.8+iO.w*2.6);lp*=s;vT=aC.x;vC=vec3(aC.y,aC.z,iO.z);`,
   `float t=vC.y*.6+vC.z*.5;vec3 hi=mix(vec3(.20,.40,.34),mix(vec3(.42,.60,.32),vec3(.76,.81,.38),step(.72,t)),step(.34,t));vec3 c=mix(hi*vec3(.62,.74,.86),hi,step(.5,vC.x));c=mix(INK*1.3,c,step(.5,vT));col=lit(c,normalize(n+uSun),vS);`, 31, '.12');
 sprays.material.vertexShader = sprays.material.vertexShader.replace('varying vec3 vC;', 'varying vec3 vC;attribute vec3 aC;');
 
@@ -972,10 +982,12 @@ const TREES = treeSet(0), TREES1 = treeSet(1), TREES2 = treeSet(2), treeCells = 
   while (count < max && tries++ < 40000) {
     const x = (r() - .5) * 2300, z = (r() - .5) * 2300, h = heightAt(x, z); if (h < 3 || h > 170) continue; const h2 = heightAt(x + 5, z), h3 = heightAt(x, z + 5); if (Math.hypot(h2 - h, h3 - h) > 2.6) continue;
     const dn = fbm(x * .006 + 80, z * .006, 3); if (dn < .06 + r() * .1) continue; if (Math.hypot(x, z + 850) < 210) continue; if (Math.hypot(x - 690, z + 20) < 150) continue;
-    if (blocked(x, z, 0)) continue; const pick = noise(x * .004 + 5, z * .004 + 60); let t = pick < -.18 ? 1 : pick < .12 ? 0 : pick < .3 ? 2 : 3; if (r() < .16) t = 4; if (r() < .1) t = 1;
+    if (openAt(x, z) > .08) { count += r() < .5 ? 1 : 0; continue; } if (blocked(x, z, 0)) continue; const pick = noise(x * .004 + 5, z * .004 + 60); let t = pick < -.18 ? 1 : pick < .12 ? 0 : pick < .3 ? 2 : 3; if (r() < .16) t = 4; if (r() < .1) t = 1;
     const s = .8 + r() * r() * 1.5, k = `${t}|${Math.floor((x + 1200) / 2400 * Q)}|${Math.floor((z + 1200) / 2400 * Q)}`; if (!cells.has(k)) cells.set(k, []);
     cells.get(k).push(M4(x, h - .5, z, s, s * (.9 + r() * .35), s, 0, (r() - .5) * 1.2 - .9, 0)); stampShadow(x, z, 6 * s, .5); count++;
   }
+  ISLES.forEach(([ix, iz, ir], n) => { for (let i = 0; i < 13; i++) { const a = r() * TAU, d = ir * (.06 + .46 * Math.sqrt(r())), x = ix + Math.cos(a) * d, z = iz + Math.sin(a) * d, h = heightAt(x, z); if (h < 3) continue; const t = i === 0 ? 1 : i % 3 ? 0 : 2, s = .55 + r() * .75, k = `${t}|isle${n}`; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(M4(x, h - .5, z, s, s * 1.05, s, 0, r() * TAU, 0)); stampShadow(x, z, 6 * s, .5); } });
+  { const x = OPEN[0][0] - 62, z = OPEN[0][1] - 40, h = heightAt(x, z); cells.set('0|open|0', [M4(x, h - .8, z, 3.1, 2.7, 3.1, 0, 1.1, 0)]); stampShadow(x, z, 24, .5); } // the one tree everybody steers by
   for (const [k, a] of cells) { const t = +k.split('|')[0], im = new THREE.InstancedMesh(TREES[t], leafMat, a.length); a.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); scene.add(im); treeCells.push({ im, t, c: im.boundingSphere.center, r: im.boundingSphere.radius }); }
 }
 function updateTrees(q) { for (const o of treeCells) { const d = (o.c.distanceTo(camera.position) - o.r) / q; o.im.geometry = (d < 25 ? TREES2 : d < 270 ? TREES1 : TREES)[o.t]; } }
@@ -1020,7 +1032,7 @@ const ARCHES = [];
   const r = rng(808), g = new GB(), P = [], pad = (x, z, s, c) => { const f = new THREE.CircleGeometry(s, 9, .35, TAU - .7).rotateX(-Math.PI / 2); g.add(f, M4(x, .12 + r() * .05, z, 1, 1, 1, 0, r() * TAU), c, [0, .02]); };
   pad(0, 0, 2.1, hex(0x4fae72)); pad(3.1, .9, 1.5, hex(0x86bf5e)); pad(-1.2, 2.9, 1.7, hex(0x3b9478)); pad(1.6, -2.9, 1.2, hex(0xb7c765)); pad(-3.2, -.6, 1.1, hex(0xe08d6a));
   for (const [x, z, k] of [[.5, .3, 1], [3.2, .8, .7]]) for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; g.add(new THREE.ConeGeometry(.26 * k, 1.05 * k, 4), M4(x + Math.cos(a) * .34 * k, .55 * k, z + Math.sin(a) * .34 * k, 1, 1, 1, Math.sin(a) * .6, 0, -Math.cos(a) * .6), i % 2 ? hex(0xffe9d6) : hex(0xffb9a4), [0, .08]); }
-  for (let t = 0; t < 26000 && P.length < 620; t++) { const x = (r() - .5) * 2200, z = (r() - .5) * 2200, h = heightAt(x, z); if (h > -.9 || h < -4.5 || noise(x * .021 + 9, z * .021) < .12) continue; for (let q = 0; q < 3 && P.length < 620; q++) { const X = x + (r() - .5) * 26, Z = z + (r() - .5) * 26; if (heightAt(X, Z) > -.7) continue; const s = .7 + r() * .9; P.push(M4(X, .05, Z, s, s, s, 0, r() * TAU, 0)); } }
+  for (let t = 0; t < 26000 && P.length < 620; t++) { const x = (r() - .5) * 2200, z = (r() - .5) * 2200, h = heightAt(x, z); if (h > -.9 || h < -4.5 || noise(x * .021 + 9, z * .021) < .12 || Math.hypot(x - 130, z - 720) < 230) continue; for (let q = 0; q < 3 && P.length < 620; q++) { const X = x + (r() - .5) * 26, Z = z + (r() - .5) * 26; if (heightAt(X, Z) > -.7) continue; const s = .7 + r() * .9; P.push(M4(X, .05, Z, s, s, s, 0, r() * TAU, 0)); } }
   const im = new THREE.InstancedMesh(g.build(), objMat({ side: 2, bump: '.25', v1: 'wp.y+=sin(uTime*1.1+wp.x*.2+wp.z*.17)*.10;' }), P.length); P.forEach((m, i) => im.setMatrixAt(i, m)); im.renderOrder = 2; im.frustumCulled = false; scene.add(im);
 }
 /* ===== the Hush: a wood nobody cuts. Great dark trunks, all leaning the same way, with mist asleep on the floor ===== */
@@ -1777,7 +1789,7 @@ const puffs = new Puffs(220), puffWind = new V3();
 function field(n, L, o) {
   const r = rng(o.seed), p = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) p[i] = r() * L; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, mat({ transparent: true, add: true, nofog: true, uniforms: glows.u, vd: 'uniform float uPx;varying float vA;', fd: 'varying float vA;', v0: 'n=vec3(0.,1.,0.);', v1: `vec3 dr=vec3(.55,.10,-.83)*uBlow*uBreeze+vec3(sin(uTime*.6+p.z),cos(uTime*.5+p.x),0.)*(.2+1.3*uBreeze);wp=p+dr;wp+=floor((cameraPosition-wp)/${L.toFixed(1)}+.5)*${L.toFixed(1)};float dd=length(wp-cameraPosition);vA=smoothstep(${(L * .5).toFixed(1)},${(L * .3).toFixed(1)},dd)*smoothstep(1.5,7.,dd)*smoothstep(.03,.28,uBreeze);`, v2: `gl_PointSize=clamp(${o.size}*uPx/gl_Position.w,1.5,26.);`, f: `float q=length(gl_PointCoord*2.-1.);col=mix(uSunCol,mix(uMistGlow,vec3(.5,1.,.85),.5),max(uCamMist,uNight*.7))*(.7+uCamMist);al=smoothstep(1.,.1,q)*vA*${o.a};` })); m.frustumCulled = false; m.renderOrder = 9; scene.add(m); return m;
 }
-field(320, 90, { seed: 41, size: '.14', a: '.7' });
+field(80, 90, { seed: 41, size: '.12', a: '.5' });
 /* painted leaves riding the returning wind: a few dozen cards, wrapped around the camera */
 (() => {
   const n = isTouch ? 42 : 72, L = 78, r = rng(19), p = new Float32Array(n * 3), k = new Float32Array(n * 2);
@@ -2221,7 +2233,7 @@ function save() { if (S.stage === 'title' || S.stage === 'intro') return; try { 
 function load() { try { const s = JSON.parse(localStorage.getItem('wind-sleeps')); return s && s.v === 1 && ORDER.includes(s.stage) && typeof s.b === 'string' && s.b.length >= 4096 ? s : null; } catch (e) { return null; } }
 function restore(s) {
   const arr = a => Array.isArray(a) ? a : [];
-  S.seeds = new Set(arr(s.seeds).map(n => +n).filter(n => Number.isFinite(n))); S.kin = Number.isFinite(+s.kin) ? +s.kin : 0; arr(s.secrets).forEach(i => S.secrets.add(i)); arr(s.rests).forEach(i => S.rests.add(i)); arr(s.once).forEach(o => once.add(o)); JOURNAL.length = 0; for (const e of arr(s.journal)) if (e && typeof e.text === 'string' && e.text) JOURNAL.push({ who: String(e.who || 'The Valley'), text: e.text, kind: typeof e.kind === 'string' ? e.kind : 'story', t: e.t || 0 }); $('pause').classList.remove('unread'); for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const v = (s.b.charCodeAt(j * 64 + i) - 32) / 90 * 255; if (v > 4) for (let a = 0; a < 4; a++) for (let c = 0; c < 4; c++) { const q = (j * 4 + a) * MASKN + i * 4 + c; if (LANDOK[q]) maskSum += (v - MASK[q]) / 255; MASK[q] = v; } } maskDirty = true;
+  S.seeds = new Set(arr(s.seeds).map(n => +n).filter(n => Number.isFinite(n))); S.kin = Number.isFinite(+s.kin) ? +s.kin : 0; arr(s.secrets).forEach(i => S.secrets.add(i)); arr(s.rests).forEach(i => S.rests.add(i)); arr(s.once).forEach(o => once.add(o)); JOURNAL.length = 0; for (const e of arr(s.journal)) if (e && typeof e.text === 'string' && e.text) JOURNAL.push({ who: String(e.who || 'The Valley'), text: e.text, kind: typeof e.kind === 'string' ? e.kind : 'story', t: e.t || 0 }); $('pause').classList.remove('unread'); for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const v = (s.b.charCodeAt(j * 64 + i) - 32) / 90 * 255; if (v > 4) for (let a = 0; a < 4; a++) for (let c = 0; c < 4; c++) { const q = (j * 4 + a) * MASKN + i * 4 + c; if (LANDOK[q]) maskSum += Math.max(0, v - MASK[q]) / 255; MASK[q] = v; } } mossIsles();
   let st = s.stage; st = { great: 'mist', calf: 'flats', canyon: 'arches', launch: 'reeds' }[st] || st; const past = q => ORDER.indexOf(st) > ORDER.indexOf(q);
   if (past('canyon')) veils.forEach(v => v.done = true); moodName = past('mist') ? 'clear' : past('wood') ? 'night' : past('canyon') ? 'wood' : past('calf') ? 'gold' : past('reeds') ? 'morning' : 'dawn'; updateMood(0, true); sound.layer(past('mist') ? 4 : past('canyon') ? 1 : past('calf') ? 2 : past('reeds') ? 1 : 0);
   if (past('mist')) { S.done = S.resumed = true; great.hidden = false; great.wake = great.wakeT = 1; U.uDome.value = 0; great.pos.set(0, 150, 60); great.mode = 'cruise'; S.gt = 99; vis.hole = vis.holeT = 760; vis.mist = 0; vis.bowT = 1; }
@@ -2310,7 +2322,7 @@ function beasts(dt) {
 const fire = [];
 function lights(dt) {
   const t = S.t; glows.begin(); let best = null;
-  for (const s of SEEDS) { if (S.seeds.has(s.i)) continue; const d = s.p.distanceTo(P.p); if (d > 620) continue; if (d < 13 && !cine && S.stage !== 'title') { S.seeds.add(s.i); noteLights(); S.litT = S.t; sound.pick(); S.run = S.t - (S.runT || 0) < 3 ? (S.run || 0) + 1 : 1; S.runT = S.t; if (S.run % 7 === 0) flourish(); burst(s.p, 12, [1, .88, .5], 10, .9); P.sp = Math.min(92, P.sp + 3); P.kick = Math.max(P.kick || 0, .3); S.kin = Math.min(1, S.kin + .006); S.breath = Math.min(1, S.breath + .2); P.lift = Math.max(P.lift || 0, 2.5); if (S.seeds.size <= 3) { ripple(s.p.x, s.p.z, 1); grow(s.p.x, s.p.z, 150, 3); petals(30); sound.note(S.seeds.size - 1); if (S.seeds.size === 1) first('asleep-breath', () => say('That part of me was asleep. It gave you a little breath.')); } else paintBloom(s.p.x, s.p.z, 62); if (fire.length < 9) fire.push(Math.random() * TAU); continue; } const k = smooth(620, 420, d), pull = d < 30 ? (30 - d) / 30 : 0; if (pull) s.p.lerp(P.p, pull * dt * 3.5); glows.put(s.p.x, s.p.y + Math.sin(t * 1.6 + s.ph) * .8, s.p.z, 1 * k, .80 * k, .42 * k, 3.4 + Math.sin(t * 3 + s.ph) * .4); }
+  for (const s of SEEDS) { if (S.seeds.has(s.i)) continue; const d = s.p.distanceTo(P.p); if (d > 620) continue; if (d < 13 && !cine && S.stage !== 'title') { S.seeds.add(s.i); noteLights(); S.litT = S.t; sound.pick(); S.run = S.t - (S.runT || 0) < 3 ? (S.run || 0) + 1 : 1; S.runT = S.t; if (S.run % 7 === 0) flourish(); burst(s.p, 12, [1, .88, .5], 10, .9); P.sp = Math.min(92, P.sp + 3); P.kick = Math.max(P.kick || 0, .3); S.kin = Math.min(1, S.kin + .006); S.breath = Math.min(1, S.breath + .2); P.lift = Math.max(P.lift || 0, 2.5); if (S.seeds.size <= 3) { ripple(s.p.x, s.p.z, 1); grow(s.p.x, s.p.z, 150, 3); petals(30); sound.note(S.seeds.size - 1); if (S.seeds.size === 1) first('asleep-breath', () => say('That part of me was asleep. It gave you a little breath.')); } else paintBloom(s.p.x, s.p.z, 62); if (fire.length < 3) fire.push(Math.random() * TAU); continue; } const k = smooth(620, 420, d), pull = d < 30 ? (30 - d) / 30 : 0; if (pull) s.p.lerp(P.p, pull * dt * 3.5); glows.put(s.p.x, s.p.y + Math.sin(t * 1.6 + s.ph) * .8, s.p.z, 1 * k, .80 * k, .42 * k, 3.4 + Math.sin(t * 3 + s.ph) * .4); }
   // a thin thread of light rises from the nearest sleeping ones, so there is always somewhere to go
   if (!cine && S.stage !== 'title' && !G2.goal && U.uCamMist.value < .3) { if (!(S.nsT > S.t)) { S.nsT = S.t + .4; const c = SEEDS.filter(s => !S.seeds.has(s.i) && (s.p.x - P.p.x) * fwd.x + (s.p.z - P.p.z) * fwd.z > 0).map(s => [s.p.distanceTo(P.p), s]).filter(q => q[0] < 420).sort((a, b) => a[0] - b[0]); S.ns = []; for (const [, s] of c) if (S.ns.length < 3 && S.ns.every(q => q.p.distanceTo(s.p) > 70)) S.ns.push(s); }
     for (const s of S.ns || []) { if (S.seeds.has(s.i)) continue; const d = s.p.distanceTo(P.p), k = smooth(14, 50, d) * smooth(430, 330, d); s.k = damp(s.k || 0, k, 2, dt); for (let i = 0; i < 9; i++) { const u = (i / 9 + t * .09 + s.ph) % 1, b = s.k * Math.sin(Math.min(1, u * 5) * Math.PI / 2) * (1 - u); glows.put(s.p.x + Math.sin(u * 5 + s.ph + t * .5) * (1 + u * 3), s.p.y + u * 34, s.p.z + Math.cos(u * 4 + s.ph) * u * 3, 1.4 * b, 1.0 * b, .46 * b, 3 + d * .024); } glows.put(s.p.x, s.p.y, s.p.z, .42 * s.k, .28 * s.k, .12 * s.k, 9 + d * .05); } }

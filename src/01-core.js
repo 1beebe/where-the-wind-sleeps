@@ -69,6 +69,8 @@ float furrowH(vec2 p){float w=furrow(p);return -17.*smoothstep(.2,1.,w)+5.*smoot
 const float SIZE=${SIZE}.0, N=${N}.0;
 vec2 wuv(vec2 p){return p/SIZE+.5+.5/N;}
 vec4 bake(vec2 p){return texture2D(uBake,wuv(p));}
+// where the country is kept open for sailing, the ground cover stays low as well
+float openAt(vec2 p){return max(smoothstep(205.,140.,length(p-vec2(-318.,545.))),smoothstep(120.,80.,length(p-vec2(335.,445.))));}
 float bloomAt(vec2 p){return texture2D(uMask,p/SIZE+.5).r;}
 // the craft's own shadow, cut out along the sun: two seed-shaped wings and a hull
 float gliderShade(vec3 w){float up=uPlayer.y-w.y;if(up<-.5||up>130.)return 0.;

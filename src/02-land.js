@@ -5,6 +5,9 @@ const CANYON = [[-330, 90], [-440, 70], [-520, 10], [-600, -40], [-690, -10], [-
 const WOOD = { x: -590, z: -385, y: 19 }, LANE = [[-800, -325], [-735, -390], [-660, -425], [-590, -400], [-530, -350], [-465, -345], [-405, -362]];
 // a warm hillside over the shallows, facing the afternoon: water, a landing, then up
 const STAIR = { x: 532, z: 742, rise: u => u < 15 ? 2.6 : 2.6 + (Math.min(u, 95) - 15) * .7 };
+// room to sail: wide, quiet country between the crowded places. [x, z, radius]; nothing tall grows here but one tree
+const OPEN = [[-318, 545, 205], [335, 445, 120]], DOWNS = [[0, -640], [40, -575], [120, -505], [235, -400], [380, -300], [500, -215]];
+const openAt = (x, z) => { let k = 0; for (const [a, b, R] of OPEN) k = Math.max(k, smooth(R, R * .72, Math.hypot(x - a, z - b))); return Math.max(k, smooth(78, 52, segDist(x, z, DOWNS))); };
 function segDist(x, z, pts) {
   let best = 1e9; for (let i = 0; i < pts.length - 1; i++) {
     const [ax, az] = pts[i], [bx, bz] = pts[i + 1], dx = bx - ax, dz = bz - az;
@@ -42,6 +45,8 @@ function shape(x, z) {
   }
   // the Hush, in its hollow
   { const k = smooth(265, 180, Math.hypot(x - WOOD.x, z - WOOD.z) + 26 * noise(x * .013, z * .013)); if (k > 0) h = lerp(h, WOOD.y + 7 * fbm(x * .016, z * .016 + 9, 3) - 3.5 * smooth(26, 8, segDist(x, z, LANE)), k); }
+  // the Long Meadow and the downs: slow swells, no sudden hills
+  { const m0 = Math.hypot(x - OPEN[0][0], z - OPEN[0][1]) < 260, k = m0 ? smooth(1, .5, Math.hypot(x - OPEN[0][0], z - OPEN[0][1]) / OPEN[0][2]) : openAt(x, z) * smooth(400, 520, Math.hypot(x - PLACES.reeds[0], z - PLACES.reeds[1])) * smooth(290, 200, z), w = k * smooth(2, 17, h); if (w > 0) { h = lerp(h, m0 ? 13 + 9 * noise(x * .0055, z * .0055) + 4 * noise(x * .013 + 5, z * .013) : 40 + 62 * fbm(wx * .0024, wz * .0024, 2), w * .92); } }
   // the lake that the mist hides
   {
     const d = Math.hypot(x, z - 60) + 60 * noise(x * .006 + 4, z * .006); const k = smooth(500, 330, d);
@@ -99,6 +104,9 @@ function finishBake() {
 /* ===== the bloom mask: where life has come back ===== */
 const MASK = new Uint8Array(MASKN * MASKN), maskTex = new THREE.DataTexture(MASK, MASKN, MASKN, THREE.RedFormat);
 maskTex.magFilter = maskTex.minFilter = THREE.LinearFilter; U.uMask.value = maskTex; let maskDirty = true, maskSum = 0;
+// the six islands in the drowned city never dried out: moss and a few trees all year. They do not count as woken land
+function mossIsles() { for (const [ix, iz, ir] of ISLES) { const n = Math.ceil(ir * 1.1 / SIZE * MASKN), ci = Math.round((ix / SIZE + .5) * MASKN), cj = Math.round((iz / SIZE + .5) * MASKN); for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const q = (cj + j) * MASKN + ci + i; MASK[q] = Math.max(MASK[q], 204 * smooth(1.1, .7, Math.hypot(i, j) * SIZE / MASKN / ir)); } } maskDirty = true; }
+mossIsles();
 const LANDOK = new Uint8Array(MASKN * MASKN); let LANDTOTAL = 0;
 for (let j = 0; j < MASKN; j++) for (let i = 0; i < MASKN; i++) { const x = (i / MASKN - .5) * SIZE, z = (j / MASKN - .5) * SIZE; if (Math.hypot(x, z) < 1080 && heightAt(x, z) > 0 && heightAt(x, z) < 190) { LANDOK[j * MASKN + i] = 1; LANDTOTAL++; } }
 function paintBloom(x, z, r, amt = 1) {
@@ -127,7 +135,7 @@ const terrainMat = mat({
  float near=smoothstep(260.,20.,dist);vec4 t4=texture2D(uNoise,suv*.53+t2.rg*.2);float near2=smoothstep(90.,8.,dist);
  float b=smoothstep(.12,.62,bloomAt(vW.xz)+(t2.r-.5)*.5);
  float slope=1.-n.y;float h=vW.y;
- float rk=smoothstep(.16,.30,slope+(t2.g-.5)*.14);
+ float rk=smoothstep(.16,.30,slope+(t2.g-.5)*.14);rk*=1.-.75*b*step(length(vW.xz-vec2(0.,60.)),425.)*smoothstep(3.,7.,vW.y);
  vec3 dry=mix(vec3(.74,.71,.61),vec3(.64,.64,.58),t1.r*1.5-.25);dry=mix(dry,vec3(.82,.77,.65),smoothstep(.5,.7,t2.r)*.4);
  vec3 lush=mix(vec3(.20,.40,.36),vec3(.38,.55,.36),smoothstep(.32,.68,t1.g));lush=mix(lush,vec3(.56,.65,.42),smoothstep(.52,.72,t2.r)*.4);
  lush=mix(lush,vec3(.80,.66,.58),smoothstep(.60,.70,t1.b)*.2*smoothstep(.4,.6,t2.b));

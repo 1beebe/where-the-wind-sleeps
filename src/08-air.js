@@ -38,7 +38,7 @@ const puffs = new Puffs(220), puffWind = new V3();
 function field(n, L, o) {
   const r = rng(o.seed), p = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) p[i] = r() * L; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, mat({ transparent: true, add: true, nofog: true, uniforms: glows.u, vd: 'uniform float uPx;varying float vA;', fd: 'varying float vA;', v0: 'n=vec3(0.,1.,0.);', v1: `vec3 dr=vec3(.55,.10,-.83)*uBlow*uBreeze+vec3(sin(uTime*.6+p.z),cos(uTime*.5+p.x),0.)*(.2+1.3*uBreeze);wp=p+dr;wp+=floor((cameraPosition-wp)/${L.toFixed(1)}+.5)*${L.toFixed(1)};float dd=length(wp-cameraPosition);vA=smoothstep(${(L * .5).toFixed(1)},${(L * .3).toFixed(1)},dd)*smoothstep(1.5,7.,dd)*smoothstep(.03,.28,uBreeze);`, v2: `gl_PointSize=clamp(${o.size}*uPx/gl_Position.w,1.5,26.);`, f: `float q=length(gl_PointCoord*2.-1.);col=mix(uSunCol,mix(uMistGlow,vec3(.5,1.,.85),.5),max(uCamMist,uNight*.7))*(.7+uCamMist);al=smoothstep(1.,.1,q)*vA*${o.a};` })); m.frustumCulled = false; m.renderOrder = 9; scene.add(m); return m;
 }
-field(320, 90, { seed: 41, size: '.14', a: '.7' });
+field(80, 90, { seed: 41, size: '.12', a: '.5' });
 /* painted leaves riding the returning wind: a few dozen cards, wrapped around the camera */
 (() => {
   const n = isTouch ? 42 : 72, L = 78, r = rng(19), p = new Float32Array(n * 3), k = new Float32Array(n * 2);

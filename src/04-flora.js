@@ -38,7 +38,7 @@ const blossom = (() => { // stem and a cupped ring of petals
   const pt = new THREE.BufferGeometry(); const p = [], ix = []; for (let k = 0; k < 6; k++) { const a = k / 6 * TAU, b = a + .52, c = a - .52, q = p.length / 3; p.push(0, .96, 0, Math.cos(c) * .3, 1.08, Math.sin(c) * .3, Math.cos(b) * .3, 1.08, Math.sin(b) * .3, Math.cos(a) * .52, 1.2, Math.sin(a) * .52); ix.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } pt.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); pt.setIndex(ix); pt.computeVertexNormals();
   g.add(pt, null, new V3(1, 0, 0), [0, 0], (x, y, z) => ({ c: new V3(1, Math.hypot(x, z) * 1.9, 0) })); return g.build();
 })();
-const flowers = patch(blossom, 5200, 330, `float gr=smoothstep(.35+iO.w*.4,.75+iO.w*.4,bl);gr=gr*(1.+.6*sin(gr*3.14159))*smoothstep(150.,205.,length(q-vec2(-590.,-385.)));float s=ok*gr*(1.1+iO.w*1.5)*mix(1.,mix(.36,1.,smoothstep(25.,60.,length(q-uMowAt))),uMow);lp*=s;vT=aC.x;float hu=fract(tn.b*3.+iO.z*.35);vC=hu<.3?vec3(.94,.48,.42):hu<.55?vec3(.96,.80,.42):hu<.8?vec3(.98,.93,.88):vec3(.64,.56,.86);vC=mix(vC*1.0,vec3(1.,.95,.7),(1.-aC.y)*.7*aC.x);`,
+const flowers = patch(blossom, 5200, 330, `float gr=smoothstep(.35+iO.w*.4,.75+iO.w*.4,bl);gr=gr*(1.+.6*sin(gr*3.14159))*smoothstep(150.,205.,length(q-vec2(-590.,-385.)));float s=ok*gr*(1.1+iO.w*1.5)*(1.-openAt(q)*step(.4,iO.z))*mix(1.,mix(.36,1.,smoothstep(25.,60.,length(q-uMowAt))),uMow);lp*=s;vT=aC.x;float hu=fract(tn.b*3.+iO.z*.35);vC=hu<.3?vec3(.94,.48,.42):hu<.55?vec3(.96,.80,.42):hu<.8?vec3(.98,.93,.88):vec3(.64,.56,.86);vC=mix(vC*1.0,vec3(1.,.95,.7),(1.-aC.y)*.7*aC.x);`,
   `vec3 c=mix(vec3(.25,.5,.3),vC,vT);col=lit(c,n,vS)+c*.16;float bk=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),2.5);col+=c*uSunCol*bk*.5;`, 21, '.12', true);
 flowers.material.vertexShader = flowers.material.vertexShader.replace('varying vec3 vC;', 'varying vec3 vC;attribute vec3 aC;');
 
@@ -50,7 +50,7 @@ const spray = (() => {
     const s = new THREE.BufferGeometry(), sp = []; for (let i = 0; i < 3; i++) { const p = at(i / 3), q = at((i + 1) / 3); sp.push(p[0] - dz * .02, p[1], p[2] + dx * .02, p[0] + dz * .02, p[1], p[2] - dx * .02, ...q); } s.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); s.setIndex([0, 1, 2, 3, 4, 5, 6, 7, 8]); s.computeVertexNormals(); g.add(s, null, new V3(0, 0, 0)); }
   return g.build();
 })();
-const sprays = patch(spray, isTouch ? 700 : 1000, 150, `float s=ok*smoothstep(.3,.6,bl)*smoothstep(.46,.60,tn.r+iO.w*.12)*mix(1.,smoothstep(16.,30.,length(q-uMowAt)),uMow)*(2.8+iO.w*2.6);lp*=s;vT=aC.x;vC=vec3(aC.y,aC.z,iO.z);`,
+const sprays = patch(spray, isTouch ? 700 : 1000, 150, `float s=ok*(1.-openAt(q))*smoothstep(.3,.6,bl)*smoothstep(.46,.60,tn.r+iO.w*.12)*mix(1.,smoothstep(16.,30.,length(q-uMowAt)),uMow)*(2.8+iO.w*2.6);lp*=s;vT=aC.x;vC=vec3(aC.y,aC.z,iO.z);`,
   `float t=vC.y*.6+vC.z*.5;vec3 hi=mix(vec3(.20,.40,.34),mix(vec3(.42,.60,.32),vec3(.76,.81,.38),step(.72,t)),step(.34,t));vec3 c=mix(hi*vec3(.62,.74,.86),hi,step(.5,vC.x));c=mix(INK*1.3,c,step(.5,vT));col=lit(c,normalize(n+uSun),vS);`, 31, '.12');
 sprays.material.vertexShader = sprays.material.vertexShader.replace('varying vec3 vC;', 'varying vec3 vC;attribute vec3 aC;');
 
@@ -122,10 +122,12 @@ const TREES = treeSet(0), TREES1 = treeSet(1), TREES2 = treeSet(2), treeCells = 
   while (count < max && tries++ < 40000) {
     const x = (r() - .5) * 2300, z = (r() - .5) * 2300, h = heightAt(x, z); if (h < 3 || h > 170) continue; const h2 = heightAt(x + 5, z), h3 = heightAt(x, z + 5); if (Math.hypot(h2 - h, h3 - h) > 2.6) continue;
     const dn = fbm(x * .006 + 80, z * .006, 3); if (dn < .06 + r() * .1) continue; if (Math.hypot(x, z + 850) < 210) continue; if (Math.hypot(x - 690, z + 20) < 150) continue;
-    if (blocked(x, z, 0)) continue; const pick = noise(x * .004 + 5, z * .004 + 60); let t = pick < -.18 ? 1 : pick < .12 ? 0 : pick < .3 ? 2 : 3; if (r() < .16) t = 4; if (r() < .1) t = 1;
+    if (openAt(x, z) > .08) { count += r() < .5 ? 1 : 0; continue; } if (blocked(x, z, 0)) continue; const pick = noise(x * .004 + 5, z * .004 + 60); let t = pick < -.18 ? 1 : pick < .12 ? 0 : pick < .3 ? 2 : 3; if (r() < .16) t = 4; if (r() < .1) t = 1;
     const s = .8 + r() * r() * 1.5, k = `${t}|${Math.floor((x + 1200) / 2400 * Q)}|${Math.floor((z + 1200) / 2400 * Q)}`; if (!cells.has(k)) cells.set(k, []);
     cells.get(k).push(M4(x, h - .5, z, s, s * (.9 + r() * .35), s, 0, (r() - .5) * 1.2 - .9, 0)); stampShadow(x, z, 6 * s, .5); count++;
   }
+  ISLES.forEach(([ix, iz, ir], n) => { for (let i = 0; i < 13; i++) { const a = r() * TAU, d = ir * (.06 + .46 * Math.sqrt(r())), x = ix + Math.cos(a) * d, z = iz + Math.sin(a) * d, h = heightAt(x, z); if (h < 3) continue; const t = i === 0 ? 1 : i % 3 ? 0 : 2, s = .55 + r() * .75, k = `${t}|isle${n}`; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(M4(x, h - .5, z, s, s * 1.05, s, 0, r() * TAU, 0)); stampShadow(x, z, 6 * s, .5); } });
+  { const x = OPEN[0][0] - 62, z = OPEN[0][1] - 40, h = heightAt(x, z); cells.set('0|open|0', [M4(x, h - .8, z, 3.1, 2.7, 3.1, 0, 1.1, 0)]); stampShadow(x, z, 24, .5); } // the one tree everybody steers by
   for (const [k, a] of cells) { const t = +k.split('|')[0], im = new THREE.InstancedMesh(TREES[t], leafMat, a.length); a.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); scene.add(im); treeCells.push({ im, t, c: im.boundingSphere.center, r: im.boundingSphere.radius }); }
 }
 function updateTrees(q) { for (const o of treeCells) { const d = (o.c.distanceTo(camera.position) - o.r) / q; o.im.geometry = (d < 25 ? TREES2 : d < 270 ? TREES1 : TREES)[o.t]; } }
@@ -170,6 +172,6 @@ const ARCHES = [];
   const r = rng(808), g = new GB(), P = [], pad = (x, z, s, c) => { const f = new THREE.CircleGeometry(s, 9, .35, TAU - .7).rotateX(-Math.PI / 2); g.add(f, M4(x, .12 + r() * .05, z, 1, 1, 1, 0, r() * TAU), c, [0, .02]); };
   pad(0, 0, 2.1, hex(0x4fae72)); pad(3.1, .9, 1.5, hex(0x86bf5e)); pad(-1.2, 2.9, 1.7, hex(0x3b9478)); pad(1.6, -2.9, 1.2, hex(0xb7c765)); pad(-3.2, -.6, 1.1, hex(0xe08d6a));
   for (const [x, z, k] of [[.5, .3, 1], [3.2, .8, .7]]) for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; g.add(new THREE.ConeGeometry(.26 * k, 1.05 * k, 4), M4(x + Math.cos(a) * .34 * k, .55 * k, z + Math.sin(a) * .34 * k, 1, 1, 1, Math.sin(a) * .6, 0, -Math.cos(a) * .6), i % 2 ? hex(0xffe9d6) : hex(0xffb9a4), [0, .08]); }
-  for (let t = 0; t < 26000 && P.length < 620; t++) { const x = (r() - .5) * 2200, z = (r() - .5) * 2200, h = heightAt(x, z); if (h > -.9 || h < -4.5 || noise(x * .021 + 9, z * .021) < .12) continue; for (let q = 0; q < 3 && P.length < 620; q++) { const X = x + (r() - .5) * 26, Z = z + (r() - .5) * 26; if (heightAt(X, Z) > -.7) continue; const s = .7 + r() * .9; P.push(M4(X, .05, Z, s, s, s, 0, r() * TAU, 0)); } }
+  for (let t = 0; t < 26000 && P.length < 620; t++) { const x = (r() - .5) * 2200, z = (r() - .5) * 2200, h = heightAt(x, z); if (h > -.9 || h < -4.5 || noise(x * .021 + 9, z * .021) < .12 || Math.hypot(x - 130, z - 720) < 230) continue; for (let q = 0; q < 3 && P.length < 620; q++) { const X = x + (r() - .5) * 26, Z = z + (r() - .5) * 26; if (heightAt(X, Z) > -.7) continue; const s = .7 + r() * .9; P.push(M4(X, .05, Z, s, s, s, 0, r() * TAU, 0)); } }
   const im = new THREE.InstancedMesh(g.build(), objMat({ side: 2, bump: '.25', v1: 'wp.y+=sin(uTime*1.1+wp.x*.2+wp.z*.17)*.10;' }), P.length); P.forEach((m, i) => im.setMatrixAt(i, m)); im.renderOrder = 2; im.frustumCulled = false; scene.add(im);
 }
