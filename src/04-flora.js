@@ -40,7 +40,8 @@ const blossom = (() => { // stem and a cupped ring of petals
   const pt = new THREE.BufferGeometry(); const p = [], ix = []; for (let k = 0; k < 6; k++) { const a = k / 6 * TAU, b = a + .52, c = a - .52, q = p.length / 3; p.push(0, .96, 0, Math.cos(c) * .3, 1.08, Math.sin(c) * .3, Math.cos(b) * .3, 1.08, Math.sin(b) * .3, Math.cos(a) * .52, 1.2, Math.sin(a) * .52); ix.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } pt.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); pt.setIndex(ix); pt.computeVertexNormals();
   g.add(pt, null, new V3(1, 0, 0), [0, 0], (x, y, z) => ({ c: new V3(1, Math.hypot(x, z) * 1.9, 0) })); return g.build();
 })();
-const flowers = patch(blossom, 5200, 330, `float gr=smoothstep(.35+iO.w*.4,.75+iO.w*.4,bl);gr=gr*(1.+.6*sin(gr*3.14159))*smoothstep(150.,205.,length(q-vec2(-590.,-385.)));float s=ok*gr*(1.1+iO.w*1.5)*(1.-openAt(q)*step(.4,iO.z))*mix(1.,mix(.36,1.,smoothstep(25.,60.,length(q-uMowAt))),uMow);lp*=s;vT=aC.x;float hu=fract(tn.b*3.+iO.z*.35);vC=hu<.3?vec3(.94,.48,.42):hu<.55?vec3(.96,.80,.42):hu<.8?vec3(.98,.93,.88):vec3(.64,.56,.86);vC=mix(vC*1.0,vec3(1.,.95,.7),(1.-aC.y)*.7*aC.x);`,
+// flowers come up in drifts of one color with plain grass between them, never as confetti
+const flowers = patch(blossom, 2600, 330, `float gr=smoothstep(.35+iO.w*.4,.75+iO.w*.4,bl);gr=gr*(1.+.6*sin(gr*3.14159))*smoothstep(150.,205.,length(q-vec2(-590.,-385.)));float s=ok*gr*smoothstep(.50,.57,texture2D(uNoise,q*.0085+.37).b)*(1.1+iO.w*1.3)*(1.-openAt(q)*step(.4,iO.z))*mix(1.,mix(.36,1.,smoothstep(25.,60.,length(q-uMowAt))),uMow);lp*=s;vT=aC.x;float hu=fract(texture2D(uNoise,q*.0021+.7).g*3.);vC=hu<.3?vec3(.94,.48,.42):hu<.55?vec3(.96,.80,.42):hu<.8?vec3(.98,.93,.88):vec3(.64,.56,.86);vC=mix(vC*1.0,vec3(1.,.95,.7),(1.-aC.y)*.7*aC.x);`,
   `vec3 c=mix(vec3(.25,.5,.3),vC,vT);col=lit(c,n,vS)+c*.16;float bk=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),2.5);col+=c*uSunCol*bk*.5;`, 21, '.12', true);
 flowers.material.vertexShader = flowers.material.vertexShader.replace('varying vec3 vC;', 'varying vec3 vC;attribute vec3 aC;');
 
@@ -52,8 +53,8 @@ const spray = (() => {
     const s = new THREE.BufferGeometry(), sp = []; for (let i = 0; i < 3; i++) { const p = at(i / 3), q = at((i + 1) / 3); sp.push(p[0] - dz * .02, p[1], p[2] + dx * .02, p[0] + dz * .02, p[1], p[2] - dx * .02, ...q); } s.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); s.setIndex([0, 1, 2, 3, 4, 5, 6, 7, 8]); s.computeVertexNormals(); g.add(s, null, new V3(0, 0, 0)); }
   return g.build();
 })();
-const sprays = patch(spray, isTouch ? 700 : 1000, 150, `float s=ok*(1.-openAt(q))*smoothstep(.3,.6,bl)*smoothstep(.46,.60,tn.r+iO.w*.12)*mix(1.,smoothstep(16.,30.,length(q-uMowAt)),uMow)*(2.8+iO.w*2.6);lp*=s;vT=aC.x;vC=vec3(aC.y,aC.z,iO.z);`,
-  `float t=vC.y*.6+vC.z*.5;vec3 hi=mix(vec3(.20,.40,.34),mix(vec3(.42,.60,.32),vec3(.76,.81,.38),step(.72,t)),step(.34,t));vec3 c=mix(hi*vec3(.62,.74,.86),hi,step(.5,vC.x));c=mix(INK*1.3,c,step(.5,vT));col=lit(c,normalize(n+uSun),vS);`, 31, '.12');
+const sprays = patch(spray, isTouch ? 300 : 420, 150, `float s=ok*(1.-openAt(q))*smoothstep(.3,.6,bl)*smoothstep(.46,.60,tn.r+iO.w*.12)*mix(1.,smoothstep(16.,30.,length(q-uMowAt)),uMow)*(2.8+iO.w*2.6);lp*=s;vT=aC.x;vC=vec3(aC.y,aC.z,iO.z);`,
+  `float t=vC.y*.6+vC.z*.5;vec3 hi=mix(vec3(.20,.40,.34),mix(vec3(.36,.55,.34),vec3(.50,.64,.36),step(.72,t)),step(.34,t));vec3 c=mix(hi*vec3(.62,.74,.86),hi,step(.5,vC.x));c=mix(INK*1.3,c,step(.5,vT));col=lit(c,normalize(n+uSun),vS);`, 31, '.12');
 sprays.material.vertexShader = sprays.material.vertexShader.replace('varying vec3 vC;', 'varying vec3 vC;attribute vec3 aC;');
 
 /* material for things built by GB: colour + (sway, glow). kind 'leaf' answers to the bloom. */
