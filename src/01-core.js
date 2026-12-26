@@ -60,6 +60,8 @@ uniform vec4 uMist,uPulse;uniform vec2 uMowAt;
 uniform sampler2D uH,uBake,uMask,uNoise,uFurrow,uLeaf,uReflect;
 uniform float uClipY,uReflectOn;uniform mat4 uTexMat;
 // uHump: one real hill of mist (x, z, radius, height) with a lower shoulder beside it
+// while the hill is being shown, the sunken roofs at its foot stay under: one near tower is enough, and small boxes spoil the great shape
+bool aside(vec3 w){return w.y>16.&&w.y<99.&&distance(w.xz,cameraPosition.xz)>70.&&distance(w.xz,uMist.xy)<430.;}
 float domeY(vec2 p){float y=uDome*smoothstep(480.,40.,length(p-uMist.xy));if(uHump.w>.5){vec2 a=(p-uHump.xy)/uHump.z,b=a-uHumpS;y+=uHump.w*(exp(-pow(dot(a,a),1.12))+.42*exp(-dot(b,b)*3.2));}return y;}
 // the outline of something very large, seen from above; 1 inside, 0 outside
 float seg(vec2 p,vec2 a,vec2 b,float ra,float rb){vec2 q=b-a;float h=clamp(dot(p-a,q)/dot(q,q),0.,1.);return length(p-a-q*h)/mix(ra,rb,h);}
@@ -157,7 +159,7 @@ function mat(o) {
  vec3 wp=(M*vec4(p,1.)).xyz;vec3 wn=normalize(mat3(M)*n);
  ${o.v1 || ''}
  vW=wp;vN=wn;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);${o.v2 || ''}}`,
-    fragmentShader: GLSL + 'varying vec3 vW;varying vec3 vN;\n' + FRAG + (o.fd || '') + `void main(){${o.noclip ? '' : 'if(uClipY>-900.&&vW.y<uClipY)discard;'}vec3 n=normalize(vN);vec3 col=vec3(1.);float al=1.;${o.f}
+    fragmentShader: GLSL + 'varying vec3 vW;varying vec3 vN;\n' + FRAG + (o.fd || '') + `void main(){${o.noclip ? '' : 'if(uClipY>-900.&&vW.y<uClipY)discard;'}${o.transparent ? '' : 'if(uHump.w>.01&&aside(vW))discard;'}vec3 n=normalize(vN);vec3 col=vec3(1.);float al=1.;${o.f}
  ${o.nofog ? '' : 'col=fogged(col,vW);'}gl_FragColor=vec4(col,al);}`,
     side: o.side ?? THREE.FrontSide, transparent: !!o.transparent, ...(o.transparent && !o.add ? { blending: THREE.CustomBlending, blendSrc: 204, blendDst: 205, blendSrcAlpha: 200, blendDstAlpha: 205 } : {}), depthWrite: o.depthWrite ?? !o.transparent,
     ...(o.add ? { blending: THREE.AdditiveBlending } : {}), vertexColors: false
