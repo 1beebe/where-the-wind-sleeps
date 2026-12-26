@@ -53,6 +53,9 @@ function passed(q) {
   if (q.k === 'light') { S.kin = Math.min(1, S.kin + .04); ripple(P.p.x, P.p.z, 1); grow(P.p.x, P.p.z, 140, 3); first('asleep-breath', () => sayAs('The Valley', 'That part of me was asleep. It gave you a little breath.')); }
 }
 function finishLesson() {
+  const step = LESSON[Math.max(0, L.i)] ? LESSON[Math.max(0, L.i)].k : '';
+  if (!L.skipped) track('first_flight_complete', { step, replay: !!L.replay });
+  L.skipped = false;
   teach(-1); L.light = null; $('pause').classList.remove('pulse');
   if (L.replay) { L.replay = false; document.body.classList.remove('learning'); return; }
   go('reeds');

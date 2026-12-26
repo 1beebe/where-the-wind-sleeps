@@ -66,7 +66,7 @@ h1{font:400 clamp(46px,9.2vw,112px)/.95 var(--title);margin:0;max-width:7.2em;te
 #pause{right:16px;top:14px;min-width:46px;height:46px;padding:0 12px 0 10px;border-radius:23px;background:rgba(23,63,69,.55);display:flex;align-items:center;gap:7px;z-index:2;position:fixed}#pause:hover{background:rgba(23,63,69,.8)}#pause svg{width:22px;height:22px;stroke:var(--cream);stroke-width:2.2;stroke-linecap:round;fill:none}#pause span{font-size:14px;font-weight:700;letter-spacing:.02em}.title #pause,.loading #pause,.photo #pause,.paused #pause{opacity:0;pointer-events:none;visibility:hidden}
 #pause .badge{position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:#f2664e;box-shadow:0 0 0 2px rgba(23,63,69,.7);display:none}#pause.unread .badge{display:block}
 #rest{inset:0;z-index:4;display:none;justify-content:flex-end;background:rgba(12,38,44,.42);touch-action:none}.paused #rest{display:flex}.paused #line,.paused #hint,.paused #card,.paused #skip,.paused #saved{visibility:hidden}
-#book{width:min(440px,100vw);height:100%;background:linear-gradient(180deg,#f6e6c4,#ead3a4 40%,#e4c892);color:#3a2a1c;box-shadow:-18px 0 40px rgba(16,32,28,.28);display:flex;flex-direction:column;padding:22px 20px 18px;overflow:hidden}
+#book{width:min(440px,100vw);height:100%;background:linear-gradient(180deg,#f6e6c4,#ead3a4 40%,#e4c892);color:#3a2a1c;box-shadow:-18px 0 40px rgba(16,32,28,.28);display:flex;flex-direction:column;padding:22px 20px 18px;overflow:hidden;touch-action:pan-y}
 #book h2{font:400 clamp(32px,6vw,46px)/1 var(--title);margin:0 0 4px;color:#3a2a1c}
 #book .sub{margin:0 0 14px;font-size:15px;color:#6a4e32}
 #tabs{display:flex;gap:8px;margin-bottom:12px}
@@ -85,6 +85,17 @@ h1{font:400 clamp(46px,9.2vw,112px)/.95 var(--title);margin:0;max-width:7.2em;te
 .setrow svg{width:22px;height:22px;stroke:#3a2a1c;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #cheat{margin:14px 0 0;padding:12px 14px;background:rgba(90,58,28,.08);border-radius:12px 6px 12px 6px;font-size:15px;line-height:1.55;color:#4a3422}
 #restP{margin:12px 0 0;font-size:14px;color:#6a4e32}
+#noteOpen{margin-top:12px}
+#noteForm{margin:10px 0 0;padding:12px 14px 14px;background:rgba(255,248,232,.72);border:1px solid rgba(90,58,28,.16);border-radius:14px 6px 14px 6px;display:flex;flex-direction:column;gap:10px;touch-action:manipulation}
+#noteForm h3{margin:0;font:400 24px/1.1 var(--title);color:#3a2a1c}
+#notePills{display:flex;flex-wrap:wrap;gap:7px}
+#notePills button{padding:7px 12px 8px;border-radius:16px 7px 16px 7px;border:1.5px solid rgba(90,58,28,.22);background:rgba(255,248,232,.9);color:#3a2a1c;font-weight:700;font-size:14px}
+#notePills button[aria-pressed=true]{border-color:#8a4a22;background:#fff4dc}
+#noteMsg,#noteWho{width:100%;font:400 16px/1.4 var(--ui);color:#3a2a1c;background:#fff8ea;border:1.5px solid rgba(90,58,28,.22);border-radius:12px 6px 12px 6px;padding:10px 12px;user-select:text;-webkit-user-select:text;touch-action:manipulation}
+#noteMsg{min-height:88px;resize:vertical}
+#noteSend{align-self:flex-start;background:var(--coral);color:#fff8ea;font-weight:700;padding:10px 20px 11px;border-radius:28px 10px 28px 10px}
+#noteThanks{margin:0;font:400 18px/1.35 var(--title);color:#3d6a4a}
+#endNote{left:50%;bottom:max(11vh,78px);transform:translateX(-50%);padding:10px 18px 11px;border-radius:22px 8px 22px 8px;background:rgba(255,243,220,.92);color:#3a2a1c;font-weight:700;box-shadow:0 6px 20px rgba(16,42,48,.22);z-index:3}
 #onB{margin-top:14px;align-self:stretch}
 #btns{right:138px;top:14px;display:flex;gap:8px}
 #btns button{min-width:46px;height:46px;padding:0 11px;border-radius:23px;background:rgba(23,63,69,.55);display:flex;align-items:center;justify-content:center;gap:6px;transition:background .3s}
@@ -104,7 +115,7 @@ h1{font:400 clamp(46px,9.2vw,112px)/.95 var(--title);margin:0;max-width:7.2em;te
 #mark.wander{animation:cue 1.4s ease-in-out infinite}@keyframes cue{50%{filter:drop-shadow(0 0 10px #ffd27a)}}
 .bar{left:0;right:0;height:0;background:#0f2b30;transition:height 1.1s;pointer-events:none}.cine .bar{height:7vh}@media(max-aspect-ratio:1/1){.cine .bar{height:3.2vh}}
 #skip{right:18px;bottom:9vh;opacity:0;pointer-events:none;padding:10px 14px;font-weight:500}.cine.canskip #skip{opacity:.95;pointer-events:auto}
-@media(max-width:520px){#cnt{font-size:13px}#moodL{font-size:15px}#me{top:62px;left:12px}#btns{gap:6px;right:10px;top:10px}#btns button{min-width:40px;height:40px;padding:0 8px}#btns button span,#pause span{font-size:12px}#pause{top:10px;right:auto;left:10px;height:40px;padding:0 10px}#line{bottom:max(15.5vh,128px);width:94vw}#book{width:100vw}#saved{bottom:max(18vh,148px)}#teach{top:max(16vh,118px);max-width:92vw;font-size:18px}#noteach,.touch #noteach{top:calc(max(16vh,118px) + 106px);right:14px}}
+@media(max-width:520px){#cnt{font-size:13px}#moodL{font-size:15px}#me{top:62px;left:12px}#btns{gap:6px;right:10px;top:10px}#btns button{min-width:40px;height:40px;padding:0 8px}#btns button span,#pause span{font-size:12px}#pause{top:10px;right:auto;left:10px;height:40px;padding:0 10px}#line{bottom:max(15.5vh,128px);width:94vw}#book{width:100vw}#saved{bottom:max(18vh,148px)}#teach{top:max(16vh,118px);max-width:92vw;font-size:18px}#noteach,.touch #noteach{top:calc(max(16vh,118px) + 106px);right:14px}#endNote{bottom:max(18vh,132px);max-width:88vw}}
 @media(max-height:460px){#line{bottom:14vh;width:min(62vw,620px)}#hint{top:70px}h1{font-size:46px}#start p{margin-top:6px}}
 @media(prefers-reduced-motion:reduce){.ui,.big{transition-duration:.01s}}
 </style>
@@ -128,6 +139,7 @@ h1{font:400 clamp(46px,9.2vw,112px)/.95 var(--title);margin:0;max-width:7.2em;te
 <div class="ui hud act"><button id="restB">Rest here</button><button id="walkB">Stretch your legs</button><button id="flyB">Fly on</button></div>
 <button id="skip" class="ui soft">Skip</button>
 <div id="card" class="ui soft"><div id="cardT"></div><div id="cardB"></div></div>
+<button id="endNote" class="ui hud" hidden>Leave a note about your flight</button>
 <section id="rest" class="ui" role="dialog" aria-modal="true" aria-labelledby="restT">
 <div id="book">
 <h2 id="restT">Flight Journal</h2>
@@ -141,6 +153,20 @@ h1{font:400 clamp(46px,9.2vw,112px)/.95 var(--title);margin:0;max-width:7.2em;te
 <button type="button" id="pic"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4Z"/><circle cx="12" cy="13" r="3.4"/></svg><span>Photo mode</span></button>
 <button type="button" id="snd2" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9Z"/><path class="wv" d="M16 9a4 4 0 0 1 0 6"/></svg><span>Sound</span></button>
 <button type="button" id="replayL"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 5v5h5"/></svg><span>Replay First Flight</span></button>
+<button type="button" id="noteOpen"><svg viewBox="0 0 24 24"><path d="M5 6h14v10H8l-3 3Z"/></svg><span>Leave feedback</span></button>
+</div>
+<div id="noteForm">
+<h3>Leave feedback</h3>
+<div id="notePills">
+<button type="button" data-mood="Loved it" aria-pressed="false">Loved it</button>
+<button type="button" data-mood="Controls" aria-pressed="false">Controls</button>
+<button type="button" data-mood="Story / UI" aria-pressed="false">Story / UI</button>
+<button type="button" data-mood="Bug" aria-pressed="false">Bug</button>
+</div>
+<textarea id="noteMsg" maxlength="2000" placeholder="What felt great, confusing, or tricky?"></textarea>
+<input id="noteWho" maxlength="120" placeholder="Name or handle (optional)" autocomplete="nickname">
+<button type="button" id="noteSend">Send note</button>
+<p id="noteThanks" hidden></p>
 </div>
 <div id="cheat">Shift = Float · Space or Gust = burst of wind<br>Arrows / WASD = Steer · click and drag to steer with the mouse<br>Touch and drag anywhere to steer · F = Auto-fly · P = Journal</div>
 <p id="restP"></p>

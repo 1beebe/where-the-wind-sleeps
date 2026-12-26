@@ -1,9 +1,13 @@
 {
-  // Cloudflare serves the public folder as is. There is no server code.
+  // Static game files live in public/. The Worker handles /api/event and /api/feedback.
   "$schema": "https://unpkg.com/wrangler@latest/config-schema.json",
   "name": "wind",
+  "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./public" },
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "wind-telemetry", "database_id": "87b2b295-9cf0-4bdf-b1db-30afebfcd285" }
+  ],
   "routes": [{ "pattern": "wind.lbeebe.com", "custom_domain": true }],
   "previews": {}
 }

@@ -14,13 +14,14 @@ const body = document.body; let paused = false, letGo = () => { };
   const K = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 'g', ShiftLeft: 'f', ShiftRight: 'f' };
   addEventListener('keydown', e => {
     if (e.code === 'ControlLeft' || e.code === 'ControlRight') return;
+    if (e.target && e.target.closest && e.target.closest('textarea, input, [contenteditable]')) return;
     if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat && !body.classList.contains('photo')) { pause(!paused); return; }
     if (paused) return;
     if (K[e.code] && !(e.target.closest && e.target.closest('button') && e.code === 'Space' && !playing())) { keys.add(K[e.code]); mix(); if (playing()) e.preventDefault(); }
     if (e.repeat) return;
     if (e.code === 'KeyF') $('auto').click(); if (e.code === 'KeyI') setInvert(!invert); if (e.code === 'KeyM') $('snd').click(); if (e.code === 'KeyH') photo(!body.classList.contains('photo')); if (e.code === 'Escape' && body.classList.contains('photo')) photo(false); if ((e.code === 'Enter' || e.code === 'Space') && cine && cine.skip) skip();
   });
-  addEventListener('keyup', e => { if (K[e.code]) { keys.delete(K[e.code]); mix(); } });
+  addEventListener('keyup', e => { if (e.target && e.target.closest && e.target.closest('textarea, input, [contenteditable]')) return; if (K[e.code]) { keys.delete(K[e.code]); mix(); } });
   letGo = () => { keys.clear(); stick = null; gustPtr = null; flarePtr = null; mouseDrag = null; mouse.on = false; input.level = isTouch; base.classList.remove('on'); $('gust').classList.remove('on'); $('flare').classList.remove('on'); mix(); };
   addEventListener('blur', letGo);
   const curveIn = v => Math.sign(v) * Math.pow(Math.min(1, Math.abs(v)), 1.45);
@@ -82,15 +83,15 @@ function renderJournal() {
 }
 function pause(v) {
   if (v === paused || (v && /title|loading/.test(body.className))) return; paused = v; body.classList.toggle('paused', v); sound.pause(v); letGo(); last = performance.now();
-  if (v) { save(); renderJournal(); showTab(true); $('restP').textContent = STAGES[S.stage] && S.stage !== 'launch' && load() ? 'You can close this and carry on from here later, on this device.' : ''; $('onB').focus({ preventScroll: true }); } else document.activeElement?.blur();
+  if (v) { save(); renderJournal(); showTab(true); track('journal_open'); $('restP').textContent = STAGES[S.stage] && S.stage !== 'launch' && load() ? 'You can close this and carry on from here later, on this device.' : ''; $('onB').focus({ preventScroll: true }); } else document.activeElement?.blur();
 }
 $('pause').onclick = () => pause(true); $('onB').onclick = () => pause(false);
 $('skip').onclick = () => { if (cine && (cine.skip || cine.btn)) { sayQ = []; sayT = .3; endCine(); } };
-$('noteach').onclick = () => { if (document.body.classList.contains('learning') || S.stage === 'launch') finishLesson(); $('noteach').blur(); };
+$('noteach').onclick = () => { if (document.body.classList.contains('learning') || S.stage === 'launch') { L.skipped = true; track('first_flight_skip', { step: LESSON[L.i] ? LESSON[L.i].k : L.i }); finishLesson(); } $('noteach').blur(); };
 function skip() { if (cine && cine.skip) { sayQ = []; sayT = .3; endCine(); } }
 const saved = TEST ? null : load(); if (saved && saved.stage !== 'launch') $('cont').hidden = false;
 function begin(resume) {
-  sound.start(); body.classList.remove('title'); vis.fadeT = 0; $('start').inert = true;
+  sound.start(); body.classList.remove('title'); vis.fadeT = 0; $('start').inert = true; showEndNote(false); track('flight_start', { mode: resume ? 'continue' : 'new' });
   const f = () => { vis.fadeT = 1; if (resume) { try { restore(saved); } catch (e) { S.stage = 'intro'; intro(); } } else { S.stage = 'intro'; intro(); } }; TEST ? f() : setTimeout(f, 900);
 }
 $('go').onclick = () => begin(false); $('cont').onclick = () => begin(true);
