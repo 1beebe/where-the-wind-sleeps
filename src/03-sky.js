@@ -58,7 +58,15 @@ const waterMat = mat({
  // still water: long glassy reaches that hold the sky, broken by breeze ribbons stretched along the wind
  vec2 wd=vec2(.55,-.83);vec2 bq=vec2(dot(q,wd)*.0025,dot(q,vec2(-wd.y,wd.x))*.011)+wd*uTime*.006;
  float band=texture2D(uNoise,bq).b*.64+texture2D(uNoise,bq*vec2(1.65,.52)+.37).g*.36;
- float calm=smoothstep(.76,.24,band+(uWind-.3)*.08);ch*=mix(1.,.20,calm);n=normalize(vec3(wv.x*ch*2.,1.,wv.y*ch*2.));
+ float calm=smoothstep(.76,.24,band+(uWind-.3)*.08);
+ // when the wind is home the sea answers: short seas running before it, darker where a gust leans, a few white crests. Glassy reaches stay between, and the harbor is sheltered
+ float sea=smoothstep(.60,1.,uBreeze)*(1.-.62*smoothstep(95.,45.,distance(q,vec2(505.,738.))));float paw=0.,cap=0.,swell=0.;
+ if(sea>.01){float gp=texture2D(uNoise,q*.0036-wd*uTime*.010).r;paw=smoothstep(.44,.66,gp);sea*=mix(.55,1.,paw)*mix(1.,.72,calm);calm*=1.-.8*sea;
+  vec2 ws=vec2(-wd.y,wd.x);float dn=dot(q,wd),ac=dot(q,ws);float wr=(w1.b-.5)*9.+(w2.r-.5)*5.;float nr1=smoothstep(520.,90.,dist),nr2=smoothstep(210.,30.,dist);
+  float p1=dn*.42-uTime*2.0+wr+ac*.05,p2=dn*.83-uTime*2.9-wr*1.3-ac*.16;float s1=sin(p1),s2=sin(p2);wv+=wd*(cos(p1)*nr1*.62+cos(p2)*nr2*.50)*sea+ws*cos(ac*.5+dn*.33-uTime*1.6+wr)*nr2*.24*sea;ch*=1.+1.25*sea;
+  float br=texture2D(uNoise,vec2(ac*.020,dn*.052-uTime*.030)).g;float hgt=s1*.62+s2*.38;swell=(smoothstep(-.25,.75,hgt)-.45)*mix(nr1,nr2,.4)*sea;
+  cap=smoothstep(.60,.80,hgt+(w3.r-.5)*.5)*smoothstep(.50,.60,br)*smoothstep(.40,.75,sea)*smoothstep(.8,3.,dep)*smoothstep(560.,140.,dist);}
+ ch*=mix(1.,.20,calm);n=normalize(vec3(wv.x*ch*2.,1.,wv.y*ch*2.));
  float fr=mix(.20,.33,calm)+.62*pow(1.-max(dot(n,v),0.),mix(3.0,1.85,calm));fr=mix(fr,max(fr,.42+.08*calm),uNight);
  vec3 r=reflect(-v,n);r.y=abs(r.y);vec3 rc=skyCol(r);
  vec2 cu=r.xz/(r.y+.10);float ca=texture2D(uNoise,cu*.047+uTime*.0011).r*.68+texture2D(uNoise,cu*.17).g*.32;rc=mix(rc,uCloudL,smoothstep(1.-uCover,1.13-uCover,ca)*.45*smoothstep(.015,.16,r.y));{vec4 g=ringAt(r,0.);rc=mix(rc*.70,g.rgb,g.a*.95);}
@@ -71,11 +79,12 @@ float nr=smoothstep(320.,30.,dist);{vec2 cq=q*.055+(w2.rg-.5)*.5;float c1=textur
   vec3 pr=texture2D(uReflect,clamp(ruv,vec2(.002),vec2(.998))).rgb;pr=mix(pr,pr*vec3(.84,1.03,1.05),.20);
   float glow=smoothstep(.18,.70,dot(pr,vec3(.30,.59,.11)));pr+=pr*glow*(.18+uNight*1.48);
   rc=mix(rc,pr,clamp((.80+.08*calm)*edge+uNight*.24,0.,.98));}
- col=mix(body,rc,clamp(fr,0.,1.)*.92);
+ body*=1.-.24*paw*sea;col=mix(body,rc,clamp(fr,0.,1.)*.92*(1.-.30*sea));col*=1.+swell*.46;
  float sp=pow(max(dot(r,uSun),0.),220.);float gl=smoothstep(.55,.75,w3.b)*pow(max(dot(r,uSun),0.),18.);
  float spark=step(.84,w3.b)*step(.52,w2.r)*pow(max(dot(r,uSun),0.),8.)*smoothstep(340.,16.,dist);
  col+=uSunCol*(sp*2.15+gl*.95+spark*1.85);
  float fo=smoothstep(1.7,.0,dep+(w2.g-.5)*2.2+sin(uTime*.9+w1.r*22.)*.35);col=mix(col,vec3(1.,.97,.9)*(uAmbS+uSunCol*.6),fo*.6);
+ col=mix(col,vec3(1.,.985,.94)*(uAmbS+uSunCol*.62),cap*mix(.80,.42,uNight));
  float foamW=smoothstep(.28,.78,wake)*(.38+.62*smoothstep(.40,.78,w3.r+w2.g*.18));col=mix(col,vec3(1.,.98,.93)*(uAmbS+uSunCol*.72),foamW*skim*.52);col+=vec3(.92,1.,.96)*foamW*skim*.18;
  al=mix(smoothstep(-.1,1.6,dep)*.62+fo*.3,1.,smoothstep(1.,8.,dep));al=max(al,smoothstep(200.,900.,dist)*.95);col*=1.-.45*gliderShade(vW);if(uEye>.01){vec3 te=uEyeP-vW;float dl=length(te);vec3 rr=normalize(vec3(r.x*.55-v.x*.45,r.y,r.z*.55-v.z*.45));float gd=max(dot(rr,te/dl),0.);col+=vec3(1.,.50,.14)*uEye*(pow(gd,60.)*1.5+pow(gd,9.)*.30)*(.35+1.3*smoothstep(.42,.62,w3.r));}`
 });

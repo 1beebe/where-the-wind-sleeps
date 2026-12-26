@@ -44,6 +44,7 @@ const WHARF = { z: STAIR.z - 35, x0: STAIR.x - 1, x1: STAIR.x - 66, y: 2.5, lamp
 /* fleet: what the boats do. No wind, no sailing. With it, a few are out by day and all of them by night */
 const _bt = new V3();
 function fleet(dt, t, home, night, front) {
+  const sea = smooth(.6, 1, U.uBreeze.value);
   for (const b of BOATS) {
     if (front && Math.hypot(front.x - b.x, front.z - b.z) < 46) b.hit = 1; const wind = home || b.hit; b.go = !!(wind && (front || !home || night || b.i % 3 !== 1));
     b.wait = b.go || b.d > 0 ? (b.wait || 0) + dt : 0; const L = b.len, under = b.d > 0 || (b.go && b.wait > (front ? .8 + (8 - b.i) * .75 : 2 + b.i * 3.2));
@@ -54,6 +55,6 @@ function fleet(dt, t, home, night, front) {
       else { b.a += b.sp * dt * b.per; const [X, Z] = b.lp(b.a), [X2, Z2] = b.lp(b.a + .02); x = X; z = Z; yaw = Math.atan2(X2 - X, Z2 - Z); if (!b.go && Math.cos(b.a - b.a0) > .995) b.d = L - .01; }
     }
     b.g.visible = Math.hypot(camera.position.x - x, camera.position.z - z) < 1100; b.cy = turnTo(b.cy ?? b.yaw, yaw, 1 - Math.exp(-dt * (b.d > 0 ? 1.1 : .7))); const go = clamp(b.sp / 4.6), side = Math.sin(b.cy) * .83 + Math.cos(b.cy) * .55 > 0 ? 1 : -1; b.u.uSide.value = damp(b.u.uSide.value, side, 1.2, dt);
-    b.g.position.set(x, .18 + Math.sin(t * .9 + b.ph) * (.05 + .10 * b.fill), z); b.g.rotation.set(Math.sin(t * .8 + b.ph) * (.012 + .025 * b.fill), b.cy, Math.sin(t * .6 + b.ph * 2) * .03 - b.u.uSide.value * .13 * go); b.lamp.set(x + Math.sin(b.cy) * 3.6, 2.5, z + Math.cos(b.cy) * 3.6);
+    const out = sea * (b.d > 0 ? 1 : .35); /* bow up, over, and down: the pitch runs a quarter wave ahead of the lift */ b.g.position.set(x, .18 + Math.sin(t * .9 + b.ph) * (.05 + .10 * b.fill) + Math.sin(t * 2.1 + b.ph) * .17 * out, z); b.g.rotation.set(Math.sin(t * .8 + b.ph) * (.012 + .025 * b.fill) - Math.cos(t * 2.1 + b.ph) * .062 * out, b.cy, Math.sin(t * .6 + b.ph * 2) * .03 + Math.sin(t * 1.5 + b.ph * 3) * .035 * out - b.u.uSide.value * .13 * go); b.lamp.set(x + Math.sin(b.cy) * 3.6, 2.5, z + Math.cos(b.cy) * 3.6);
   }
 }
