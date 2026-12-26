@@ -63,24 +63,25 @@ const ARCH_F1 = /* glsl */`
   float hs=hsh(id+floor(sd*50.));float bl=step(.90,fract(hs*17.));float aa=max(px,.01);float b=inA(q,h,kd>2.5?1.:0.);
   // board marks, lost skin and rust under every sill
   c*=(1.+(tb.g-.5)*.24)*mix(.93,1.13,smoothstep(.34,.66,ta.b));float bd=fract(vU.y/.63);c*=mix(1.,.90+.12*smoothstep(.0,.12,bd),smoothstep(.3,.08,px));
-  float stk=texture2D(uNoise,vec2(vU.x*.17+sd,vU.y*.012)).g;c=mix(c,c*vec3(.70,.66,.66),smoothstep(.54,.74,stk)*.62);float un=smoothstep(-h.y,-h.y-.1,q.y)*smoothstep(-h.y-2.2,-h.y,q.y)*smoothstep(h.x+.1,h.x-.2,abs(q.x));c=mix(c,vec3(.52,.33,.24),un*step(.55,fract(hs*5.))*smoothstep(.45,.62,texture2D(uNoise,vec2(vU.x*.6,vU.y*.04)).b)*.7);
+  float stk=texture2D(uNoise,vec2(vU.x*.17+sd,vU.y*.012)).g;c=mix(c,c*vec3(.66,.68,.71),smoothstep(.54,.74,stk)*.62);float un=smoothstep(-h.y,-h.y-.1,q.y)*smoothstep(-h.y-2.2,-h.y,q.y)*smoothstep(h.x+.1,h.x-.2,abs(q.x));c=mix(c,vec3(.44,.36,.33),un*step(.55,fract(hs*5.))*smoothstep(.45,.62,texture2D(uNoise,vec2(vU.x*.6,vU.y*.04)).b)*.7);
   // where the last coat of paint is still holding on, in long pale runs along a storey
-  float pt=texture2D(uNoise,vec2(vU.x*.021+sd*3.,floor(vU.y/3.8)*.23+sd)).r+(texture2D(uNoise,vec2(vU.x*.3,vU.y*.05+sd)).g-.5)*.34;c=mix(c,vec3(.93,.88,.80)*(.86+.24*tb.g),smoothstep(.565,.60,pt)*.62);
-  float lo=ta.r*.8+tb.r*.34-.765;float m=smoothstep(0.,.012,lo);c=mix(c,mix(vec3(.66,.48,.40),vec3(.52,.48,.46),step(.86,fract(vU.x/.5)))*(.8+.4*tb.b),m*.9);c*=1.-.25*smoothstep(.04,0.,lo)*m;
+  float pt=texture2D(uNoise,vec2(vU.x*.021+sd*3.,floor(vU.y/3.8)*.23+sd)).r+(texture2D(uNoise,vec2(vU.x*.3,vU.y*.05+sd)).g-.5)*.34;c=mix(c,vec3(.80,.82,.83)*(.86+.24*tb.g),smoothstep(.565,.60,pt)*.5);
+  float lo=ta.r*.8+tb.r*.34-.765;float m=smoothstep(0.,.012,lo);c=mix(c,mix(vec3(.52,.47,.46),vec3(.42,.43,.45),step(.86,fract(vU.x/.5)))*(.8+.4*tb.b),m*.9);c*=1.-.25*smoothstep(.04,0.,lo)*m;
   float rmA=smoothstep(.20,.12,b)*smoothstep(-.02,.02,b);c*=1.+.14*rmA;
   if(b<aa&&bl<.5){vec3 wc=c;vec3 cc=vec3(.50,.55,.55);float emp=step(.50,hs);float lt=step(mix(.955,.90,uNight),hs);float s0=shk;openingAt(cc,n,shk,lamp,q,h,kd>2.5?1.:0.,.75,emp>.5?3.:0.,lt,hs,ng,T,wc,aa);float k=smoothstep(aa,-aa,b);k=mix(k,.80,smoothstep(.9,2.4,px));c=mix(wc,cc,k);shk=mix(s0,shk,k);lamp*=k;}
-  if(inn){c=vC*vec3(.50,.47,.48)*(.75+.5*tb.g);lamp=0.;shk=min(shk,.55);}
+  if(inn){c=vC*vec3(.45,.47,.51)*(.75+.5*tb.g);lamp=0.;shk=min(shk,.55);}
   }
  else if(ty==8.){vec4 l=texture2D(uLeaf,uv*.15+sd);vec4 l2=texture2D(uLeaf,uv*.041+sd);float cv=vU.w+(ta.r-.5)*1.1+(l.r-.5)*.55;if(cv<.42)discard;float t=.30+(l.r-.5)*.95+(ta.b-.5)*.7+dot(ng,uSun)*.26-.20*smoothstep(.62,.42,cv);c=tones(c,t,1.)*mix(.86,1.10,l.g);n=normalize(mix(ng,uSun,.45));shk=mix(.45,1.,shk);al=.25;}
  else if(ty==9.){c*=(1.+(tb.g-.5)*.34)*mix(.82,1.12,smoothstep(.34,.66,ta.b));float stk=texture2D(uNoise,vec2(uv.x*.2+sd,uv.y*.02)).g;c=mix(c,c*vec3(.62,.58,.57),smoothstep(.5,.7,stk)*.7*(flat1?0.:1.));}
  else if(ty==11.){float pl=vU.x/.36;if(vO.x<.5)pl=uv.x/.36;float f=fract(pl),i=floor(pl);c*=(.84+.30*hsh(vec2(i,sd*9.)))*mix(1.,mix(.60,1.,smoothstep(.0,.13,min(f,1.-f))),smoothstep(.2,.05,px));c*=1.+(texture2D(uNoise,vec2(uv.x*1.3,uv.y*.09)).g-.5)*.4;}
  // green comes in wherever the city was left alone
  if(ty==7.||ty==9.){float mv=ta.g*.72+texture2D(uNoise,vec2(uv.x*.11+sd,uv.y*.035)).r*.5+smoothstep(16.,0.,vU.w-tr)*.13+(flat1?.10*max(ng.y,0.):0.);float ms=smoothstep(.70,.80,mv);if(inn)ms*=.4;c=mix(c,mix(vec3(.20,.37,.28),vec3(.50,.60,.32),texture2D(uNoise,vW.xz*.09+vW.y*.13).b)*(.72+.55*tb.r),ms*.92);lamp*=1.-ms;
-  float rim=smoothstep(1.1,.2,vU.w-tr);c=mix(c,vec3(.80,.70,.60)*(.8+.4*tb.b),rim*.6);c*=1.-.45*uDeep*smoothstep(25.,60.,distance(vW,uPlayer));c=mix(c,c*vec3(.45,.60,.56),smoothstep(7.,.5,vW.y+ta.r*3.));}
+  float rim=smoothstep(1.1,.2,vU.w-tr);c=mix(c,vec3(.70,.70,.70)*(.8+.4*tb.b),rim*.6);c*=1.-.45*uDeep*smoothstep(25.,60.,distance(vW,uPlayer));c=mix(c,c*vec3(.45,.60,.56),smoothstep(7.,.5,vW.y+ta.r*3.));}
  if(ng.y>.2)shk*=mix(1.,.38,gliderShade(vW)*smoothstep(.2,.5,ng.y));}
 `;
-const archOf = o => objMat({ side: 2, bump: '.16', vd: 'attribute vec4 aU;attribute vec2 aO;varying vec4 vU;varying vec2 vO;', fd: ARCH_GLSL, v0: 'vU=aU;vO=aO;', f1: ARCH_F1, f2: 'if(vK.x<.12)col*=mix(vec3(.80,.89,1.07),vec3(1.),shk);col+=vec3(1.,.70,.32)*lamp*(.42+uNight*1.1+uDeep*1.9+uCamMist*.5);', ...o });
-const archMat = archOf(), cityMat = archOf({ nosh: true }); // the city stands in mist, away from the hillside's own shade
+const ARCH_F2 = 'if(vK.x<.12)col*=mix(vec3(.80,.89,1.07),vec3(1.),shk);col+=vec3(1.,.70,.32)*lamp*(.42+uNight*1.1+uDeep*1.9+uCamMist*.5);';
+const archOf = o => objMat({ side: 2, bump: '.16', vd: 'attribute vec4 aU;attribute vec2 aO;varying vec4 vU;varying vec2 vO;', fd: ARCH_GLSL, v0: 'vU=aU;vO=aO;', f1: ARCH_F1, f2: ARCH_F2, ...o });
+const archMat = archOf({ f2: '{float gy=dot(col,vec3(.3,.59,.11));col=mix(col,vec3(gy)*vec3(1.03,1.,.95),.24*(1.-smoothstep(.02,.10,c.g-max(c.r,c.b))));}' + ARCH_F2 }), cityMat = archOf({ nosh: true, f2: 'if(ty==7.||ty==9.){float gy=dot(col,vec3(.3,.59,.11));col=mix(col,vec3(gy)*vec3(.97,1.,1.06),.52*(1.-smoothstep(.02,.10,c.g-max(c.r,c.b))));}' + ARCH_F2 }); // the city stands in mist, away from the hillside's own shade
 
 /* a builder that knows what each part is made of. tag(type, seed) sets it; fn may return u:[u, v, tear] and o:[a, b] for single corners */
 const lean = b => { const m = new THREE.Matrix4(); m.elements[6] = -b; return m; };

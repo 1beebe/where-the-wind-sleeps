@@ -26,7 +26,7 @@ const lens = (() => {
   c=mix(c,c*vec3(.22,.16,.18),k*.92);}
  vec3 bl=texture2D(b1,v).rgb*.36+texture2D(b2,v).rgb*.24+texture2D(r,v).rgb;c+=bl*(1.-clamp(c,0.,1.)*.75);
  vec3 x=max(c-.76,0.);c=min(c,vec3(.76))+.24*(1.-exp(-x/.34));
- float l=dot(c,vec3(.3,.59,.11));float hi=smoothstep(.82,1.18,max(c.r,max(c.g,c.b)));c=max(mix(vec3(l),c,mix(1.21,1.34,hi)),0.);c=mix(c,c*c*(3.-2.*c),.58)*vec3(.985,.975,.965);c=mix(c,c*vec3(.96,1.,1.03),(1.-l)*.35);
+ float l=dot(c,vec3(.3,.59,.11));float hi=smoothstep(.82,1.18,max(c.r,max(c.g,c.b)));c=max(mix(vec3(l),c,mix(1.06,1.20,hi)),0.);c=mix(c,c*c*(3.-2.*c),.48)*vec3(.985,.975,.965);c=mix(c,c*vec3(.96,1.,1.03),(1.-l)*.35);
  // the deeper the story goes, the cooler and quieter the paint
  {float dl=dot(c,vec3(.3,.59,.11));vec3 dg=mix(vec3(dl),c,.62)*mix(vec3(.74,.90,1.04),vec3(1.02,.99,.93),smoothstep(.25,.85,dl));c=mix(c,dg,deep*.75);}
  vec2 q=v-.5;q.x*=mix(1.,asp,.35);c*=1.-smoothstep(.35,1.05,length(q)*1.25)*.20;

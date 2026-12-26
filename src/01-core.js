@@ -112,14 +112,14 @@ vec4 cut(vec3 w,vec3 n,float s){vec3 a=abs(n);return texture2D(uLeaf,(a.y>max(a.
 const vec3 INK=vec3(.20,.12,.11);
 vec3 tones(vec3 c,float t,float fresh){vec3 st=smoothstep(vec3(.27,.50,.76),vec3(.30,.53,.79),vec3(t));
  float g=smoothstep(-.02,.10,c.g-c.r);
- vec3 a=mix(c*vec3(.44,.32,.50),vec3(.08,.22,.30),g),b=mix(c*vec3(.70,.56,.64),vec3(.14,.38,.38)+c*.08,g),m=mix(c,vec3(.30,.46,.30)+c*.12,g),h=mix(c*vec3(1.10,1.10,.99)+vec3(.05,.05,.0),vec3(.68,.72,.32)+c*.08,g);
- vec3 q=mix(mix(mix(a,b,st.x),m,st.y),h,st.z);return mix(mix(vec3(dot(q,vec3(.35)))*vec3(1.06,.92,.80),q,.5),q,fresh);}
+ vec3 a=mix(c*vec3(.44,.32,.50),vec3(.08,.22,.30),g),b=mix(c*vec3(.70,.56,.64),vec3(.14,.38,.38)+c*.08,g),m=mix(c,vec3(.30,.46,.30)+c*.12,g),h=mix(c*vec3(1.10,1.10,.99)+vec3(.05,.05,.0),vec3(.52,.62,.36)+c*.08,g);
+ vec3 q=mix(mix(mix(a,b,st.x),m,st.y),h,st.z);return mix(mix(vec3(dot(q,vec3(.35)))*vec3(.99,.96,.84),q,.42),q,fresh);}
 // leaves as flat paper shapes in four tones, from sunlit yellow-green down to deep teal; coral and gold trees step down to plum
 void foliage(inout vec3 c,inout vec3 n,vec3 w,float fresh){
  vec3 v=cameraPosition-w;float d=length(v);v/=d;float far=smoothstep(70.,130.,d);
  vec4 l=far<1.?cut(w,n,.088):vec4(0.);if(far>0.)l=mix(l,cut(w,n,.036),far);
  float lf=l.r-.5;if(1.-abs(dot(n,v))+lf*.62>.96)discard;
- float t=.37+dot(n,uSun)*.24+n.y*.20+lf*.85;c=tones(c,t,fresh)*mix(.90,1.07,l.g);n=normalize(mix(n,uSun,.55));}
+ float t=.37+dot(n,uSun)*.24+n.y*.20+lf*.55;c=tones(c,t,fresh)*mix(.90,1.07,l.g);n=normalize(mix(n,uSun,.55));}
 float mistR(vec2 p);
 // true where the sea of mist lies thick over this point and you are looking down on it: nothing there will be seen
 const vec2 WOODC=vec2(-590.,-385.);

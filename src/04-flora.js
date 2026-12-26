@@ -28,7 +28,7 @@ const tuft = (() => { // five blades
   for (let q = 0; q < p.length; q++) n.push(q % 3 == 1 ? 1 : 0);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(i); return g;
 })();
-const grassFrag = `vec3 tip=mix(vec3(.80,.67,.44),mix(vec3(.48,.63,.38),vec3(.76,.77,.46),vC.x),vB);vec3 rt=mix(vec3(.55,.45,.34),vec3(.18,.40,.36),vB);
+const grassFrag = `vec3 tip=mix(vec3(.80,.76,.60),mix(vec3(.45,.61,.42),vec3(.62,.71,.48),vC.x),vB);vec3 rt=mix(vec3(.62,.60,.51),vec3(.24,.43,.37),vB);
  vec3 c=mix(rt,tip,vT);col=lit(c,n,vS);float bk=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),2.5);col+=c*uSunCol*bk*.75*vT*vS;`;
 const grassNear = patch(tuft, 9000, 190, `float s=ok*mix(1.,smoothstep(30.,46.,length(q-uMowAt)),uMow)*(1.0+iO.w*1.3)*mix(.75,1.25,bl)*step(.25,tn.g+iO.w*.4);lp*=vec3(1.5,1.25,1.5)*s;vT=clamp(p.y*1.1,0.,1.);vC=vec3(smoothstep(.45,.65,tn.r));`, grassFrag, 11, '.22');
 const grassFar = patch(tuft, 9000, 560, `float s=ok*mix(1.,smoothstep(44.,80.,length(q-uMowAt)),uMow)*(1.6+iO.w*1.6)*mix(.7,1.2,bl)*step(.35,tn.g+iO.w*.4);lp*=vec3(3.2,1.35,3.2)*s;vT=clamp(p.y*1.1,0.,1.);vC=vec3(smoothstep(.45,.65,tn.r));`, grassFrag, 12, '.12');
