@@ -74,11 +74,11 @@ const waterMat = mat({
  float lum=dot(uSunCol+uAmbS,vec3(.33));body*=mix(.55,1.,clamp(lum,0.,1.2))*(.6+.4*cloudShade(q));
 float nr=smoothstep(320.,30.,dist);{vec2 cq=q*.055+(w2.rg-.5)*.5;float c1=texture2D(uNoise,cq+uTime*.006).r,c2=texture2D(uNoise,cq*1.27-uTime*.007+.37).g;float lace=smoothstep(.045,.0,abs(c1-c2))*smoothstep(11.,1.5,dep)*nr;body+=vec3(.78,.94,.86)*lace*.34*lum;
  float bed=smoothstep(.28,.80,texture2D(uNoise,q*.013+3.1).g);body=mix(body,body*vec3(.80,.92,.90),bed*smoothstep(14.,1.2,dep)*.36);}
- if(uReflectOn>.5){vec4 tw=uTexMat*vec4(vW,1.);vec2 ruv=tw.xy/max(tw.w,1e-4);ruv+=n.xz*mix(.072,.022,calm)*mix(1.15,.55,smoothstep(40.,420.,dist));ruv+=sideW*sin(behind*.72-uTime*8.2)*wake*.020+fwdW*cos(behind*.46-uTime*6.8)*wake*.010;
+ if(uReflectOn>0.){vec4 tw=uTexMat*vec4(vW,1.);vec2 ruv=tw.xy/max(tw.w,1e-4);ruv+=n.xz*mix(.072,.022,calm)*mix(1.15,.55,smoothstep(40.,420.,dist));ruv+=sideW*sin(behind*.72-uTime*8.2)*wake*.020+fwdW*cos(behind*.46-uTime*6.8)*wake*.010;
   float edge=smoothstep(0.,.04,ruv.x)*smoothstep(1.,.96,ruv.x)*smoothstep(0.,.04,ruv.y)*smoothstep(1.,.96,ruv.y);
   vec3 pr=texture2D(uReflect,clamp(ruv,vec2(.002),vec2(.998))).rgb;pr=mix(pr,pr*vec3(.84,1.03,1.05),.20);
   float glow=smoothstep(.18,.70,dot(pr,vec3(.30,.59,.11)));pr+=pr*glow*(.18+uNight*1.48);
-  rc=mix(rc,pr,clamp((.80+.08*calm)*edge+uNight*.24,0.,.98));}
+  rc=mix(rc,pr,clamp((.80+.08*calm)*edge+uNight*.24,0.,.98)*uReflectOn);}
  body*=1.-.24*paw*sea;col=mix(body,rc,clamp(fr,0.,1.)*.92*(1.-.30*sea));col*=1.+swell*.46;
  float sp=pow(max(dot(r,uSun),0.),220.);float gl=smoothstep(.55,.75,w3.b)*pow(max(dot(r,uSun),0.),18.);
  float spark=step(.84,w3.b)*step(.52,w2.r)*pow(max(dot(r,uSun),0.),8.)*smoothstep(340.,16.,dist);

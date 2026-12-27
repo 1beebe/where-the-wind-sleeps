@@ -20,9 +20,26 @@ function sizeReflect(w, h) {
   U.uReflect.value = reflRT.texture;
 }
 let reflN = 0;
+// the mirror is only worth drawing when some of the sea shows. The graphics chip is asked, as it draws the water, whether any
+// of it reached the picture; the answer comes a frame or two later. If the sea was hidden, its reflection eases in as it appears.
+const SEEN = { q: null, busy: false, open: false, t: 0, k: 1, at: 0, p: new V3(1e9, 0, 0), d: new V3(), on: !QS.has('mirror') };
+{
+  const gl = renderer.getContext();
+  water.onBeforeRender = (r, s, c) => { if (!SEEN.on || c !== camera || SEEN.busy) return; if (!SEEN.q) SEEN.q = gl.createQuery(); gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, SEEN.q); SEEN.open = true; };
+  water.onAfterRender = () => { if (!SEEN.open) return; gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE); SEEN.open = false; SEEN.busy = true; };
+}
+function seaSeen() {
+  const gl = renderer.getContext(), now = performance.now(), dt = Math.min(.1, (now - SEEN.at) / 1000); SEEN.at = now;
+  if (SEEN.busy && gl.getQueryParameter(SEEN.q, gl.QUERY_RESULT_AVAILABLE)) { SEEN.busy = false; if (gl.getQueryParameter(SEEN.q, gl.QUERY_RESULT)) SEEN.t = now; }
+  camera.getWorldDirection(_rl); const cut = camera.position.distanceToSquared(SEEN.p) > 400 || _rl.dot(SEEN.d) < .966; SEEN.p.copy(camera.position); SEEN.d.copy(_rl);
+  if (cut || !SEEN.on) { SEEN.t = now; SEEN.k = 1; } // a new shot starts with its reflection already there
+  const on = now - SEEN.t < 600; SEEN.k = on ? Math.min(1, SEEN.k + dt * 3.5) : 0; return on;
+}
 function renderReflect() {
+  const seen = seaSeen(), k = SEEN.k * SEEN.k * (3 - 2 * SEEN.k);
+  if (!seen) { U.uReflectOn.value = 0; return; }
   // phones refresh the mirror every other frame; it is laid down where it was taken, so nothing slides
-  if (LITE && U.uReflectOn.value && (reflN++ & 1) && camera.position.distanceToSquared(_rp) < 25) return;
+  if (LITE && U.uReflectOn.value && (reflN++ & 1) && camera.position.distanceToSquared(_rp) < 25) { U.uReflectOn.value = Math.max(k, .001); return; }
   _rp.copy(camera.position); U.uReflectOn.value = 0;
   if (!reflectOn || camera.position.y < WATER_Y + .28) return;
   // geometry bake already laid the sea in XZ, so mirror across world Y, not the mesh axes
@@ -62,5 +79,5 @@ function renderReflect() {
   U.uClipY.value = clipWas;
   for (const o of hid) o.visible = true;
   U.uReflect.value = reflRT.texture;
-  U.uReflectOn.value = 1;
+  U.uReflectOn.value = Math.max(k, .001);
 }

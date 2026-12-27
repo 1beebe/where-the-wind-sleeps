@@ -79,4 +79,17 @@ function openNote() {
     thanks.hidden = false; thanks.textContent = 'Thank you — your note was saved.';
   };
 }
+/* how smoothly it ran, and where: a place in the story, frames a second, the share of slow frames. Nothing about the person or their device beyond phone or computer. */
+const PACE_AT = { intro: 'Opening film', launch: 'First flight', reeds: 'Reedspires', flats: 'Tide flats', calf: 'Runaway sheet', meadow: 'Dry meadow', arches: 'Red Arches', canyon: 'Red Arches canyon', wood: 'The Hush', mist: 'Into the mist', great: 'The reveal', free: 'Free flight' };
+const PACE = {};
+function clockFrame(ms) {
+  if (TEST || document.hidden || ms > 2000 || S.stage === 'title') return; // the title screen is busy getting views ready
+  const place = (PACE_AT[S.stage] || 'Elsewhere') + (cine && S.stage !== 'intro' ? ', scene' : ''), c = PACE[place] || (PACE[place] = { n: 0, t: 0, slow: 0, stall: 0, worst: 0 });
+  c.n++; c.t += ms; if (ms > 25) c.slow++; if (ms > 100) c.stall++; if (ms > c.worst) c.worst = ms; if (c.t > 30000) sendPace(place);
+}
+function sendPace(place) {
+  const c = PACE[place]; delete PACE[place]; if (!c || c.t < 3000) return;
+  track('frame_pace', { place, fps: Math.round(c.n / c.t * 1000), slow_pct: Math.round(c.slow / c.n * 100), stalls: c.stall, worst_ms: Math.round(c.worst), seconds: Math.round(c.t / 1000), level: Q.level });
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) Object.keys(PACE).forEach(sendPace); });
 track('page_load', { device: windDevice() });

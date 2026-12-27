@@ -777,11 +777,11 @@ const waterMat = mat({
  float lum=dot(uSunCol+uAmbS,vec3(.33));body*=mix(.55,1.,clamp(lum,0.,1.2))*(.6+.4*cloudShade(q));
 float nr=smoothstep(320.,30.,dist);{vec2 cq=q*.055+(w2.rg-.5)*.5;float c1=texture2D(uNoise,cq+uTime*.006).r,c2=texture2D(uNoise,cq*1.27-uTime*.007+.37).g;float lace=smoothstep(.045,.0,abs(c1-c2))*smoothstep(11.,1.5,dep)*nr;body+=vec3(.78,.94,.86)*lace*.34*lum;
  float bed=smoothstep(.28,.80,texture2D(uNoise,q*.013+3.1).g);body=mix(body,body*vec3(.80,.92,.90),bed*smoothstep(14.,1.2,dep)*.36);}
- if(uReflectOn>.5){vec4 tw=uTexMat*vec4(vW,1.);vec2 ruv=tw.xy/max(tw.w,1e-4);ruv+=n.xz*mix(.072,.022,calm)*mix(1.15,.55,smoothstep(40.,420.,dist));ruv+=sideW*sin(behind*.72-uTime*8.2)*wake*.020+fwdW*cos(behind*.46-uTime*6.8)*wake*.010;
+ if(uReflectOn>0.){vec4 tw=uTexMat*vec4(vW,1.);vec2 ruv=tw.xy/max(tw.w,1e-4);ruv+=n.xz*mix(.072,.022,calm)*mix(1.15,.55,smoothstep(40.,420.,dist));ruv+=sideW*sin(behind*.72-uTime*8.2)*wake*.020+fwdW*cos(behind*.46-uTime*6.8)*wake*.010;
   float edge=smoothstep(0.,.04,ruv.x)*smoothstep(1.,.96,ruv.x)*smoothstep(0.,.04,ruv.y)*smoothstep(1.,.96,ruv.y);
   vec3 pr=texture2D(uReflect,clamp(ruv,vec2(.002),vec2(.998))).rgb;pr=mix(pr,pr*vec3(.84,1.03,1.05),.20);
   float glow=smoothstep(.18,.70,dot(pr,vec3(.30,.59,.11)));pr+=pr*glow*(.18+uNight*1.48);
-  rc=mix(rc,pr,clamp((.80+.08*calm)*edge+uNight*.24,0.,.98));}
+  rc=mix(rc,pr,clamp((.80+.08*calm)*edge+uNight*.24,0.,.98)*uReflectOn);}
  body*=1.-.24*paw*sea;col=mix(body,rc,clamp(fr,0.,1.)*.92*(1.-.30*sea));col*=1.+swell*.46;
  float sp=pow(max(dot(r,uSun),0.),220.);float gl=smoothstep(.55,.75,w3.b)*pow(max(dot(r,uSun),0.),18.);
  float spark=step(.84,w3.b)*step(.52,w2.r)*pow(max(dot(r,uSun),0.),8.)*smoothstep(340.,16.,dist);
@@ -885,9 +885,26 @@ function sizeReflect(w, h) {
   U.uReflect.value = reflRT.texture;
 }
 let reflN = 0;
+// the mirror is only worth drawing when some of the sea shows. The graphics chip is asked, as it draws the water, whether any
+// of it reached the picture; the answer comes a frame or two later. If the sea was hidden, its reflection eases in as it appears.
+const SEEN = { q: null, busy: false, open: false, t: 0, k: 1, at: 0, p: new V3(1e9, 0, 0), d: new V3(), on: !QS.has('mirror') };
+{
+  const gl = renderer.getContext();
+  water.onBeforeRender = (r, s, c) => { if (!SEEN.on || c !== camera || SEEN.busy) return; if (!SEEN.q) SEEN.q = gl.createQuery(); gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, SEEN.q); SEEN.open = true; };
+  water.onAfterRender = () => { if (!SEEN.open) return; gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE); SEEN.open = false; SEEN.busy = true; };
+}
+function seaSeen() {
+  const gl = renderer.getContext(), now = performance.now(), dt = Math.min(.1, (now - SEEN.at) / 1000); SEEN.at = now;
+  if (SEEN.busy && gl.getQueryParameter(SEEN.q, gl.QUERY_RESULT_AVAILABLE)) { SEEN.busy = false; if (gl.getQueryParameter(SEEN.q, gl.QUERY_RESULT)) SEEN.t = now; }
+  camera.getWorldDirection(_rl); const cut = camera.position.distanceToSquared(SEEN.p) > 400 || _rl.dot(SEEN.d) < .966; SEEN.p.copy(camera.position); SEEN.d.copy(_rl);
+  if (cut || !SEEN.on) { SEEN.t = now; SEEN.k = 1; } // a new shot starts with its reflection already there
+  const on = now - SEEN.t < 600; SEEN.k = on ? Math.min(1, SEEN.k + dt * 3.5) : 0; return on;
+}
 function renderReflect() {
+  const seen = seaSeen(), k = SEEN.k * SEEN.k * (3 - 2 * SEEN.k);
+  if (!seen) { U.uReflectOn.value = 0; return; }
   // phones refresh the mirror every other frame; it is laid down where it was taken, so nothing slides
-  if (LITE && U.uReflectOn.value && (reflN++ & 1) && camera.position.distanceToSquared(_rp) < 25) return;
+  if (LITE && U.uReflectOn.value && (reflN++ & 1) && camera.position.distanceToSquared(_rp) < 25) { U.uReflectOn.value = Math.max(k, .001); return; }
   _rp.copy(camera.position); U.uReflectOn.value = 0;
   if (!reflectOn || camera.position.y < WATER_Y + .28) return;
   // geometry bake already laid the sea in XZ, so mirror across world Y, not the mesh axes
@@ -927,7 +944,7 @@ function renderReflect() {
   U.uClipY.value = clipWas;
   for (const o of hid) o.visible = true;
   U.uReflect.value = reflRT.texture;
-  U.uReflectOn.value = 1;
+  U.uReflectOn.value = Math.max(k, .001);
 }
 /* ===== grass and flowers that travel with you, trees that stay ===== */
 const GRASS_VS = (L, far) => `
@@ -3199,6 +3216,19 @@ function openNote() {
     thanks.hidden = false; thanks.textContent = 'Thank you — your note was saved.';
   };
 }
+/* how smoothly it ran, and where: a place in the story, frames a second, the share of slow frames. Nothing about the person or their device beyond phone or computer. */
+const PACE_AT = { intro: 'Opening film', launch: 'First flight', reeds: 'Reedspires', flats: 'Tide flats', calf: 'Runaway sheet', meadow: 'Dry meadow', arches: 'Red Arches', canyon: 'Red Arches canyon', wood: 'The Hush', mist: 'Into the mist', great: 'The reveal', free: 'Free flight' };
+const PACE = {};
+function clockFrame(ms) {
+  if (TEST || document.hidden || ms > 2000 || S.stage === 'title') return; // the title screen is busy getting views ready
+  const place = (PACE_AT[S.stage] || 'Elsewhere') + (cine && S.stage !== 'intro' ? ', scene' : ''), c = PACE[place] || (PACE[place] = { n: 0, t: 0, slow: 0, stall: 0, worst: 0 });
+  c.n++; c.t += ms; if (ms > 25) c.slow++; if (ms > 100) c.stall++; if (ms > c.worst) c.worst = ms; if (c.t > 30000) sendPace(place);
+}
+function sendPace(place) {
+  const c = PACE[place]; delete PACE[place]; if (!c || c.t < 3000) return;
+  track('frame_pace', { place, fps: Math.round(c.n / c.t * 1000), slow_pct: Math.round(c.slow / c.n * 100), stalls: c.stall, worst_ms: Math.round(c.worst), seconds: Math.round(c.t / 1000), level: Q.level });
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) Object.keys(PACE).forEach(sendPace); });
 track('page_load', { device: windDevice() });
 /* ===== hands, buttons, and the loop ===== */
 const body = document.body; let paused = false, letGo = () => { };
@@ -3350,25 +3380,55 @@ function titleCam(t) {
 const _cam = cam; cam = function (dt) { if (S.stage === 'title') { if (S.t > .4 + filmWarmed * .3) warmFilm(); titleCam(S.t); } else _cam(dt);
   if (S.tremble > .01 && !CALM) { S.tremble *= Math.exp(-dt * 1.1); camera.rotateZ(Math.sin(S.t * 31) * .006 * S.tremble); camera.rotateX(Math.sin(S.t * 27 + 1) * .004 * S.tremble); camera.updateMatrixWorld(); } };
 
-let scale = 1, grass = 1; const Q = { t: 0, n: 0, drops: 0, good: 0, per: .75 };
-function resize() { const w = innerWidth, h = innerHeight, cap = isTouch ? 1.5 : 2; let r = Math.min(devicePixelRatio || 1, cap); r = Math.min(r, Math.sqrt((isTouch ? 1.25e6 : 3.2e6) / (w * h))) * scale; renderer.setPixelRatio(1); const W = Math.max(2, w * r | 0), H = Math.max(2, h * r | 0), big = isTouch ? Math.max(1, Math.min(Math.min(devicePixelRatio || 1, 2.2) / r, Math.sqrt(2.1e6 / (W * H)))) : 1; renderer.setSize(W * big | 0, H * big | 0, false); camera.aspect = w / h; camera.updateProjectionMatrix(); lens.size(W, H); snapCam = true; if (paused) draw(); }
+let scale = 1, grass = 1;
+function resize() { const w = innerWidth, h = innerHeight, cap = isTouch ? 1.5 : 2; let r = Math.min(devicePixelRatio || 1, cap); r = Math.min(r, Math.sqrt((isTouch ? 1.25e6 : 3.2e6) / (w * h))) * scale; renderer.setPixelRatio(1); const W = Math.max(2, w * r | 0), H = Math.max(2, h * r | 0), big = isTouch ? Math.max(1, Math.min(Math.min(devicePixelRatio || 1, 2.2) / r, Math.sqrt(2.1e6 / (W * H)))) : 1; { const cw = W * big | 0, ch = H * big | 0; if (!isTouch || Math.abs(canvas.width - cw) > 3 || Math.abs(canvas.height - ch) > 3) renderer.setSize(cw, ch, false); } /* a phone's canvas keeps its size when only the sharpness changes */ camera.aspect = w / h; camera.updateProjectionMatrix(); lens.size(W, H); snapCam = true; if (paused) draw(); }
 addEventListener('resize', resize); canvas.addEventListener('webglcontextlost', () => { save(); hint('The picture was lost. Reload to carry on from here.', 60); }); if (isTouch) grass = .5;
 function density() { const hi = clamp((230 - P.alt || 0) / 110); grassNear.geometry.instanceCount = Math.round(grassNear.userData.max * grass * (P.alt < 90 || cine ? 1 : .0)); grassFar.geometry.instanceCount = Math.round(grassFar.userData.max * grass * Math.max(hi, cine ? 1 : 0)); flowers.geometry.instanceCount = Math.round(flowers.userData.max * grass * (P.alt < 150 || cine ? 1 : 0)); }
-const NOTCH = [() => { scale *= .86; }, () => { grass *= .6; scale *= .92; }, () => { scale *= .86; }, () => { scale *= .88; grass *= .7; }, () => { paintOn = 0; }, () => { scale *= .82; }, () => { scale *= .85; }];
-function measure(ms) { if (TEST || document.hidden || ms > 400 || vis.fade < .9) return; Q.t += ms; Q.n++; if (Q.n >= 30 && Q.t > 700) { const a = Q.t / Q.n; Q.t = Q.n = 0; Q.bad = a > 20.5 ? (Q.bad || 0) + (a > 28 ? 2 : 1) : 0; 
-  // a drop rebuilds every picture buffer, which is a hitch of its own. In a scene it waits for a cut, and it never happens while crossing the mist
-  if (a < 17.6) { if ((Q.good += Q.per) > 60 && !Q.up) { Q.up = 1; try { localStorage.setItem('wind-pace', Math.max(0, Q.drops - 1)); } catch { } } } else Q.good = 0;
-  if (Q.bad >= 4 && Q.drops < NOTCH.length && !(cine && S.stage !== 'title' && S.t - S.cutT > 1) && !(S.wet > .04 || S.cloudCling > .04)) { Q.bad = 0; Q.up = 1; NOTCH[Q.drops++](); resize(); snapCam = false; try { localStorage.setItem('wind-pace', Q.drops); } catch { } } } }
-{ let n = 0; try { n = Math.min(4, +localStorage.getItem('wind-pace') || 0); } catch { } while (Q.drops < n) NOTCH[Q.drops++](); }
+/* ===== pace: how finely the picture is drawn, so that flight stays even =====
+   each level: sharpness, share of the grass, brushwork. Level 0 is the full picture. Grass thins or fills in slowly.
+   Sharpness means remaking the picture's buffers, so it waits for a cut, a rest or a stretch of calm flight. */
+const LEVELS = [[1, 1, 1], [.86, 1, 1], [.79, .6, 1], [.68, .6, 1], [.60, .42, 1], [.60, .42, 0], [.49, .42, 0], [.42, .42, 0]];
+const Q = { ms: [], t: 0, level: 0, want: 0, bad: 0, good: 0, since: 0, hold: 40, up: -1 };
+const grassFull = grass; let grassTo = grass;
+function setLevel(n) { const [s, g, p] = LEVELS[Q.level = n]; scale = s; grassTo = grassFull * g; paintOn = p; }
+function measure(ms) {
+  if (TEST || document.hidden || ms > 400 || vis.fade < .9 || (S.stage === 'title' && filmWarmed < FILMWARM.length)) return;
+  grass += (grassTo - grass) * (1 - Math.exp(-ms / 1400)); Q.ms.push(ms); Q.t += ms; Q.since += ms / 1000;
+  if (Q.ms.length >= 30 && Q.t > 700) judge(Q.ms);
+  if (Q.want !== Q.level) paceTo(Q.want);
+}
+function judge(ms) {
+  // the two longest frames are left out: one hiccup is not a slow picture, and drawing less would not cure it
+  const n = ms.length - 2, a = ms.sort((x, y) => x - y).slice(0, n).reduce((x, y) => x + y) / n, s = Q.t / 1000; Q.ms = []; Q.t = 0;
+  if (a > 20.5) {
+    Q.good = 0; Q.bad += a > 28 ? 2 : 1; Q.late = a > 28;
+    if (Q.bad >= 4 && Q.want === Q.level && Q.level < LEVELS.length - 1) { Q.bad = 0; if (Q.up >= 0 && Q.since < 25) Q.hold = Math.min(640, Q.hold * 4); /* the finer picture was too much, so leave it longer before trying again */ Q.up = -1; Q.want = Q.level + 1; Q.wait = 0; grassTo = grassFull * LEVELS[Q.want][1]; }
+  } else {
+    Q.bad = 0; if (Q.want > Q.level) { Q.want = Q.level; grassTo = grassFull * LEVELS[Q.level][1]; } // it passed before anything had to change
+    if (a < 18.5) Q.good += s; else Q.good = 0;
+    if (Q.good > Q.hold && Q.want === Q.level && Q.level > 0) { Q.good = 0; Q.want = Q.level - 1; Q.wait = 0; }
+  }
+}
+// calm flight: nearly straight, no gust, and never while crossing the mist
+const crossing = () => S.wet > .04 || S.cloudCling > .04 || (U.uCamMist.value > .02 && U.uCamMist.value < .98);
+const calmAir = () => !cine && !crossing() && Math.abs(P.turn || 0) < .12 && !input.gust && Math.abs(P.roll) < .15;
+function paceTo(n) {
+  const down = n > Q.level; Q.wait = (Q.wait || 0) + 1;
+  if (!(paceCut || R.ph === 'sit' || S.stage === 'title' || (Q.wait > 20 && calmAir()) || (down && Q.late && Q.wait > 240 && !cine && !crossing()))) return; // badly slow for some seconds: do not wait any longer
+  Q.up = down ? -1 : n; Q.since = 0; Q.bad = 0; Q.ms = []; Q.t = 0; setLevel(n); const s = snapCam; resize(); snapCam = s; try { localStorage.setItem('wind-pace', n); } catch { }
+}
+let paceCut = false; const _cam2 = cam, _pp = new V3(), _pd = new V3(), _pe = new V3();
+cam = function (dt) { _pp.copy(camera.position); camera.getWorldDirection(_pd); _cam2(dt); paceCut = camera.position.distanceToSquared(_pp) > 400 || camera.getWorldDirection(_pe).dot(_pd) < .966; }; // the view jumped: a new shot
+{ let n = 0; try { n = clamp(Math.floor(+localStorage.getItem('wind-pace') || 0), 0, 4); } catch { } setLevel(n); Q.want = n; grass = grassTo; }
 function draw() { density(); const q = isTouch ? .8 : 1.1; updateChunks(q); updateTrees(q); lens.render(S.t); }
 moodName = 'first'; updateMood(0, true); resize(); renderer.setRenderTarget(null); renderer.compile(scene, camera); cloth.forEach(([r]) => r.reset(P.p)); wake.forEach(([r]) => r.reset(P.p));
 let last = 0, held = false, even = 16.7, owed = 0; // even: a steadied frame time. Screens tick evenly even when the browser's stamps do not, and moving by the raw stamp shows as judder
 function holdSim() { held = true; save(); letGo(); sound.pause(true); last = performance.now(); }
 function releaseSim() { last = performance.now(); held = false; sound.pause(paused || document.hidden); }
-function frame(now) { requestAnimationFrame(frame); const ms = now - last; last = now; if (document.hidden || paused || held) return; measure(ms); even += (Math.min(50, ms) - even) * .18; owed += Math.min(50, ms) - even; const pay = clamp(owed, -1.5, 1.5); owed -= pay; const d = Math.min(.05, Math.max(.001, (even + pay) / 1000)), late = Math.min(.5, ms / 1000) - d; if (late > 0) { sayT -= late; if (hintT > .1) hintT = Math.max(.1, hintT - late); } step(d); draw(); }
+function frame(now) { requestAnimationFrame(frame); const ms = now - last; last = now; if (document.hidden || paused || held) return; even += (Math.min(50, ms) - even) * .18; owed += Math.min(50, ms) - even; const pay = clamp(owed, -1.5, 1.5); owed -= pay; const d = Math.min(.05, Math.max(.001, (even + pay) / 1000)), late = Math.min(.5, ms / 1000) - d; if (late > 0) { sayT -= late; if (hintT > .1) hintT = Math.max(.1, hintT - late); } step(d); measure(ms); clockFrame(ms); draw(); }
 setInterval(keepAwake, 1500); document.addEventListener('visibilitychange', () => { keepAwake(); if (document.hidden) holdSim(); else releaseSim(); }); addEventListener('pagehide', save); setInterval(() => { if (!TEST) save(); }, 15000);
 window.claude?.hot?.snapshot?.(() => (STAGES[S.stage] ? snapshot() : null));
-if (TEST) { window.G = { AWAKE, keepAwake, BELLS, REEDS, HUTS, SPIRES, RIDE, BOATS, WHARF, FEST, CITY, groundAt, THINGS, AFFIRM, touch, spread, moonFull, nextLight, restoreSpread, saveSpread, DAYLEN, MOODS, pause, get paused() { return paused; }, get last() { return last; }, get held() { return held; }, HUSH, STAIR, TOWN, stairV, get invert() { return invert; }, teach, setInvert, cam: camera, snapshot, CITY, renderer, shotCam(e, l) { camera.position.copy(e); camera.up.set(0, 1, 0); camera.lookAt(l); camera.updateMatrixWorld(); draw(); }, yardScene, towerScene, RESTS, R, W, FOLK, YARD, startRest, endRest, startWalk, grow, snapMood: () => updateMood(0, true), G2, L, finishLesson, replayFirstFlight, JOURNAL, get mossa() { return mossa; }, SECRETS, RIVERS, S, P, U, vis, input, step, draw, go, begin, restore, STAGES, get cine() { return cine; }, bloomPct, skip, heightAt, BEASTS, moodWord, setMood, sound, MILLS, valleyBreeze, craft, puffs, info: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls }), run(n, dt = 1 / 30) { for (let i = 0; i < n; i++) step(dt); draw(); } }; }
+if (TEST) { window.G = { Q, judge, paceTo, setLevel, get scale() { return scale; }, get grass() { return grass; }, SEEN, AWAKE, keepAwake, BELLS, REEDS, HUTS, SPIRES, RIDE, BOATS, WHARF, FEST, CITY, groundAt, THINGS, AFFIRM, touch, spread, moonFull, nextLight, restoreSpread, saveSpread, DAYLEN, MOODS, pause, get paused() { return paused; }, get last() { return last; }, get held() { return held; }, HUSH, STAIR, TOWN, stairV, get invert() { return invert; }, teach, setInvert, cam: camera, snapshot, CITY, renderer, shotCam(e, l) { camera.position.copy(e); camera.up.set(0, 1, 0); camera.lookAt(l); camera.updateMatrixWorld(); draw(); }, yardScene, towerScene, RESTS, R, W, FOLK, YARD, startRest, endRest, startWalk, grow, snapMood: () => updateMood(0, true), G2, L, finishLesson, replayFirstFlight, JOURNAL, get mossa() { return mossa; }, SECRETS, RIVERS, S, P, U, vis, input, step, draw, go, begin, restore, STAGES, get cine() { return cine; }, bloomPct, skip, heightAt, BEASTS, moodWord, setMood, sound, MILLS, valleyBreeze, craft, puffs, info: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls }), run(n, dt = 1 / 30) { for (let i = 0; i < n; i++) step(dt); draw(); } }; }
 step(.016); draw(); body.classList.remove('loading'); body.classList.add('title');
 if (!TEST) requestAnimationFrame(t => { last = t; frame(t); }); else vis.fade = 1;
 window.__ready = true;
