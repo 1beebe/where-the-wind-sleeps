@@ -124,8 +124,9 @@ const bloomPct = () => clamp(maskSum / LANDTOTAL);
 
 /* ===== terrain ===== */
 const LAND_GLSL = /* glsl */`
+float redRock(vec3 w){return smoothstep(-255.,-400.,w.x)*smoothstep(480.,300.,abs(w.z));}
 vec3 rockCol(vec3 w,float n1){float y=w.y*.115+n1*3.2+sin(w.x*.011)*.6;float b=.5+.5*sin(y*2.);float b2=.5+.5*sin(y*5.3+1.);
- float west=smoothstep(-330.,-520.,w.x)*smoothstep(480.,300.,abs(w.z));
+ float west=redRock(w);
  vec3 g=mix(vec3(.46,.47,.55),vec3(.68,.63,.62),clamp(b*.22+b2*.10+n1*1.5-.42,0.,1.));
  vec3 c=mix(vec3(.60,.38,.38),vec3(.90,.64,.48),b);c=mix(c,vec3(.95,.84,.70),b2*b2*.55);
  return mix(g,c,west);}
@@ -135,8 +136,10 @@ const terrainMat = mat({
   fd: LAND_GLSL,
   f: `if(drowned(vW)){gl_FragColor=vec4(uMistCol,0.);return;}vec4 bk=bake(vW.xz);vec2 nx=bk.rg*2.-1.;n=normalize(vec3(nx.x,sqrt(max(.02,1.-dot(nx,nx))),nx.y));
  float dist=length(vW-cameraPosition);vec2 cl=abs(n.x)>abs(n.z)?vW.zy:vW.xy;vec2 suv=mix(vW.xz,cl,step(.30,1.-n.y));
+ // where the painted grain changes direction the two grains melt into each other, so no straight edge shows
+ vec2 an=abs(n.xz);float e1=abs(.70-n.y)/.09,e2=n.y<.70?abs(an.x-an.y)/.24:9.;vec2 suv2=e2<e1?(an.x>an.y?vW.xy:vW.zy):(n.y<.70?vW.xz:cl);float sw=.5*max(0.,1.-min(e1,e2))*step(length(vW-cameraPosition),700.);
  vec4 t1=texture2D(uNoise,vW.xz*.0045);vec4 t2=texture2D(uNoise,suv*.023);vec4 t3=texture2D(uNoise,suv*.11);
- float near=smoothstep(260.,20.,dist);vec4 t4=texture2D(uNoise,suv*.53+t2.rg*.2);float near2=smoothstep(90.,8.,dist);
+ float near=smoothstep(260.,20.,dist);vec4 t4=texture2D(uNoise,suv*.53+t2.rg*.2);float near2=smoothstep(90.,8.,dist);if(sw>.01){t2=mix(t2,texture2D(uNoise,suv2*.023),sw);t3=mix(t3,texture2D(uNoise,suv2*.11),sw);t4=mix(t4,texture2D(uNoise,suv2*.53+t2.rg*.2),sw);}
  float b=smoothstep(.12,.62,bloomAt(vW.xz)+(t2.r-.5)*.5);
  float slope=1.-n.y;float h=vW.y;
  float rk=smoothstep(.16,.30,slope+(t2.g-.5)*.14);rk*=1.-.42*b*step(length(vW.xz-vec2(0.,60.)),425.)*smoothstep(3.,7.,vW.y);
@@ -164,12 +167,14 @@ const terrainMat = mat({
 
  n=normalize(n+vec3(t2.b-.5,0.,t2.g-.5)*(.06+.89*rk*(1.-.55*smoothstep(350.,900.,dist)))+vec3(t4.b-.5,0.,t4.g-.5)*near2*(.3+.7*rk));
  // light falling through leaves: crisp cream patches where trees throw shade and across bare stone, and thin ink cracks in the rock
- vec4 lx=texture2D(uLeaf,suv*.030),ly=texture2D(uLeaf,suv*.0072+.3);float dn=smoothstep(330.,120.,dist);float dp=mix(.42,smoothstep(.40,.60,lx.a),dn);dp=mix(.5,dp,(b*.8+.2*dn*b)*(1.-.9*rk)*(1.-.6*uNight));
- float ink=max(lx.b*smoothstep(170.,50.,dist)*.75,ly.b*smoothstep(900.,300.,dist)*.8)*rk*(1.-vil*.7)*(1.-snow);
+ vec4 lx=texture2D(uLeaf,suv*.030),ly=texture2D(uLeaf,suv*.0072+.3);if(sw>.01){lx=mix(lx,texture2D(uLeaf,suv2*.030),sw);ly=mix(ly,texture2D(uLeaf,suv2*.0072+.3),sw);}float dn=smoothstep(330.,120.,dist);float dp=mix(.42,smoothstep(.40,.60,lx.a),dn);dp=mix(.5,dp,(b*.8+.2*dn*b)*(1.-.9*rk)*(1.-.6*uNight));
+ float ink=max(lx.b*smoothstep(170.,50.,dist)*.75,ly.b*smoothstep(900.,300.,dist)*.8)*rk*(1.-vil*.7)*(1.-snow)*(1.-sw*1.5);
  c*=mix(1.,mix(.93,1.07,smoothstep(.25,.75,mix(ly.a,lx.a,dn*.65))),rk*(1.-snow)*smoothstep(620.,160.,dist));c=mix(c,INK,ink*.72);
  float sk=sunAt(vW,n);float sh=min(mix(landShade(bk.b),1.,dp*.85),cloudShade(vW.xz))*sk;
  float wd=woodAt(vW.xz);if(wd>.01){c=mix(c,mix(vec3(.13,.19,.17),vec3(.24,.30,.20),smoothstep(.4,.65,t2.r))*(.8+t3.r*.4),wd*.9);sh*=mix(1.,mix(.10,1.5,dp*smoothstep(.45,.6,t2.b)),wd);}
- softEdge=.08*(1.-rk);col=lit(c,n,sh)*mix(vec3(.80,.88,1.02),vec3(1.),sk);if(uNight>.01)col+=vec3(.05,.15,.14)*b*(1.-rk)*uNight*(.2+.8*smoothstep(.42,.66,texture2D(uNoise,vW.xz*.011+uTime*.006).r))*smoothstep(2.,6.,h);
+ softEdge=.08*(1.-rk);col=lit(c,n,sh)*mix(vec3(.80,.88,1.02),vec3(1.),sk);
+ // red walls hand the light on to each other, so their shade is warm
+ {float rr=redRock(vW)*rk*(1.-uNight);if(rr>.01)col+=c*vec3(1.,.62,.44)*rr*(1.-sh)*(.30+.16*smoothstep(-5.,90.,h))*(.35+.65*max(dot(n,normalize(vec3(-uSun.x,.35,-uSun.z))),0.))*dot(uSunCol+uAmbS,vec3(.4));}if(uNight>.01)col+=vec3(.05,.15,.14)*b*(1.-rk)*uNight*(.2+.8*smoothstep(.42,.66,texture2D(uNoise,vW.xz*.011+uTime*.006).r))*smoothstep(2.,6.,h);
  // mountains step back from dark to light: the near ones deep blue-violet, each one behind it paler and bluer. Only the heights, so the valley floor stays clear
  if(h>95.&&dist>300.){float mt=smoothstep(95.,185.,h);float mf=smoothstep(300.,620.,dist)*mt;float lu=dot(col,vec3(.32,.52,.16));col=mix(col,lu*mix(vec3(.60,.64,.92),vec3(.86,.87,.98),smoothstep(.45,.95,lu)),mf*.85);
   float st=(smoothstep(700.,860.,dist)*.34+smoothstep(1080.,1300.,dist)*.33+smoothstep(1500.,1750.,dist)*.33)*mt;col=mix(col,mix(airCol(),uCloudL,smoothstep(.55,1.05,lu)*.55),st*.62*(1.-uCamMist));}
