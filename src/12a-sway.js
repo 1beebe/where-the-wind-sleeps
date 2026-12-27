@@ -31,12 +31,12 @@ function swayBells(dt) {
 }
 /* the reedspires */
 function swayReeds(dt) {
-  if (!REEDS.im) return; const A = REEDS.a.array, n = dt > .02 ? 2 : 1, h = dt / n;
+  if (!REEDS.im) return; const A = REEDS.a, n = dt > .02 ? 2 : 1, h = dt / n;
   REEDS.L.forEach((q, i) => {
     const [bx, bz, qx, qz] = pushAt(q.x, Math.min(q.top, Math.max(q.top - 60, P.p.y)), q.z, 62), px = bx + qx, pz = bz + qz, tx = clamp(px, -1.25, 1.25) * .27, tz = clamp(pz, -1.25, 1.25) * .27;
     for (let k = 0; k < n; k++) { [q.a, q.va] = spring(q.a, q.va, tx, q.w, q.w * .42, h); [q.b, q.vb] = spring(q.b, q.vb, tz, q.w, q.w * .42, h); [q.c, q.vc] = spring(q.c, q.vc, q.a, q.w * 1.7, q.w * .75, h); [q.d, q.vd] = spring(q.d, q.vd, q.b, q.w * 1.7, q.w * .75, h); }
     A[i * 4] = q.a; A[i * 4 + 1] = q.b; A[i * 4 + 2] = q.c; A[i * 4 + 3] = q.d;
-  }); REEDS.a.needsUpdate = true;
+  }); for (const a of REEDS.at) a.needsUpdate = true;
 }
 function sway(dt) { swayBells(dt); swayReeds(dt); }
 {

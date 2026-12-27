@@ -19,7 +19,7 @@ function sizeReflect(w, h) {
   reflRT.setSize(Math.max(2, w * s | 0), Math.max(2, h * s | 0));
   U.uReflect.value = reflRT.texture;
 }
-let reflN = 0;
+let reflN = 0, sunN = 0;
 // the mirror is only worth drawing when some of the sea shows. The graphics chip is asked, as it draws the water, whether any
 // of it reached the picture; the answer comes a frame or two later. If the sea was hidden, its reflection eases in as it appears.
 const SEEN = { q: null, busy: false, open: false, t: 0, k: 1, at: 0, p: new V3(1e9, 0, 0), d: new V3(), on: !QS.has('mirror') };
@@ -38,8 +38,9 @@ function seaSeen() {
 function renderReflect() {
   const seen = seaSeen(), k = SEEN.k * SEEN.k * (3 - 2 * SEEN.k);
   if (!seen) { U.uReflectOn.value = 0; return; }
-  // phones refresh the mirror every other frame; it is laid down where it was taken, so nothing slides
-  if (LITE && U.uReflectOn.value && (reflN++ & 1) && camera.position.distanceToSquared(_rp) < 25) { U.uReflectOn.value = Math.max(k, .001); return; }
+  // phones refresh the mirror every other frame, and never in a frame that also redraws the cast shadows; it is laid down where it was taken, so nothing slides
+  const busy = sunAtt.n !== sunN; sunN = sunAtt.n;
+  if (LITE && U.uReflectOn.value && (busy || (reflN++ & 1)) && camera.position.distanceToSquared(_rp) < 25) { U.uReflectOn.value = Math.max(k, .001); return; }
   _rp.copy(camera.position); U.uReflectOn.value = 0;
   if (!reflectOn || camera.position.y < WATER_Y + .28) return;
   // geometry bake already laid the sea in XZ, so mirror across world Y, not the mesh axes

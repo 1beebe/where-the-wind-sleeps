@@ -190,13 +190,31 @@ cam = function (dt) { _pp.copy(camera.position); camera.getWorldDirection(_pd); 
 { let n = 0; try { n = clamp(Math.floor(+localStorage.getItem('wind-pace') || 0), 0, 4); } catch { } setLevel(n); Q.want = n; grass = grassTo; }
 function draw() { density(); const q = isTouch ? .8 : 1.1; updateChunks(q); updateTrees(q); lens.render(S.t); }
 moodName = 'first'; updateMood(0, true); resize(); renderer.setRenderTarget(null); renderer.compile(scene, camera); cloth.forEach(([r]) => r.reset(P.p)); wake.forEach(([r]) => r.reset(P.p));
-let last = 0, held = false, even = 16.7, owed = 0; // even: a steadied frame time. Screens tick evenly even when the browser's stamps do not, and moving by the raw stamp shows as judder
+let last = 0, held = false;
 function holdSim() { held = true; save(); letGo(); sound.pause(true); last = performance.now(); }
 function releaseSim() { last = performance.now(); held = false; sound.pause(paused || document.hidden); }
-function frame(now) { requestAnimationFrame(frame); const ms = now - last; last = now; if (document.hidden || paused || held) return; even += (Math.min(50, ms) - even) * .18; owed += Math.min(50, ms) - even; const pay = clamp(owed, -1.5, 1.5); owed -= pay; const d = Math.min(.05, Math.max(.001, (even + pay) / 1000)), late = Math.min(.5, ms / 1000) - d; if (late > 0) { sayT -= late; if (hintT > .1) hintT = Math.max(.1, hintT - late); } step(d); measure(ms); clockFrame(ms); draw(); }
+/* ===== an even beat. A 120 Hz screen gives each picture 8 ms. When too many miss that, frames last one tick, then two, then one,
+   which the eye reads as chop. Then every second tick is used instead: 60 even pictures a second, each with twice the time. */
+const BEAT = { was: 0, raw: [], n: 0, late: 0, half: false, tick: 16.7, bad: 0, owed: 0 };
+function beat(now) { // true: let this tick go by
+  const ms = now - BEAT.was; BEAT.was = now; if (document.hidden || paused || held || ms > 400) { BEAT.raw = []; BEAT.n = BEAT.late = 0; return false; }
+  if (BEAT.raw.push(ms) >= 60) { const r = BEAT.raw.sort((a, b) => a - b), one = r.filter(x => x <= r[12] * 1.3); BEAT.tick = clamp(one.reduce((a, b) => a + b) / one.length, 4, 34); BEAT.raw = []; } // how often this screen can change
+  if (BEAT.half && BEAT.tick < 9.5) return now - last < BEAT.tick * 1.6;
+  if (S.stage === 'title' || vis.fade < .9) return false;
+  BEAT.n++; if (ms > BEAT.tick * 1.6) BEAT.late++;
+  if (BEAT.n >= 120) { BEAT.bad = BEAT.tick < 9.5 && BEAT.late > 12 ? BEAT.bad + 1 : 0; BEAT.n = BEAT.late = 0; if (BEAT.bad >= 2) BEAT.half = true; }
+  return false;
+}
+// how far to move the world for this picture: whole ticks of the screen. The browser's stamps wobble a little and that wobble is taken out,
+// but a picture that really came two ticks late moves two ticks' worth, or everything would hang and then crawl
+function stride(ms) {
+  const n = Math.max(1, Math.round(ms / BEAT.tick)), near = Math.abs(ms - n * BEAT.tick) < Math.min(3, BEAT.tick * .3), go = near ? n * BEAT.tick : ms;
+  BEAT.owed = clamp(BEAT.owed + ms - go, -8, 8); const pay = clamp(BEAT.owed, -.4, .4); BEAT.owed -= pay; return go + pay;
+}
+function frame(now) { requestAnimationFrame(frame); if (beat(now)) return; const ms = now - last; last = now; if (document.hidden || paused || held) return; const d = Math.min(.05, Math.max(.001, stride(ms) / 1000)), late = Math.min(.5, ms / 1000) - d; if (late > 0) { sayT -= late; if (hintT > .1) hintT = Math.max(.1, hintT - late); } step(d); measure(ms); clockFrame(ms); draw(); }
 setInterval(keepAwake, 1500); document.addEventListener('visibilitychange', () => { keepAwake(); if (document.hidden) holdSim(); else releaseSim(); }); addEventListener('pagehide', save); setInterval(() => { if (!TEST) save(); }, 15000);
 window.claude?.hot?.snapshot?.(() => (STAGES[S.stage] ? snapshot() : null));
-if (TEST) { window.G = { Q, judge, paceTo, setLevel, get scale() { return scale; }, get grass() { return grass; }, SEEN, AWAKE, keepAwake, BELLS, REEDS, HUTS, SPIRES, RIDE, BOATS, WHARF, FEST, CITY, groundAt, THINGS, AFFIRM, touch, spread, moonFull, nextLight, restoreSpread, saveSpread, DAYLEN, MOODS, pause, get paused() { return paused; }, get last() { return last; }, get held() { return held; }, HUSH, STAIR, TOWN, stairV, get invert() { return invert; }, teach, setInvert, cam: camera, snapshot, CITY, renderer, shotCam(e, l) { camera.position.copy(e); camera.up.set(0, 1, 0); camera.lookAt(l); camera.updateMatrixWorld(); draw(); }, yardScene, towerScene, RESTS, R, W, FOLK, YARD, startRest, endRest, startWalk, grow, snapMood: () => updateMood(0, true), G2, L, finishLesson, replayFirstFlight, JOURNAL, get mossa() { return mossa; }, SECRETS, RIVERS, S, P, U, vis, input, step, draw, go, begin, restore, STAGES, get cine() { return cine; }, bloomPct, skip, heightAt, BEASTS, moodWord, setMood, sound, MILLS, valleyBreeze, craft, puffs, info: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls }), run(n, dt = 1 / 30) { for (let i = 0; i < n; i++) step(dt); draw(); } }; }
+if (TEST) { window.G = { BEAT, beat, stride, Q, judge, paceTo, setLevel, get scale() { return scale; }, get grass() { return grass; }, SEEN, AWAKE, keepAwake, BELLS, REEDS, HUTS, SPIRES, RIDE, BOATS, WHARF, FEST, CITY, groundAt, THINGS, AFFIRM, touch, spread, moonFull, nextLight, restoreSpread, saveSpread, DAYLEN, MOODS, pause, get paused() { return paused; }, get last() { return last; }, get held() { return held; }, HUSH, STAIR, TOWN, stairV, get invert() { return invert; }, teach, setInvert, cam: camera, snapshot, CITY, renderer, shotCam(e, l) { camera.position.copy(e); camera.up.set(0, 1, 0); camera.lookAt(l); camera.updateMatrixWorld(); draw(); }, yardScene, towerScene, RESTS, R, W, FOLK, YARD, startRest, endRest, startWalk, grow, snapMood: () => updateMood(0, true), G2, L, finishLesson, replayFirstFlight, JOURNAL, get mossa() { return mossa; }, SECRETS, RIVERS, S, P, U, vis, input, step, draw, go, begin, restore, STAGES, get cine() { return cine; }, bloomPct, skip, heightAt, BEASTS, moodWord, setMood, sound, MILLS, valleyBreeze, craft, puffs, info: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls }), run(n, dt = 1 / 30) { for (let i = 0; i < n; i++) step(dt); draw(); } }; }
 step(.016); draw(); body.classList.remove('loading'); body.classList.add('title');
 if (!TEST) requestAnimationFrame(t => { last = t; frame(t); }); else vis.fade = 1;
 window.__ready = true;
