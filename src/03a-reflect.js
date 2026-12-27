@@ -49,6 +49,7 @@ function renderReflect() {
   const hide = (o) => { if (o && o.visible) { o.visible = false; hid.push(o); } };
   hide(water); for (const t of TRIMS) hide(t.mesh);
   if (typeof mistMats !== 'undefined') for (const m of mistMats) hide(m.mesh);
+  if (LITE) { hide(grassNear); hide(grassFar); hide(flowers); } // blades too fine to see in the water, and half the work of the mirror on a phone
   if (typeof rainMesh !== 'undefined') hide(rainMesh);
   if (typeof STRINGS !== 'undefined') hide(STRINGS.h); // the bulbs are reflected, their halos would come out too big
   const clipWas = U.uClipY.value;

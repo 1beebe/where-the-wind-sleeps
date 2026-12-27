@@ -107,7 +107,7 @@ for (const [lvl, sc, ro] of [[0, 1, 4], [7, 1.7, 5]]) {
   float ee=5.+length(gu)*26.;vec2 oo=vec2(ee,0.);
   #define HV(P) (textureLod(uNoise,(P)*.0011*${sc.toFixed(1)}+uTime*.0022,1.).r*52.+textureLod(uNoise,(P)*.0043+vec2(-uTime*.004,uTime*.003),1.5).g*20.+textureLod(uNoise,(P)*.013+uTime*.004,2.).r*8.+furrowH(P)*1.5+domeY(P))
   float h0=HV(q);vA=h0;wn=vec3(h0-HV(q+oo),ee*.9,h0-HV(q+oo.yx));` : ''}`,
-    f: `vec2 q=vW.xz;float dist=length(vW-cameraPosition);
+    f: `vec2 q=vW.xz;float dist=length(vW-cameraPosition);if(dist<${lvl ? '31.' : '6.5'})discard;
   float e=6.;vec2 o=vec2(e,0.);
   #define HM(P) (texture2D(uNoise,(P)*.0011*${sc.toFixed(1)}+uTime*.0022).r*52.+texture2D(uNoise,(P)*.0043+vec2(-uTime*.004,uTime*.003)).g*20.+texture2D(uNoise,(P)*.013+uTime*.004).r*8.+texture2D(uNoise,(P)*.034-uTime*.006).g*2.6+furrowH(P)*1.5+domeY(P))
   ${LITE ? 'vec4 rp=texture2D(uNoise,q*.021+uTime*.004);float a=vA+(rp.g-.5)*5.;n=normalize(normalize(vN)+vec3(rp.b-.5,0.,rp.r-.5)*.8*smoothstep(700.,60.,dist));' : 'float a=HM(q);n=normalize(vec3(a-HM(q+o),e*.9,a-HM(q+o.yx)));'}
@@ -120,12 +120,18 @@ for (const [lvl, sc, ro] of [[0, 1, 4], [7, 1.7, 5]]) {
   {float cs=smoothstep(.46,.53,texture2D(uNoise,q*vec2(.00085,.00125)+vec2(uTime*.0011,.37)).r+(texture2D(uNoise,q*.0075).g-.5)*.05);col=mix(col*vec3(.62,.68,.86),col,mix(1.,cs,smoothstep(15.,110.,dist)*(1.-uCamMist)));}
   if(uShade.w>.01){float rr=length(q-uShade.xy)+(texture2D(uNoise,q*.006).r-.5)*46.;float wv=sin(rr*.058-uTime*1.5),rf=smoothstep(110.,190.,rr)*smoothstep(520.,300.,rr)*uShade.w;col=mix(col,col*vec3(.70,.77,.90),smoothstep(.15,.65,-wv)*rf*.75);col+=(uSunCol*.16+.05)*smoothstep(.55,.95,wv)*rf;
   float bs=bodyS(q+(texture2D(uNoise,q*.004+uTime*.004).rg-.5)*40.,uShade.xy,uShade.z,17.,.32)*uShade.w;col=mix(col,shd*vec3(.34,.44,.56),bs*.92);}
+  // the hill that rises: lit from behind, so its face lies in blue shade, its edge burns, and the mist pours off it in long folds
+  if(uHump.w>1.){vec2 ha=(q-uHump.xy)/uHump.z,hb=ha-uHumpS;float hk=smoothstep(.10,.55,humpY(ha,hb))*smoothstep(5.,40.,uHump.w),fold0=smoothstep(.42,.58,texture2D(uNoise,q*vec2(.0016,.0030)+uTime*.001).r);
+  if(hk>.01){float hy=domeY(q);vec3 hn=normalize(vec3(hy-domeY(q+vec2(5.,0.)),5.,hy-domeY(q+vec2(0.,5.))));vec2 sd=normalize(uHumpS+1e-4);float side=dot(ha,sd),up=clamp(hy/(uHump.w+uDome),0.,1.);
+  float fo=texture2D(uNoise,vec2(side*.55+hn.x*.10,length(ha)*.16-uTime*.006)).r,fi=texture2D(uNoise,vec2(side*1.9+3.,length(ha)*.34-uTime*.012)).g;float fold=smoothstep(.40,.60,fo*.65+fi*.35);
+  float edge=1.-clamp(dot(hn,-v),0.,1.),lt=smoothstep(.84,1.,up+side*.12+(fold-.5)*.12)*smoothstep(-.6,.2,side);
+  vec3 dk=mix(shd*vec3(.26,.32,.52),shd*vec3(.70,.78,.96),smoothstep(.80,.30,up)),hc=mix(dk,uMistCol,fold*.05);hc=mix(hc,uMistCol*1.02+uSunCol*.12,lt*(.62+.38*fold));hc+=(uSunCol*.40+uMistCol*.10)*smoothstep(.86,1.,edge);col=mix(col,hc,hk);}col*=mix(vec3(1.),vec3(.66,.72,.88),smoothstep(1.,20.,uHump.w)*smoothstep(60.,170.,dist)*(1.-hk)*(.55+.45*fold0));}
   float fw=furrow(q);col=mix(col,uMistCol*.74+uMistGlow*.22,smoothstep(.25,.9,fw)*.75);col+=(uSunCol*.22+.06)*smoothstep(.02,.16,fw)*(1.-smoothstep(.18,.42,fw))*(.5+nl);col+=uMistGlow*smoothstep(8.,-16.,vH)*.20;
   col*=mix(vec3(1.),vec3(.52,.62,.80),gliderShade(vW));
   float ed=mistR(q+(texture2D(uNoise,q*.006).rg-.5)*120.);
   al=thick*ed*${lvl ? 'smoothstep(-3.,13.,vH)*.5' : '.97'}*smoothstep(${lvl ? '30.,130.' : '6.,60.'},dist);
   // a small clearing between the eye and the craft, so you never lose sight of yourself
-  {vec3 cp=uPlayer-cameraPosition;float cl=length(cp);if(cl<45.&&dist<cl+2.)al*=mix(.28,1.,smoothstep(2.5,9.,length(cross(cp,v))));}`
+  {vec3 cp=uPlayer-cameraPosition;float cl=length(cp);if(cl<45.&&dist<cl+16.)al*=mix(mix(.28,1.,smoothstep(cl+2.,cl+16.,dist)),1.,smoothstep(2.5,9.,length(cross(cp,v))));}`
   });
   m.forceSinglePass = true; mistMats.push(m);
   const g = new THREE.PlaneGeometry(1240, 1240, lvl ? 80 : isTouch ? 128 : 184, lvl ? 80 : isTouch ? 128 : 184).rotateX(-Math.PI / 2), ms = new THREE.Mesh(g, m); ms.position.set(0, 0, 60); ms.renderOrder = ro; ms.frustumCulled = false; scene.add(ms); mistMats[mistMats.length - 1].mesh = ms;

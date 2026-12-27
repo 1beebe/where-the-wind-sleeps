@@ -61,8 +61,10 @@ uniform sampler2D uH,uBake,uMask,uNoise,uFurrow,uLeaf,uReflect,uLamp,uPath;unifo
 uniform float uClipY,uReflectOn;uniform mat4 uTexMat;
 // uHump: one real hill of mist (x, z, radius, height) with a lower shoulder beside it
 // while the hill is being shown, the sunken roofs at its foot stay under: one near tower is enough, and small boxes spoil the great shape
-bool aside(vec3 w){return w.y>16.&&w.y<92.&&distance(w.xz,cameraPosition.xz)>70.&&distance(w.xz,uMist.xy)<430.;}
-float domeY(vec2 p){float y=uDome*smoothstep(480.,40.,length(p-uMist.xy));if(uHump.w>.5){vec2 a=(p-uHump.xy)/uHump.z,b=a-uHumpS;y+=uHump.w*(exp(-pow(dot(a,a),1.12))+.42*exp(-dot(b,b)*3.2));}return y;}
+bool aside(vec3 w){return w.y>16.&&w.y<92.&&distance(w.xz,cameraPosition.xz)>70.&&distance(w.xz,uMist.xy)<430.&&distance(w.xz,uHump.xy)<uHump.z*1.7;}
+// not a ball: a high back, a shoulder on one side and something smaller laid down on the other, the way a sleeper lifts a blanket
+float humpY(vec2 a,vec2 b){vec2 c=a+uHumpS*1.32;return max(exp(-pow(dot(a,a)*1.25,1.12)),0.)+.50*exp(-dot(b,b)*4.6)+.30*exp(-dot(c,c)*8.);}
+float domeY(vec2 p){float y=uDome*smoothstep(480.,40.,length(p-uMist.xy));if(uHump.w>.5){vec2 a=(p-uHump.xy)/uHump.z,b=a-uHumpS;y+=uHump.w*humpY(a,b);}return y;}
 // the outline of something very large, seen from above; 1 inside, 0 outside
 float seg(vec2 p,vec2 a,vec2 b,float ra,float rb){vec2 q=b-a;float h=clamp(dot(p-a,q)/dot(q,q),0.,1.);return length(p-a-q*h)/mix(ra,rb,h);}
 float bodyS(vec2 p,vec2 o,float yaw,float k,float soft){vec2 d=(p-o)/k;float c=cos(yaw),s=sin(yaw);vec2 l=vec2(abs(d.x*c-d.y*s),d.x*s+d.y*c);

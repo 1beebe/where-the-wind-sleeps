@@ -15,18 +15,14 @@ function teach(i) {
   teachWords(q);
   if (q.k === 'light') {
     const a = P.yaw; L.light = { p: new V3(P.p.x + Math.sin(a) * 168, 0, P.p.z + Math.cos(a) * 168), got: false, i: 0 };
-    L.light.p.y = Math.max(groundAt(L.light.p.x, L.light.p.z) + 18, Math.min(P.p.y + 2, 90));
+    L.light.p.y = Math.max(groundAt(L.light.p.x, L.light.p.z) + 18, P.p.y > 90 ? P.p.y - 14 : P.p.y + 2);
   }
 }
-function waterStart() {
-  const spots = [[205, -800], [232, -700], [80, 860], [41, 942], [150, -420]];
-  for (const [x, z] of spots) if (heightAt(x, z) < 1.2) return { x, z, y: Math.max(22, heightAt(x, z) + 26), yaw: Math.atan2(0 - x, -738 - z) };
-  return { x: 205, z: -800, y: 28, yaw: -.4 };
-}
-function loiter() { const a = Math.atan2(P.p.x - 205, P.p.z + 800) + .4; const x = 205 + Math.sin(a) * 90, z = -800 + Math.cos(a) * 90; return tmp.set(x, Math.max(groundAt(x, z) + 24, 26), z).clone(); }
+// with no hand on the sails she draws one slow, wide curve over the river and the edge of the mist
+function loiter() { const a = Math.atan2(P.p.x - 130, P.p.z + 480) + .5, x = 130 + Math.sin(a) * 160, z = -480 + Math.cos(a) * 160; return tmp.set(x, Math.max(groundAt(x, z) + 30, 84, P.p.y - 24), z).clone(); }
 function startFirstFlight(replay) {
   L.replay = !!replay; L.light = null; L.bank = 0;
-  if (!replay) { const w = waterStart(); P.p.set(w.x, w.y, w.z); P.yaw = w.yaw; P.pitch = 0; P.roll = 0; P.sp = 24; }
+  if (!replay) { parked(0); P.p.y += .4; P.pitch = P.roll = 0; P.sp = 24; cYaw.v = P.yaw; cPit.v = 0; if (camera.position.distanceTo(P.p) > 32) snapCam = true; } // off the end of the launching board, where the film leaves her, with the whole valley ahead
   teach(0);
 }
 function lesson(dt) {

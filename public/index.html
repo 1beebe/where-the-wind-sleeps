@@ -256,8 +256,10 @@ uniform sampler2D uH,uBake,uMask,uNoise,uFurrow,uLeaf,uReflect,uLamp,uPath;unifo
 uniform float uClipY,uReflectOn;uniform mat4 uTexMat;
 // uHump: one real hill of mist (x, z, radius, height) with a lower shoulder beside it
 // while the hill is being shown, the sunken roofs at its foot stay under: one near tower is enough, and small boxes spoil the great shape
-bool aside(vec3 w){return w.y>16.&&w.y<92.&&distance(w.xz,cameraPosition.xz)>70.&&distance(w.xz,uMist.xy)<430.;}
-float domeY(vec2 p){float y=uDome*smoothstep(480.,40.,length(p-uMist.xy));if(uHump.w>.5){vec2 a=(p-uHump.xy)/uHump.z,b=a-uHumpS;y+=uHump.w*(exp(-pow(dot(a,a),1.12))+.42*exp(-dot(b,b)*3.2));}return y;}
+bool aside(vec3 w){return w.y>16.&&w.y<92.&&distance(w.xz,cameraPosition.xz)>70.&&distance(w.xz,uMist.xy)<430.&&distance(w.xz,uHump.xy)<uHump.z*1.7;}
+// not a ball: a high back, a shoulder on one side and something smaller laid down on the other, the way a sleeper lifts a blanket
+float humpY(vec2 a,vec2 b){vec2 c=a+uHumpS*1.32;return max(exp(-pow(dot(a,a)*1.25,1.12)),0.)+.50*exp(-dot(b,b)*4.6)+.30*exp(-dot(c,c)*8.);}
+float domeY(vec2 p){float y=uDome*smoothstep(480.,40.,length(p-uMist.xy));if(uHump.w>.5){vec2 a=(p-uHump.xy)/uHump.z,b=a-uHumpS;y+=uHump.w*humpY(a,b);}return y;}
 // the outline of something very large, seen from above; 1 inside, 0 outside
 float seg(vec2 p,vec2 a,vec2 b,float ra,float rb){vec2 q=b-a;float h=clamp(dot(p-a,q)/dot(q,q),0.,1.);return length(p-a-q*h)/mix(ra,rb,h);}
 float bodyS(vec2 p,vec2 o,float yaw,float k,float soft){vec2 d=(p-o)/k;float c=cos(yaw),s=sin(yaw);vec2 l=vec2(abs(d.x*c-d.y*s),d.x*s+d.y*c);
@@ -808,7 +810,7 @@ for (const [lvl, sc, ro] of [[0, 1, 4], [7, 1.7, 5]]) {
   float ee=5.+length(gu)*26.;vec2 oo=vec2(ee,0.);
   #define HV(P) (textureLod(uNoise,(P)*.0011*${sc.toFixed(1)}+uTime*.0022,1.).r*52.+textureLod(uNoise,(P)*.0043+vec2(-uTime*.004,uTime*.003),1.5).g*20.+textureLod(uNoise,(P)*.013+uTime*.004,2.).r*8.+furrowH(P)*1.5+domeY(P))
   float h0=HV(q);vA=h0;wn=vec3(h0-HV(q+oo),ee*.9,h0-HV(q+oo.yx));` : ''}`,
-    f: `vec2 q=vW.xz;float dist=length(vW-cameraPosition);
+    f: `vec2 q=vW.xz;float dist=length(vW-cameraPosition);if(dist<${lvl ? '31.' : '6.5'})discard;
   float e=6.;vec2 o=vec2(e,0.);
   #define HM(P) (texture2D(uNoise,(P)*.0011*${sc.toFixed(1)}+uTime*.0022).r*52.+texture2D(uNoise,(P)*.0043+vec2(-uTime*.004,uTime*.003)).g*20.+texture2D(uNoise,(P)*.013+uTime*.004).r*8.+texture2D(uNoise,(P)*.034-uTime*.006).g*2.6+furrowH(P)*1.5+domeY(P))
   ${LITE ? 'vec4 rp=texture2D(uNoise,q*.021+uTime*.004);float a=vA+(rp.g-.5)*5.;n=normalize(normalize(vN)+vec3(rp.b-.5,0.,rp.r-.5)*.8*smoothstep(700.,60.,dist));' : 'float a=HM(q);n=normalize(vec3(a-HM(q+o),e*.9,a-HM(q+o.yx)));'}
@@ -821,12 +823,18 @@ for (const [lvl, sc, ro] of [[0, 1, 4], [7, 1.7, 5]]) {
   {float cs=smoothstep(.46,.53,texture2D(uNoise,q*vec2(.00085,.00125)+vec2(uTime*.0011,.37)).r+(texture2D(uNoise,q*.0075).g-.5)*.05);col=mix(col*vec3(.62,.68,.86),col,mix(1.,cs,smoothstep(15.,110.,dist)*(1.-uCamMist)));}
   if(uShade.w>.01){float rr=length(q-uShade.xy)+(texture2D(uNoise,q*.006).r-.5)*46.;float wv=sin(rr*.058-uTime*1.5),rf=smoothstep(110.,190.,rr)*smoothstep(520.,300.,rr)*uShade.w;col=mix(col,col*vec3(.70,.77,.90),smoothstep(.15,.65,-wv)*rf*.75);col+=(uSunCol*.16+.05)*smoothstep(.55,.95,wv)*rf;
   float bs=bodyS(q+(texture2D(uNoise,q*.004+uTime*.004).rg-.5)*40.,uShade.xy,uShade.z,17.,.32)*uShade.w;col=mix(col,shd*vec3(.34,.44,.56),bs*.92);}
+  // the hill that rises: lit from behind, so its face lies in blue shade, its edge burns, and the mist pours off it in long folds
+  if(uHump.w>1.){vec2 ha=(q-uHump.xy)/uHump.z,hb=ha-uHumpS;float hk=smoothstep(.10,.55,humpY(ha,hb))*smoothstep(5.,40.,uHump.w),fold0=smoothstep(.42,.58,texture2D(uNoise,q*vec2(.0016,.0030)+uTime*.001).r);
+  if(hk>.01){float hy=domeY(q);vec3 hn=normalize(vec3(hy-domeY(q+vec2(5.,0.)),5.,hy-domeY(q+vec2(0.,5.))));vec2 sd=normalize(uHumpS+1e-4);float side=dot(ha,sd),up=clamp(hy/(uHump.w+uDome),0.,1.);
+  float fo=texture2D(uNoise,vec2(side*.55+hn.x*.10,length(ha)*.16-uTime*.006)).r,fi=texture2D(uNoise,vec2(side*1.9+3.,length(ha)*.34-uTime*.012)).g;float fold=smoothstep(.40,.60,fo*.65+fi*.35);
+  float edge=1.-clamp(dot(hn,-v),0.,1.),lt=smoothstep(.84,1.,up+side*.12+(fold-.5)*.12)*smoothstep(-.6,.2,side);
+  vec3 dk=mix(shd*vec3(.26,.32,.52),shd*vec3(.70,.78,.96),smoothstep(.80,.30,up)),hc=mix(dk,uMistCol,fold*.05);hc=mix(hc,uMistCol*1.02+uSunCol*.12,lt*(.62+.38*fold));hc+=(uSunCol*.40+uMistCol*.10)*smoothstep(.86,1.,edge);col=mix(col,hc,hk);}col*=mix(vec3(1.),vec3(.66,.72,.88),smoothstep(1.,20.,uHump.w)*smoothstep(60.,170.,dist)*(1.-hk)*(.55+.45*fold0));}
   float fw=furrow(q);col=mix(col,uMistCol*.74+uMistGlow*.22,smoothstep(.25,.9,fw)*.75);col+=(uSunCol*.22+.06)*smoothstep(.02,.16,fw)*(1.-smoothstep(.18,.42,fw))*(.5+nl);col+=uMistGlow*smoothstep(8.,-16.,vH)*.20;
   col*=mix(vec3(1.),vec3(.52,.62,.80),gliderShade(vW));
   float ed=mistR(q+(texture2D(uNoise,q*.006).rg-.5)*120.);
   al=thick*ed*${lvl ? 'smoothstep(-3.,13.,vH)*.5' : '.97'}*smoothstep(${lvl ? '30.,130.' : '6.,60.'},dist);
   // a small clearing between the eye and the craft, so you never lose sight of yourself
-  {vec3 cp=uPlayer-cameraPosition;float cl=length(cp);if(cl<45.&&dist<cl+2.)al*=mix(.28,1.,smoothstep(2.5,9.,length(cross(cp,v))));}`
+  {vec3 cp=uPlayer-cameraPosition;float cl=length(cp);if(cl<45.&&dist<cl+16.)al*=mix(mix(.28,1.,smoothstep(cl+2.,cl+16.,dist)),1.,smoothstep(2.5,9.,length(cross(cp,v))));}`
   });
   m.forceSinglePass = true; mistMats.push(m);
   const g = new THREE.PlaneGeometry(1240, 1240, lvl ? 80 : isTouch ? 128 : 184, lvl ? 80 : isTouch ? 128 : 184).rotateX(-Math.PI / 2), ms = new THREE.Mesh(g, m); ms.position.set(0, 0, 60); ms.renderOrder = ro; ms.frustumCulled = false; scene.add(ms); mistMats[mistMats.length - 1].mesh = ms;
@@ -906,6 +914,7 @@ function renderReflect() {
   const hide = (o) => { if (o && o.visible) { o.visible = false; hid.push(o); } };
   hide(water); for (const t of TRIMS) hide(t.mesh);
   if (typeof mistMats !== 'undefined') for (const m of mistMats) hide(m.mesh);
+  if (LITE) { hide(grassNear); hide(grassFar); hide(flowers); } // blades too fine to see in the water, and half the work of the mirror on a phone
   if (typeof rainMesh !== 'undefined') hide(rainMesh);
   if (typeof STRINGS !== 'undefined') hide(STRINGS.h); // the bulbs are reflected, their halos would come out too big
   const clipWas = U.uClipY.value;
@@ -1949,11 +1958,14 @@ const sparks = []; // short-lived motes
 function burst(p, n, col, sp = 14, life = 1.6) { for (let i = 0; i < n && sparks.length < 420; i++) { const a = Math.random() * TAU, b = Math.acos(Math.random() * 2 - 1), s = sp * (.3 + Math.random()); sparks.push({ p: p.clone(), v: new V3(Math.sin(b) * Math.cos(a) * s, Math.cos(b) * s, Math.sin(b) * Math.sin(a) * s), c: col, t: 0, l: life * (.6 + Math.random() * .8), s: .8 + Math.random() * 1.2 }); } }
 /* soft tufts of cloud torn loose by your wings */
 class Puffs {
-  constructor(n) { this.n = n; this.L = []; const g = this.g = new THREE.BufferGeometry(); this.p = new Float32Array(n * 3); this.k = new Float32Array(n * 3); g.setAttribute('position', new THREE.BufferAttribute(this.p, 3).setUsage(35048)); g.setAttribute('aP', new THREE.BufferAttribute(this.k, 3).setUsage(35048)); this.m = new THREE.Points(g, mat({ transparent: true, nofog: true, uniforms: glows.u, vd: 'attribute vec3 aP;varying vec3 vP;uniform float uPx;', fd: 'varying vec3 vP;', v0: 'n=vec3(0.,1.,0.);', v1: 'vP=aP;', v2: 'gl_PointSize=clamp(aP.x*uPx/gl_Position.w,2.,420.);', f: `vec2 q=gl_PointCoord*2.-1.;float r=length(q);if(r>1.)discard;float t=texture2D(uNoise,q*.16+vP.z*7.).r*.65+texture2D(uNoise,q*.4+vP.z*3.).g*.35;float a=smoothstep(.95,.15,r+(.5-t)*1.7);vec3 v=normalize(vW-cameraPosition);col=mix(uMistCol*.80,uMistCol*1.06,clamp(.55-q.y*.5+(t-.5),0.,1.))+uSunCol*pow(max(dot(v,uSun),0.),5.)*.3;al=a*vP.y;` })); this.m.frustumCulled = false; this.m.renderOrder = 6; scene.add(this.m); }
+  constructor(n) { this.n = n; this.L = []; const g = this.g = new THREE.BufferGeometry(); this.p = new Float32Array(n * 3); this.k = new Float32Array(n * 3); g.setAttribute('position', new THREE.BufferAttribute(this.p, 3).setUsage(35048)); g.setAttribute('aP', new THREE.BufferAttribute(this.k, 3).setUsage(35048)); this.m = new THREE.Points(g, mat({ transparent: true, nofog: true, uniforms: glows.u, vd: 'attribute vec3 aP;varying vec3 vP;uniform float uPx;', fd: 'varying vec3 vP;', v0: 'n=vec3(0.,1.,0.);', v1: 'vP=aP;', v2: 'gl_PointSize=min(aP.x*uPx/gl_Position.w,420.);if(aP.x<.01)gl_Position=vec4(2.,2.,2.,1.);', f: `vec2 q=gl_PointCoord*2.-1.;float r=length(q);if(r>1.)discard;float t=texture2D(uNoise,q*.16+vP.z*7.).r*.65+texture2D(uNoise,q*.4+vP.z*3.).g*.35;float a=smoothstep(.95,.15,r+(.5-t)*1.7);vec3 v=normalize(vW-cameraPosition);col=mix(uMistCol*.80,uMistCol*1.06,clamp(.55-q.y*.5+(t-.5),0.,1.))+uSunCol*pow(max(dot(v,uSun),0.),5.)*.3;al=a*vP.y;` })); this.m.frustumCulled = false; this.m.renderOrder = 6; scene.add(this.m); }
   add(p, v, s, l, w = 0, phys = 0, o) { if (this.L.length < this.n) this.L.push({ p, v, s, l, w, t: 0, r: Math.random(), phys, sd: Math.sign(w) || 1, ax: o && o.ax, rt: o && o.rt, circ: o ? o.circ : 0, bank: o ? o.bank : 0, v0: o ? o.v0 : 0, drag: o && o.drag || 1.85 }); } // w: how hard it curls over, like the lip of a wake. phys: shed cloud vapor with drag, settling, and wingtip curl
-  update(dt) { const L = this.L; for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; q.t += dt; if (q.t > q.l) { L[i] = L[L.length - 1]; L.pop(); } } L.forEach((q, i) => { if (q.phys) { puffWind.set(.55, .03, -.83).normalize().multiplyScalar((3.2 + U.uWind.value * 8.4) * U.uBreeze.value); const drag = 1 - Math.exp(-dt * (q.drag || 1.85)); q.v.x += (puffWind.x - q.v.x) * drag; q.v.y += (puffWind.y - q.v.y) * drag * .62; q.v.z += (puffWind.z - q.v.z) * drag; const spd = q.v.length(), slow = 1 - Math.min(1, spd / Math.max(q.v0 || spd, 8)); q.v.y -= dt * (1.05 + 1.55 * slow); if (q.ax && q.rt) { q.circ *= Math.exp(-dt * 1.08); q.v.applyAxisAngle(q.ax, q.sd * q.circ * dt); q.v.addScaledVector(q.rt, q.sd * q.circ * (.55 + Math.abs(q.bank) * .7) * dt); q.v.y += q.bank * q.sd * q.circ * .12 * dt; } } else { q.v.multiplyScalar(1 - dt * 1.4); if (q.w) q.v.applyAxisAngle(fwd, q.w * dt); else q.v.y -= dt * 3; } q.p.addScaledVector(q.v, dt); const u = q.t / q.l; this.p.set([q.p.x, q.p.y, q.p.z], i * 3); this.k.set([q.s * (.72 + (q.phys ? 2.15 : 1.9) * u), (q.phys ? .90 : .66) * smooth(0, .08, u) * (1 - u) * smooth(4, 14, q.p.distanceTo(camera.position)), q.r], i * 3); }); this.g.setDrawRange(0, L.length); this.g.attributes.position.needsUpdate = this.g.attributes.aP.needsUpdate = true; }
+  update(dt) { const L = this.L; for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; q.t += dt; if (q.t > q.l) { L[i] = L[L.length - 1]; L.pop(); } } const ty = Math.tan(camera.fov * Math.PI / 360), tx = ty * camera.aspect; let area = 0; L.forEach((q, i) => { if (q.phys) { puffWind.set(.55, .03, -.83).normalize().multiplyScalar((3.2 + U.uWind.value * 8.4) * U.uBreeze.value); const drag = 1 - Math.exp(-dt * (q.drag || 1.85)); q.v.x += (puffWind.x - q.v.x) * drag; q.v.y += (puffWind.y - q.v.y) * drag * .62; q.v.z += (puffWind.z - q.v.z) * drag; const spd = q.v.length(), slow = 1 - Math.min(1, spd / Math.max(q.v0 || spd, 8)); q.v.y -= dt * (1.05 + 1.55 * slow); if (q.ax && q.rt) { q.circ *= Math.exp(-dt * 1.08); q.v.applyAxisAngle(q.ax, q.sd * q.circ * dt); q.v.addScaledVector(q.rt, q.sd * q.circ * (.55 + Math.abs(q.bank) * .7) * dt); q.v.y += q.bank * q.sd * q.circ * .12 * dt; } } else { q.v.multiplyScalar(1 - dt * 1.4); if (q.w) q.v.applyAxisAngle(fwd, q.w * dt); else q.v.y -= dt * 3; } q.p.addScaledVector(q.v, dt); const u = q.t / q.l; this.p.set([q.p.x, q.p.y, q.p.z], i * 3);
+    // tufts right at the lens would each cover the whole picture. They thin out before that, and what cannot be seen is not drawn
+    puffV.copy(q.p).applyMatrix4(camera.matrixWorldInverse); const z = -puffV.z, al = (q.phys ? .90 : .66) * smooth(0, .08, u) * (1 - u) * smooth(isTouch ? 11 : 7, isTouch ? 24 : 19, z); let sz = q.s * (.72 + (q.phys ? 2.15 : 1.9) * u) * (isTouch ? .8 : 1);
+    if (al < .02 || Math.abs(puffV.x) > z * tx + sz || Math.abs(puffV.y) > z * ty + sz) sz = 0; else area += Math.min(1, sz * sz / (4 * z * z * tx * ty)); this.k.set([sz, al, q.r], i * 3); }); this.load = area; this.g.setDrawRange(0, L.length); this.g.attributes.position.needsUpdate = this.g.attributes.aP.needsUpdate = true; }
 }
-const puffs = new Puffs(220), puffWind = new V3();
+const puffs = new Puffs(220), puffWind = new V3(), puffV = new V3(), puffRoom = () => clamp(1.25 - (puffs.load || 0) / (isTouch ? 1.8 : 3)); // how much more mist in the air the picture can carry
 /* dust and pollen wrapped around the camera */
 function field(n, L, o) {
   const r = rng(o.seed), p = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) p[i] = r() * L; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, mat({ transparent: true, add: true, nofog: true, uniforms: glows.u, vd: 'uniform float uPx;varying float vA;', fd: 'varying float vA;', v0: 'n=vec3(0.,1.,0.);', v1: `vec3 dr=vec3(.55,.10,-.83)*uBlow*uBreeze+vec3(sin(uTime*.6+p.z),cos(uTime*.5+p.x),0.)*(.2+1.3*uBreeze);wp=p+dr;wp+=floor((cameraPosition-wp)/${L.toFixed(1)}+.5)*${L.toFixed(1)};float dd=length(wp-cameraPosition);vA=smoothstep(${(L * .5).toFixed(1)},${(L * .3).toFixed(1)},dd)*smoothstep(1.5,7.,dd)*smoothstep(.03,.28,uBreeze);`, v2: `gl_PointSize=clamp(${o.size}*uPx/gl_Position.w,1.5,26.);`, f: `float q=length(gl_PointCoord*2.-1.);col=mix(uSunCol,mix(uMistGlow,vec3(.5,1.,.85),.5),max(uCamMist,uNight*.7))*(.7+uCamMist);al=smoothstep(1.,.1,q)*vA*${o.a};` })); m.frustumCulled = false; m.renderOrder = 9; scene.add(m); return m;
@@ -2353,12 +2365,13 @@ const mistTop = (x, z) => 25 + U.uDome.value * smooth(480, 40, Math.hypot(x - 0,
 /* the hill that was not there yesterday. Staged like a picture: one great pale shape breaking the skyline, a dark tower close by at the edge,
    and the glider, tiny, crossing in front of it so you can see how big it is */
 const HILLS = { day: { a: 2.25, R: 316, h: .10, sx: 5, y: 90, hq: .06, hd: 245, hr: 86, hh: 100, sh: .95, g: [.13, .0] }, night: { a: 3.4, R: 374, h: -.03, sx: -5, y: 90, hq: -.09, hd: 255, hr: 86, hh: 104, sh: -.95, g: [.0, -.15] } };
+const _hub = new V3(); // the mist is finest around this point, so the great outline stays smooth
 const hillShot = o => (t, d, pos, look) => {
   const u = t / d, e = smooth(0, d, t), hd = o.a + Math.PI + o.h, at = (q, r) => [Math.sin(o.a) * o.R + Math.cos(hd) * o.sx + Math.sin(hd + q) * r, 60 + Math.cos(o.a) * o.R - Math.sin(hd) * o.sx + Math.cos(hd + q) * r], tall = camera.aspect < 1;
   if (!t || t < .06) { cine.cut = true; cine.fov = tall ? 62 : 50; cloudMesh.visible = false; }
-  const [px, pz] = at(0, e * 16), [lx, lz] = at(0, 200), [hx, hz] = at(o.hq, o.hd), up = smooth(.5, 7.5, t);
-  pos.set(px, o.y + e * 5, pz); look.set(lx, o.y + (tall ? 46 : 24) + e * 5, lz); U.uHump.value.set(hx, hz, o.hr, o.hh * (tall ? 1 : .6) * up); U.uHumpS.value.set(Math.cos(hd) * o.sh, -Math.sin(hd) * o.sh);
-  const [gx, gz] = at(lerp(o.g[0], o.g[1], u) * (tall ? 1 : 1.5), 62), gy = o.y + 11 + Math.sin(t * .7) * .8, way = o.g[1] > o.g[0] ? 1 : -1; /* seen from behind in a gentle bank, so both wings read as a glider and not a scrap of cloth */ craft.position.set(gx, gy, gz); craft.rotation.set(.12, hd + way * .3, -way * .3); craft.updateMatrixWorld();
+  const [px, pz] = at(0, e * 16), [lx, lz] = at((tall ? .03 : .13) * Math.sign(o.sx), 200), [hx, hz] = at(o.hq, o.hd), up = smooth(.5, 7.5, t);
+  pos.set(px, o.y + e * 5, pz); look.set(lx, o.y + (tall ? 46 : 24) + e * 5, lz); U.uHump.value.set(hx, hz, o.hr, o.hh * (tall ? 1 : .6) * up); cine.hub = _hub.set(lerp(px, hx, .8), o.y, lerp(pz, hz, .8)); U.uHumpS.value.set(Math.cos(hd) * o.sh, -Math.sin(hd) * o.sh);
+  const [gx, gz] = at(lerp(o.g[0], o.g[1], u) * (tall ? 1 : 1.5), 112), gy = o.y + 26 + Math.sin(t * .7) * .8, way = o.g[1] > o.g[0] ? 1 : -1; /* seen from behind in a gentle bank, so both wings read as a glider and not a scrap of cloth */ craft.position.set(gx, gy, gz); craft.rotation.set(.16, hd + way * .16, -way * .26); craft.updateMatrixWorld();
 };
 const hillGone = () => { U.uHump.value.w = 0; };
 const STAGES = {
@@ -2548,7 +2561,7 @@ function flight(dt) {
   P.sp = clamp(P.sp, lerp(17, 11.4, P.flare || 0), 100);
   fwd.set(Math.sin(P.yaw) * Math.cos(P.pitch), Math.sin(P.pitch), Math.cos(P.yaw) * Math.cos(P.pitch)); P.p.addScaledVector(fwd, P.sp * dt); P.float = damp(P.float || 0, P.lift || 0, 2, dt); P.lift = damp(P.lift || 0, 0, 1.2, dt); P.p.y += P.float * dt;
   for (const q of SPIRES) { if (P.p.y > q.top) continue; const dx = P.p.x - q.x, dz = P.p.z - q.z, d = Math.hypot(dx, dz), R = q.r + 3; if (d < R && d > .01) { P.p.x += dx / d * (R - d) * Math.min(1, dt * 9); P.p.z += dz / d * (R - d) * Math.min(1, dt * 9); let a = Math.atan2(dx, dz) - P.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); P.yaw += clamp(a, -1, 1) * dt * 1.4; } }
-  const g2 = groundAt(P.p.x, P.p.z); P.alt = P.p.y - g2; if (P.alt < 2.6) { P.p.y = damp(P.p.y, g2 + 2.7, 9, dt); if (P.p.y < g2 + 1.3) P.p.y = g2 + 1.3; P.alt = P.p.y - g2; }
+  const g2 = groundAt(P.p.x, P.p.z); P.alt = P.p.y - g2; if (P.alt < 2.6 && !boarding()) { P.p.y = damp(P.p.y, g2 + 2.7, 9, dt); if (P.p.y < g2 + 1.3) P.p.y = g2 + 1.3; P.alt = P.p.y - g2; }
   P.roll = damp(P.roll, -P.turn * .82, 3.4, dt); if (P.spin > 0) P.spin = Math.max(0, P.spin - dt / 1.05); P.vy = fwd.y * P.sp;
   // the valley notices how you fly
   if (!cine) {
@@ -2617,7 +2630,7 @@ function lights(dt) {
   healMist(dt); S.air = (S.air || 0) + (cine || S.stage === 'title' ? 0 : dt); S.cl = (S.cl || 0) + dt; let cl = 0; if (S.cl > .1) { S.cl = 0; S.inC = P.p.y > 30 && !cine && S.air > 6 ? inCloud(P.p, t) : 0; } cl = S.inC || 0;
   // into a cloud: white, close and quiet. Out of it: everything at once
   S.wet = damp(S.wet || 0, cine ? 0 : smooth(.05, .5, cl), cl > .05 ? 6 : 9, dt); sound.muffle(S.wet > .06 ? S.wet : 0); if (S.wet > .55) S.inn = 1; if (S.inn && S.wet < .3) { S.inn = 0; if (!cine) { vis.white = Math.max(vis.white, .13); P.kick = Math.max(P.kick || 0, .8); S.breath = 1; P.sp = Math.min(90, P.sp + 5); sound.note((Math.random() * 3) | 0); for (let i = 0; i < 22; i++) { const a = i / 22 * TAU; tmp.copy(right).multiplyScalar(Math.cos(a)).addScaledVector(UP, Math.sin(a)); puffs.add(P.p.clone().addScaledVector(tmp, 4 + Math.random() * 3).addScaledVector(fwd, 3), tmp.clone().multiplyScalar(10 + Math.random() * 7).addScaledVector(fwd, P.sp * .55), 2.6 + Math.random() * 3, .9 + Math.random() * .8, Math.cos(a) > 0 ? -1.4 : 1.4); } } }
-  const rate = Math.max(near, cl) * (S.stage === 'title' ? 0 : 1); if (rate > .08 && !cine) { S.pf = (S.pf || 0) + dt * rate * (44 + P.sp * .7); while (S.pf > 1) { S.pf--; const sd = Math.random() < .5 ? -1 : 1, o = 1.5 + Math.random() * 5; const q = P.p.clone().addScaledVector(right, sd * o).addScaledVector(fwd, 2 + Math.random() * 5); if (!cl) { q.addScaledVector(fwd, ahead); q.y = Math.min(q.y, top + Math.random() * 3); } puffs.add(q, new V3(right.x * sd * (6 + Math.random() * 9) + fwd.x * P.sp * .45, 5 + Math.random() * 9 * (cl ? .6 : 1), right.z * sd * (6 + Math.random() * 9) + fwd.z * P.sp * .45), 3.6 + Math.random() * 4.6, 1.1 + Math.random() * 1.3, -sd * (1.6 + Math.random() * 1.4)); } }
+  const rate = Math.max(near, cl) * (S.stage === 'title' ? 0 : 1); if (rate > .08 && !cine) { S.pf = (S.pf || 0) + dt * rate * (44 + P.sp * .7) * puffRoom(); while (S.pf > 1) { S.pf--; const sd = Math.random() < .5 ? -1 : 1, o = 1.5 + Math.random() * 5; const q = P.p.clone().addScaledVector(right, sd * o).addScaledVector(fwd, 2 + Math.random() * 5); if (!cl) { q.addScaledVector(fwd, ahead); q.y = Math.min(q.y, top + Math.random() * 3); } puffs.add(q, new V3(right.x * sd * (6 + Math.random() * 9) + fwd.x * P.sp * .45, 5 + Math.random() * 9 * (cl ? .6 : 1), right.z * sd * (6 + Math.random() * 9) + fwd.z * P.sp * .45), 3.6 + Math.random() * 4.6, 1.1 + Math.random() * 1.3, -sd * (1.6 + Math.random() * 1.4)); } }
   // low over water: a soft spray folds up behind each wing
   if (P.alt < 12 && !cine && !R.on && S.stage !== 'title' && wetAt(P.p.x, P.p.z)) { S.sf = (S.sf || 0) + dt * smooth(12, 6, P.alt) * (16 + P.sp * .7); while (S.sf > 1) { S.sf--; const sd = Math.random() < .5 ? -1 : 1; puffs.add(P.p.clone().addScaledVector(right, sd * (3 + Math.random() * 3)).addScaledVector(fwd, 3).setY(P.p.y - P.alt + .6), new V3(right.x * sd * 6 + fwd.x * P.sp * .5, 6 + Math.random() * 5, right.z * sd * 6 + fwd.z * P.sp * .5), 1.5 + Math.random() * 1.8, .9 + Math.random() * .6, -sd * 2); } }
   // vapor clings in cloud or mist, then peels off the wings for a couple of seconds after you punch out
@@ -2644,12 +2657,14 @@ function lights(dt) {
 
 /* --- camera --- */
 let fovNow = 60; const cYaw = { v: 0 }, cPit = { v: 0 }, lookP = new V3();
+// leaving the board: the first moments pass the tower's own roof and posts, so nothing pushes at her and the camera stays close until she is clear of them
+const boarding = () => S.stage === 'launch' && !L.replay && S.st < 2.4;
 function cam(dt) {
   const asp = camera.aspect, tall = asp < 1; let fov;
-  if (cine) { cine.t += dt; cine.cam(cine.t, cine.dur, camP, camL); if (cine.t < dt * 1.5 || cine.cut || cine.hard) { camera.position.copy(camP); lookP.copy(camL); cine.cut = false; } else { camera.position.lerp(camP, 1 - Math.exp(-dt * 3)); lookP.lerp(camL, 1 - Math.exp(-dt * 3)); } fov = cine.fov || (tall ? 72 : 52); camera.up.copy(UP); if (cine.roll) { right.set(lookP.z - camera.position.z, 0, camera.position.x - lookP.x).normalize(); camera.up.set(0, Math.cos(cine.roll), 0).addScaledVector(right, -Math.sin(cine.roll)); } snapCam = true; if (cine.t >= cine.dur) endCine(); }
+  if (cine) { cine.t += dt; cine.cam(cine.t, cine.dur, camP, camL); if (cine.t < dt * 1.5 || cine.cut || cine.hard) { camera.position.copy(camP); lookP.copy(camL); cine.cut = false; S.cutT = S.t; } else { camera.position.lerp(camP, 1 - Math.exp(-dt * 3)); lookP.lerp(camL, 1 - Math.exp(-dt * 3)); } fov = cine.fov || (tall ? 72 : 52); camera.up.copy(UP); if (cine.roll) { right.set(lookP.z - camera.position.z, 0, camera.position.x - lookP.x).normalize(); camera.up.set(0, Math.cos(cine.roll), 0).addScaledVector(right, -Math.sin(cine.roll)); } snapCam = true; if (cine.t >= cine.dur) endCine(); }
   else {
     if (snapCam) { cYaw.v = P.yaw; cPit.v = P.pitch; } let a = P.yaw - cYaw.v; a = Math.atan2(Math.sin(a), Math.cos(a)); cYaw.v += a * (1 - Math.exp(-dt * 3.3)); cPit.v = damp(cPit.v, P.pitch, 3, dt); const k = smooth(30, 82, P.sp); P.kick = damp(P.kick || 0, 0, 2.6, dt);
-    const D = (tall ? 25 : 17) + k * 5 - P.kick * 3.5, hh = 5.6 + (P.alt > 60 ? 1 : 0) - cPit.v * 3.5; const s = Math.sin(cYaw.v), c = Math.cos(cYaw.v), cp = Math.cos(cPit.v * .7), sp = Math.sin(cPit.v * .7); camP.set(P.p.x - s * D * cp, P.p.y - sp * D + hh, P.p.z - c * D * cp); camP.y = Math.max(camP.y, groundAt(camP.x, camP.z) + 1.8); if (snapCam) camera.position.copy(camP); else { camera.position.x = damp(camera.position.x, camP.x, 14, dt); camera.position.z = damp(camera.position.z, camP.z, 14, dt); camera.position.y = damp(camera.position.y, camP.y, 9, dt); }
+    const D = lerp(tall ? 16 : 13, (tall ? 25 : 17) + k * 5 - P.kick * 3.5, S.stage === 'launch' && !L.replay ? smooth(.2, 2.8, S.st) : 1), hh = 5.6 + (P.alt > 60 ? 1 : 0) - cPit.v * 3.5; const s = Math.sin(cYaw.v), c = Math.cos(cYaw.v), cp = Math.cos(cPit.v * .7), sp = Math.sin(cPit.v * .7); camP.set(P.p.x - s * D * cp, P.p.y - sp * D + hh, P.p.z - c * D * cp); if (!boarding()) camP.y = Math.max(camP.y, groundAt(camP.x, camP.z) + 1.8); if (snapCam) camera.position.copy(camP); else { camera.position.x = damp(camera.position.x, camP.x, 14, dt); camera.position.z = damp(camera.position.z, camP.z, 14, dt); camera.position.y = damp(camera.position.y, camP.y, 9, dt); }
     camL.set(P.p.x + s * 34 * cp, P.p.y + sp * 34 + (tall ? 2 : .2), P.p.z + c * 34 * cp); lookP.copy(camL); snapCam = false; const ro = CALM ? 0 : P.roll * .22; right.set(Math.cos(P.yaw), 0, -Math.sin(P.yaw)); camera.up.set(0, Math.cos(ro), 0).addScaledVector(right, -Math.sin(ro)); fov = (tall ? 74 : 60) + k * 21 + P.kick * 5;
   }
   fovNow = damp(fovNow, fov, 2.6, dt); if (Math.abs(camera.fov - fovNow) > .02) { camera.fov = fovNow; camera.updateProjectionMatrix(); } camera.lookAt(lookP); camera.updateMatrixWorld();
@@ -2682,7 +2697,7 @@ function step(dt) {
   rainMesh.visible = vis.rain > .02; rainMesh.userData.u.uO.value = vis.rain;
   { const c = camera.position, r = Math.hypot(c.x, c.z - 60), y = c.y - U.uDome.value * smooth(480, 40, r), k = smooth(510, 367, r) * smooth(vis.hole - 90, vis.hole + 60, r) * vis.mist * smooth(U.uMist.value.w + 9, U.uMist.value.w - 7, y); U.uCamMist.value = damp(U.uCamMist.value, S.stage === 'great' && S.gt < 16 ? lerp(.9, .42, smooth(3, 9, S.gt)) : k, 3, dt); }
   { const c = camera.position, k = smooth(225, 160, Math.hypot(c.x - WOOD.x, c.z - WOOD.z)) * smooth(125, 78, c.y); U.uWoodA.value = snapCam || cine ? k : damp(U.uWoodA.value, k, 2, dt); for (const m of HUSH.sheets) m.visible = U.uWoodA.value > .02; flowers.visible = U.uWoodA.value < .9; }
-  U.uPlayer.value.copy(P.p); U.uYaw.value = P.yaw; U.uSpeed.value = P.sp; U.uPGust.value = P.gust || 0; U.uBreeze.value = damp(U.uBreeze.value, valleyBreeze(), S.stage === 'great' ? 1.55 : .62, dt); U.uWind.value = damp(U.uWind.value, U.uBreeze.value * .81 + P.stream * .22 + (S.done || S.stage === 'free' ? .08 : 0), .8, dt); tmp.set(camera.position.x, 0, camera.position.z); camera.getWorldDirection(v); U.uFocus.value.copy(tmp).addScaledVector(v.setY(0).normalize(), 68); if (U.uMow.value > .5) U.uFocus.value.set(U.uMowAt.value.x, 0, U.uMowAt.value.y);
+  U.uPlayer.value.copy(cine && cine.hub || P.p); U.uYaw.value = P.yaw; U.uSpeed.value = P.sp; U.uPGust.value = P.gust || 0; U.uBreeze.value = damp(U.uBreeze.value, valleyBreeze(), S.stage === 'great' ? 1.55 : .62, dt); U.uWind.value = damp(U.uWind.value, U.uBreeze.value * .81 + P.stream * .22 + (S.done || S.stage === 'free' ? .08 : 0), .8, dt); tmp.set(camera.position.x, 0, camera.position.z); camera.getWorldDirection(v); U.uFocus.value.copy(tmp).addScaledVector(v.setY(0).normalize(), 68); if (U.uMow.value > .5) U.uFocus.value.set(U.uMowAt.value.x, 0, U.uMowAt.value.y);
   for (const k in STREAM) STREAM[k].update(dt); for (const q of veils) { q.hit = damp(q.hit, 0, 1.3, dt); q.u.uHit.value = q.hit; const on = S.stage === 'canyon' && !q.done ? 1 : q.done ? q.hit : S.stage === 'arches' ? .5 : 0; q.u.uO.value = damp(q.u.uO.value, on, 2, dt); q.m.visible = q.u.uO.value > .01; }
   const tg = !cine && STAGES[S.stage] ? STAGES[S.stage].target() : null, bu = beacon.material.uniforms.uO; if (tg) beacon.position.set(tg.x, groundAt(tg.x, tg.z) - 5, tg.z); bu.value = damp(bu.value, tg ? smooth(90, 260, Math.hypot(tg.x - P.p.x, tg.z - P.p.z)) : 0, 1.5, dt); beacon.visible = bu.value > .01;
   vis.white = damp(vis.white, 0, 1.8, dt); vis.fade = damp(vis.fade, vis.fadeT, 1.6, dt); lens.out.uniforms.white.value = vis.white + (vis.veil || 0); lens.out.uniforms.fade.value = vis.fade;
@@ -3039,18 +3054,14 @@ function teach(i) {
   teachWords(q);
   if (q.k === 'light') {
     const a = P.yaw; L.light = { p: new V3(P.p.x + Math.sin(a) * 168, 0, P.p.z + Math.cos(a) * 168), got: false, i: 0 };
-    L.light.p.y = Math.max(groundAt(L.light.p.x, L.light.p.z) + 18, Math.min(P.p.y + 2, 90));
+    L.light.p.y = Math.max(groundAt(L.light.p.x, L.light.p.z) + 18, P.p.y > 90 ? P.p.y - 14 : P.p.y + 2);
   }
 }
-function waterStart() {
-  const spots = [[205, -800], [232, -700], [80, 860], [41, 942], [150, -420]];
-  for (const [x, z] of spots) if (heightAt(x, z) < 1.2) return { x, z, y: Math.max(22, heightAt(x, z) + 26), yaw: Math.atan2(0 - x, -738 - z) };
-  return { x: 205, z: -800, y: 28, yaw: -.4 };
-}
-function loiter() { const a = Math.atan2(P.p.x - 205, P.p.z + 800) + .4; const x = 205 + Math.sin(a) * 90, z = -800 + Math.cos(a) * 90; return tmp.set(x, Math.max(groundAt(x, z) + 24, 26), z).clone(); }
+// with no hand on the sails she draws one slow, wide curve over the river and the edge of the mist
+function loiter() { const a = Math.atan2(P.p.x - 130, P.p.z + 480) + .5, x = 130 + Math.sin(a) * 160, z = -480 + Math.cos(a) * 160; return tmp.set(x, Math.max(groundAt(x, z) + 30, 84, P.p.y - 24), z).clone(); }
 function startFirstFlight(replay) {
   L.replay = !!replay; L.light = null; L.bank = 0;
-  if (!replay) { const w = waterStart(); P.p.set(w.x, w.y, w.z); P.yaw = w.yaw; P.pitch = 0; P.roll = 0; P.sp = 24; }
+  if (!replay) { parked(0); P.p.y += .4; P.pitch = P.roll = 0; P.sp = 24; cYaw.v = P.yaw; cPit.v = 0; if (camera.position.distanceTo(P.p) > 32) snapCam = true; } // off the end of the launching board, where the film leaves her, with the whole valley ahead
   teach(0);
 }
 function lesson(dt) {
@@ -3304,7 +3315,7 @@ function skip() { if (cine && cine.skip) { sayQ = []; sayT = .3; endCine(); } }
 const saved = TEST ? null : load(); if (saved && saved.stage !== 'launch') $('cont').hidden = false;
 function begin(resume) {
   sound.start(); body.classList.add('leaving'); body.classList.remove('title'); setTimeout(() => body.classList.remove('leaving'), 1500); vis.fadeT = 0; $('start').inert = true; showEndNote(false); track('flight_start', { mode: resume ? 'continue' : 'new' });
-  const f = () => { vis.fadeT = 1; if (resume) { try { restore(saved); } catch (e) { S.stage = 'intro'; intro(); } } else { S.stage = 'intro'; intro(); } }; TEST ? f() : setTimeout(f, 900);
+  const f = () => { while (!resume && warmFilm()); vis.fadeT = 1; if (resume) { try { restore(saved); } catch (e) { S.stage = 'intro'; intro(); } } else { S.stage = 'intro'; intro(); } }; TEST ? f() : setTimeout(f, 900);
 }
 $('go').onclick = () => begin(false); $('cont').onclick = () => begin(true);
 // the craft waits at the end of the launching board, high over the Sill, as it does when the story begins
@@ -3314,28 +3325,41 @@ function intro() {
   const tall = camera.aspect < 1, Y = YARD, D = [7, 6.4, 6.2, 8.8], T = [0]; D.forEach(d => T.push(T[T.length - 1] + d)); let cur = -1; setMood('first'); updateMood(0, true);
   play(T[4], (t, d, pos, look) => {
     let i = 3; while (T[i] > t) i--; const u = clamp((t - T[i]) / D[i]), e = u * u * (3 - 2 * u);
-    if (i !== cur) { cur = i; cine.cut = true; sayNow(W4[i]); if (i === 3) U.uMow.value = 0; } cloudMesh.visible = i !== 2; cine.fov = [tall ? 64 : 48, lerp(tall ? 50 : 34, tall ? 64 : 47, e), tall ? 60 : 44, lerp(tall ? 58 : 40, tall ? 76 : 60, e)][i]; parked(t);
-    if (i === 0) { pos.set(lerp(50, 82, u), lerp(101, 90, e), lerp(-352, -276, u)); look.set(pos.x + 45, pos.y + (tall ? 14 : 7), pos.z + 94); } // down between the old towers, out over the mist
+    if (i !== cur) { cur = i; cine.cut = true; sayNow(W4[i]); if (i === 3) U.uMow.value = 0; } cloudMesh.visible = i !== 2; cine.fov = [tall ? 58 : 48, lerp(tall ? 50 : 34, tall ? 64 : 47, e), tall ? 60 : 44, lerp(tall ? 58 : 40, tall ? 76 : 60, e)][i]; parked(t);
+    if (i === 0) { pos.set(lerp(596, 612, u), lerp(4.6, 7.4, e), lerp(-158, -133, u)); look.set(lerp(684, 692, e), lerp(tall ? 52 : 34, tall ? 60 : 42, e), lerp(14, 26, e)); } // low over still water: the great curled reeds, and the reeds again upside down
     else if (i === 1) { pos.set(lerp(482, 462, e), lerp(5.5, 8.5, e), lerp(716, 696, e)); look.set(lerp(548, 566, e), lerp(9, tall ? 33 : 24, e), lerp(738, 746, e)); } // the harbour, so still that it is there twice
     else if (i === 2) { U.uMow.value = 1; U.uMowAt.value.set(Y.x, Y.z); pos.set(Y.x + lerp(6, 3.5, u), Y.h + lerp(2.6, 4, e), Y.z + lerp(-12, -11, u)); look.set(Y.x - 11, Y.h + lerp(4, 6, e), Y.z + 3); }
     else { const a = lerp(2.35, .10, e), R = lerp(8.5, tall ? 15.5 : 14.5, e); pos.set(P.p.x + Math.sin(a + Math.PI) * R, P.p.y + lerp(1.2, 3.6, e), P.p.z + Math.cos(a + Math.PI) * R); look.copy(P.p).addScaledVector(fwd, 34 * e); look.y += lerp(.8, tall ? 3 : -1, e); return; } // from one patched sail, back until there is a whole valley in front of it
     pos.y = Math.max(pos.y, groundAt(pos.x, pos.z) + 2);
-  }, () => { U.uMow.value = 0; P.p.set(TOWER.x, TOWER.y + 3, TOWER.z + 14); setMood('dawn'); go('launch'); }, { skip: true });
+  }, () => { U.uMow.value = 0; setMood('dawn'); go('launch'); }, { skip: true });
+}
+/* The film cuts to places the title never shows, and a first look at a place means handing all of it to the graphics chip: a stutter on every cut.
+   So while the title waits, each of those views is drawn once into a postage stamp nobody sees. */
+const FILMWARM = [[596, 5, -158, 684, 40, 14], [612, 7, -133, 692, 50, 26], [482, 6, 716, 548, 15, 738], [462, 9, 696, 566, 28, 746], [YARD.x + 6, YARD.h + 3, YARD.z - 12, YARD.x - 11, YARD.h + 5, YARD.z + 3], [-6, 146, -737, 5, 146, -770], [4, 148, -757, 10, 146, -712], [-6, 148, -735, 90, 120, -400], [30, 145, -690, -60, 60, -300]];
+let filmWarmed = 0;
+function warmFilm() {
+  if (filmWarmed >= FILMWARM.length) return false; const w = FILMWARM[filmWarmed++], fv = camera.fov, as = camera.aspect, at = camera.position.clone(), q0 = camera.quaternion.clone(), hid = [...gusts.map(r => r.mesh), cloudMesh].map(o => [o, o.visible]); hid.forEach(([o]) => { o.visible = true; });
+  camera.position.set(w[0], w[1], w[2]); camera.up.copy(UP); camera.fov = 88; camera.aspect = Math.max(1, as); camera.updateProjectionMatrix(); camera.lookAt(w[3], w[4], w[5]); camera.updateMatrixWorld(); const q = isTouch ? .8 : 1.1; updateChunks(q); updateTrees(q); renderSun(); for (const g of [grassNear, grassFar, flowers]) g.geometry.instanceCount = 1;
+  const old = renderer.getRenderTarget(); renderer.setRenderTarget(warmRT); renderer.render(scene, camera); renderer.setRenderTarget(old); hid.forEach(([o, v]) => { o.visible = v; });
+  camera.position.copy(at); camera.quaternion.copy(q0); camera.fov = fv; camera.aspect = as; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); return true;
 }
 function titleCam(t) {
   const tall = camera.aspect < 1, w = Math.sin(t * .09); parked(t);
   camera.position.set((tall ? -15.5 : -14) + w * .8, TOWER.y - (tall ? 13.4 : 14.2) + Math.sin(t * .13) * .35, (tall ? -768 : -771)); camera.up.copy(UP); lookP.set(tall ? 15 : 62 + w, TOWER.y + (tall ? 9 : 5), tall ? -690 : -702); fovNow = camera.fov = tall ? 66 : 50; camera.updateProjectionMatrix(); camera.lookAt(lookP); camera.updateMatrixWorld(); snapCam = true; cYaw.v = P.yaw;
 }
-const _cam = cam; cam = function (dt) { S.stage === 'title' ? titleCam(S.t) : _cam(dt);
+const _cam = cam; cam = function (dt) { if (S.stage === 'title') { if (S.t > .4 + filmWarmed * .3) warmFilm(); titleCam(S.t); } else _cam(dt);
   if (S.tremble > .01 && !CALM) { S.tremble *= Math.exp(-dt * 1.1); camera.rotateZ(Math.sin(S.t * 31) * .006 * S.tremble); camera.rotateX(Math.sin(S.t * 27 + 1) * .004 * S.tremble); camera.updateMatrixWorld(); } };
 
-let scale = 1, grass = 1; const Q = { t: 0, n: 0, drops: 0 };
+let scale = 1, grass = 1; const Q = { t: 0, n: 0, drops: 0, good: 0, per: .75 };
 function resize() { const w = innerWidth, h = innerHeight, cap = isTouch ? 1.5 : 2; let r = Math.min(devicePixelRatio || 1, cap); r = Math.min(r, Math.sqrt((isTouch ? 1.25e6 : 3.2e6) / (w * h))) * scale; renderer.setPixelRatio(1); const W = Math.max(2, w * r | 0), H = Math.max(2, h * r | 0), big = isTouch ? Math.max(1, Math.min(Math.min(devicePixelRatio || 1, 2.2) / r, Math.sqrt(2.1e6 / (W * H)))) : 1; renderer.setSize(W * big | 0, H * big | 0, false); camera.aspect = w / h; camera.updateProjectionMatrix(); lens.size(W, H); snapCam = true; if (paused) draw(); }
 addEventListener('resize', resize); canvas.addEventListener('webglcontextlost', () => { save(); hint('The picture was lost. Reload to carry on from here.', 60); }); if (isTouch) grass = .5;
 function density() { const hi = clamp((230 - P.alt || 0) / 110); grassNear.geometry.instanceCount = Math.round(grassNear.userData.max * grass * (P.alt < 90 || cine ? 1 : .0)); grassFar.geometry.instanceCount = Math.round(grassFar.userData.max * grass * Math.max(hi, cine ? 1 : 0)); flowers.geometry.instanceCount = Math.round(flowers.userData.max * grass * (P.alt < 150 || cine ? 1 : 0)); }
 const NOTCH = [() => { scale *= .86; }, () => { grass *= .6; scale *= .92; }, () => { scale *= .86; }, () => { scale *= .88; grass *= .7; }, () => { paintOn = 0; }, () => { scale *= .82; }, () => { scale *= .85; }];
-function measure(ms) { if (TEST || document.hidden || ms > 400 || vis.fade < .9) return; Q.t += ms; Q.n++; if (Q.n >= 30 && Q.t > 700) { const a = Q.t / Q.n; Q.t = Q.n = 0; Q.bad = a > 20.5 ? (Q.bad || 0) + (a > 28 ? 2 : 1) : 0; if (Q.bad >= 2 && Q.drops < NOTCH.length) { Q.bad = 0; NOTCH[Q.drops++](); resize(); snapCam = false; try { localStorage.setItem('wind-pace', Q.drops); } catch { } } } }
-{ let n = 0; try { n = Math.min(4, (+localStorage.getItem('wind-pace') || 0) - 1); } catch { } while (Q.drops < n) NOTCH[Q.drops++](); }
+function measure(ms) { if (TEST || document.hidden || ms > 400 || vis.fade < .9) return; Q.t += ms; Q.n++; if (Q.n >= 30 && Q.t > 700) { const a = Q.t / Q.n; Q.t = Q.n = 0; Q.bad = a > 20.5 ? (Q.bad || 0) + (a > 28 ? 2 : 1) : 0; 
+  // a drop rebuilds every picture buffer, which is a hitch of its own. In a scene it waits for a cut, and it never happens while crossing the mist
+  if (a < 17.6) { if ((Q.good += Q.per) > 60 && !Q.up) { Q.up = 1; try { localStorage.setItem('wind-pace', Math.max(0, Q.drops - 1)); } catch { } } } else Q.good = 0;
+  if (Q.bad >= 4 && Q.drops < NOTCH.length && !(cine && S.stage !== 'title' && S.t - S.cutT > 1) && !(S.wet > .04 || S.cloudCling > .04)) { Q.bad = 0; Q.up = 1; NOTCH[Q.drops++](); resize(); snapCam = false; try { localStorage.setItem('wind-pace', Q.drops); } catch { } } } }
+{ let n = 0; try { n = Math.min(4, +localStorage.getItem('wind-pace') || 0); } catch { } while (Q.drops < n) NOTCH[Q.drops++](); }
 function draw() { density(); const q = isTouch ? .8 : 1.1; updateChunks(q); updateTrees(q); lens.render(S.t); }
 moodName = 'first'; updateMood(0, true); resize(); renderer.setRenderTarget(null); renderer.compile(scene, camera); cloth.forEach(([r]) => r.reset(P.p)); wake.forEach(([r]) => r.reset(P.p));
 let last = 0, held = false, even = 16.7, owed = 0; // even: a steadied frame time. Screens tick evenly even when the browser's stamps do not, and moving by the raw stamp shows as judder

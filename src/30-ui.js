@@ -113,7 +113,7 @@ function skip() { if (cine && cine.skip) { sayQ = []; sayT = .3; endCine(); } }
 const saved = TEST ? null : load(); if (saved && saved.stage !== 'launch') $('cont').hidden = false;
 function begin(resume) {
   sound.start(); body.classList.add('leaving'); body.classList.remove('title'); setTimeout(() => body.classList.remove('leaving'), 1500); vis.fadeT = 0; $('start').inert = true; showEndNote(false); track('flight_start', { mode: resume ? 'continue' : 'new' });
-  const f = () => { vis.fadeT = 1; if (resume) { try { restore(saved); } catch (e) { S.stage = 'intro'; intro(); } } else { S.stage = 'intro'; intro(); } }; TEST ? f() : setTimeout(f, 900);
+  const f = () => { while (!resume && warmFilm()); vis.fadeT = 1; if (resume) { try { restore(saved); } catch (e) { S.stage = 'intro'; intro(); } } else { S.stage = 'intro'; intro(); } }; TEST ? f() : setTimeout(f, 900);
 }
 $('go').onclick = () => begin(false); $('cont').onclick = () => begin(true);
 // the craft waits at the end of the launching board, high over the Sill, as it does when the story begins
@@ -123,28 +123,41 @@ function intro() {
   const tall = camera.aspect < 1, Y = YARD, D = [7, 6.4, 6.2, 8.8], T = [0]; D.forEach(d => T.push(T[T.length - 1] + d)); let cur = -1; setMood('first'); updateMood(0, true);
   play(T[4], (t, d, pos, look) => {
     let i = 3; while (T[i] > t) i--; const u = clamp((t - T[i]) / D[i]), e = u * u * (3 - 2 * u);
-    if (i !== cur) { cur = i; cine.cut = true; sayNow(W4[i]); if (i === 3) U.uMow.value = 0; } cloudMesh.visible = i !== 2; cine.fov = [tall ? 64 : 48, lerp(tall ? 50 : 34, tall ? 64 : 47, e), tall ? 60 : 44, lerp(tall ? 58 : 40, tall ? 76 : 60, e)][i]; parked(t);
-    if (i === 0) { pos.set(lerp(50, 82, u), lerp(101, 90, e), lerp(-352, -276, u)); look.set(pos.x + 45, pos.y + (tall ? 14 : 7), pos.z + 94); } // down between the old towers, out over the mist
+    if (i !== cur) { cur = i; cine.cut = true; sayNow(W4[i]); if (i === 3) U.uMow.value = 0; } cloudMesh.visible = i !== 2; cine.fov = [tall ? 58 : 48, lerp(tall ? 50 : 34, tall ? 64 : 47, e), tall ? 60 : 44, lerp(tall ? 58 : 40, tall ? 76 : 60, e)][i]; parked(t);
+    if (i === 0) { pos.set(lerp(596, 612, u), lerp(4.6, 7.4, e), lerp(-158, -133, u)); look.set(lerp(684, 692, e), lerp(tall ? 52 : 34, tall ? 60 : 42, e), lerp(14, 26, e)); } // low over still water: the great curled reeds, and the reeds again upside down
     else if (i === 1) { pos.set(lerp(482, 462, e), lerp(5.5, 8.5, e), lerp(716, 696, e)); look.set(lerp(548, 566, e), lerp(9, tall ? 33 : 24, e), lerp(738, 746, e)); } // the harbour, so still that it is there twice
     else if (i === 2) { U.uMow.value = 1; U.uMowAt.value.set(Y.x, Y.z); pos.set(Y.x + lerp(6, 3.5, u), Y.h + lerp(2.6, 4, e), Y.z + lerp(-12, -11, u)); look.set(Y.x - 11, Y.h + lerp(4, 6, e), Y.z + 3); }
     else { const a = lerp(2.35, .10, e), R = lerp(8.5, tall ? 15.5 : 14.5, e); pos.set(P.p.x + Math.sin(a + Math.PI) * R, P.p.y + lerp(1.2, 3.6, e), P.p.z + Math.cos(a + Math.PI) * R); look.copy(P.p).addScaledVector(fwd, 34 * e); look.y += lerp(.8, tall ? 3 : -1, e); return; } // from one patched sail, back until there is a whole valley in front of it
     pos.y = Math.max(pos.y, groundAt(pos.x, pos.z) + 2);
-  }, () => { U.uMow.value = 0; P.p.set(TOWER.x, TOWER.y + 3, TOWER.z + 14); setMood('dawn'); go('launch'); }, { skip: true });
+  }, () => { U.uMow.value = 0; setMood('dawn'); go('launch'); }, { skip: true });
+}
+/* The film cuts to places the title never shows, and a first look at a place means handing all of it to the graphics chip: a stutter on every cut.
+   So while the title waits, each of those views is drawn once into a postage stamp nobody sees. */
+const FILMWARM = [[596, 5, -158, 684, 40, 14], [612, 7, -133, 692, 50, 26], [482, 6, 716, 548, 15, 738], [462, 9, 696, 566, 28, 746], [YARD.x + 6, YARD.h + 3, YARD.z - 12, YARD.x - 11, YARD.h + 5, YARD.z + 3], [-6, 146, -737, 5, 146, -770], [4, 148, -757, 10, 146, -712], [-6, 148, -735, 90, 120, -400], [30, 145, -690, -60, 60, -300]];
+let filmWarmed = 0;
+function warmFilm() {
+  if (filmWarmed >= FILMWARM.length) return false; const w = FILMWARM[filmWarmed++], fv = camera.fov, as = camera.aspect, at = camera.position.clone(), q0 = camera.quaternion.clone(), hid = [...gusts.map(r => r.mesh), cloudMesh].map(o => [o, o.visible]); hid.forEach(([o]) => { o.visible = true; });
+  camera.position.set(w[0], w[1], w[2]); camera.up.copy(UP); camera.fov = 88; camera.aspect = Math.max(1, as); camera.updateProjectionMatrix(); camera.lookAt(w[3], w[4], w[5]); camera.updateMatrixWorld(); const q = isTouch ? .8 : 1.1; updateChunks(q); updateTrees(q); renderSun(); for (const g of [grassNear, grassFar, flowers]) g.geometry.instanceCount = 1;
+  const old = renderer.getRenderTarget(); renderer.setRenderTarget(warmRT); renderer.render(scene, camera); renderer.setRenderTarget(old); hid.forEach(([o, v]) => { o.visible = v; });
+  camera.position.copy(at); camera.quaternion.copy(q0); camera.fov = fv; camera.aspect = as; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); return true;
 }
 function titleCam(t) {
   const tall = camera.aspect < 1, w = Math.sin(t * .09); parked(t);
   camera.position.set((tall ? -15.5 : -14) + w * .8, TOWER.y - (tall ? 13.4 : 14.2) + Math.sin(t * .13) * .35, (tall ? -768 : -771)); camera.up.copy(UP); lookP.set(tall ? 15 : 62 + w, TOWER.y + (tall ? 9 : 5), tall ? -690 : -702); fovNow = camera.fov = tall ? 66 : 50; camera.updateProjectionMatrix(); camera.lookAt(lookP); camera.updateMatrixWorld(); snapCam = true; cYaw.v = P.yaw;
 }
-const _cam = cam; cam = function (dt) { S.stage === 'title' ? titleCam(S.t) : _cam(dt);
+const _cam = cam; cam = function (dt) { if (S.stage === 'title') { if (S.t > .4 + filmWarmed * .3) warmFilm(); titleCam(S.t); } else _cam(dt);
   if (S.tremble > .01 && !CALM) { S.tremble *= Math.exp(-dt * 1.1); camera.rotateZ(Math.sin(S.t * 31) * .006 * S.tremble); camera.rotateX(Math.sin(S.t * 27 + 1) * .004 * S.tremble); camera.updateMatrixWorld(); } };
 
-let scale = 1, grass = 1; const Q = { t: 0, n: 0, drops: 0 };
+let scale = 1, grass = 1; const Q = { t: 0, n: 0, drops: 0, good: 0, per: .75 };
 function resize() { const w = innerWidth, h = innerHeight, cap = isTouch ? 1.5 : 2; let r = Math.min(devicePixelRatio || 1, cap); r = Math.min(r, Math.sqrt((isTouch ? 1.25e6 : 3.2e6) / (w * h))) * scale; renderer.setPixelRatio(1); const W = Math.max(2, w * r | 0), H = Math.max(2, h * r | 0), big = isTouch ? Math.max(1, Math.min(Math.min(devicePixelRatio || 1, 2.2) / r, Math.sqrt(2.1e6 / (W * H)))) : 1; renderer.setSize(W * big | 0, H * big | 0, false); camera.aspect = w / h; camera.updateProjectionMatrix(); lens.size(W, H); snapCam = true; if (paused) draw(); }
 addEventListener('resize', resize); canvas.addEventListener('webglcontextlost', () => { save(); hint('The picture was lost. Reload to carry on from here.', 60); }); if (isTouch) grass = .5;
 function density() { const hi = clamp((230 - P.alt || 0) / 110); grassNear.geometry.instanceCount = Math.round(grassNear.userData.max * grass * (P.alt < 90 || cine ? 1 : .0)); grassFar.geometry.instanceCount = Math.round(grassFar.userData.max * grass * Math.max(hi, cine ? 1 : 0)); flowers.geometry.instanceCount = Math.round(flowers.userData.max * grass * (P.alt < 150 || cine ? 1 : 0)); }
 const NOTCH = [() => { scale *= .86; }, () => { grass *= .6; scale *= .92; }, () => { scale *= .86; }, () => { scale *= .88; grass *= .7; }, () => { paintOn = 0; }, () => { scale *= .82; }, () => { scale *= .85; }];
-function measure(ms) { if (TEST || document.hidden || ms > 400 || vis.fade < .9) return; Q.t += ms; Q.n++; if (Q.n >= 30 && Q.t > 700) { const a = Q.t / Q.n; Q.t = Q.n = 0; Q.bad = a > 20.5 ? (Q.bad || 0) + (a > 28 ? 2 : 1) : 0; if (Q.bad >= 2 && Q.drops < NOTCH.length) { Q.bad = 0; NOTCH[Q.drops++](); resize(); snapCam = false; try { localStorage.setItem('wind-pace', Q.drops); } catch { } } } }
-{ let n = 0; try { n = Math.min(4, (+localStorage.getItem('wind-pace') || 0) - 1); } catch { } while (Q.drops < n) NOTCH[Q.drops++](); }
+function measure(ms) { if (TEST || document.hidden || ms > 400 || vis.fade < .9) return; Q.t += ms; Q.n++; if (Q.n >= 30 && Q.t > 700) { const a = Q.t / Q.n; Q.t = Q.n = 0; Q.bad = a > 20.5 ? (Q.bad || 0) + (a > 28 ? 2 : 1) : 0; 
+  // a drop rebuilds every picture buffer, which is a hitch of its own. In a scene it waits for a cut, and it never happens while crossing the mist
+  if (a < 17.6) { if ((Q.good += Q.per) > 60 && !Q.up) { Q.up = 1; try { localStorage.setItem('wind-pace', Math.max(0, Q.drops - 1)); } catch { } } } else Q.good = 0;
+  if (Q.bad >= 4 && Q.drops < NOTCH.length && !(cine && S.stage !== 'title' && S.t - S.cutT > 1) && !(S.wet > .04 || S.cloudCling > .04)) { Q.bad = 0; Q.up = 1; NOTCH[Q.drops++](); resize(); snapCam = false; try { localStorage.setItem('wind-pace', Q.drops); } catch { } } } }
+{ let n = 0; try { n = Math.min(4, +localStorage.getItem('wind-pace') || 0); } catch { } while (Q.drops < n) NOTCH[Q.drops++](); }
 function draw() { density(); const q = isTouch ? .8 : 1.1; updateChunks(q); updateTrees(q); lens.render(S.t); }
 moodName = 'first'; updateMood(0, true); resize(); renderer.setRenderTarget(null); renderer.compile(scene, camera); cloth.forEach(([r]) => r.reset(P.p)); wake.forEach(([r]) => r.reset(P.p));
 let last = 0, held = false, even = 16.7, owed = 0; // even: a steadied frame time. Screens tick evenly even when the browser's stamps do not, and moving by the raw stamp shows as judder
