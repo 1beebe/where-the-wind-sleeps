@@ -83,7 +83,7 @@ float nr=smoothstep(320.,30.,dist);{vec2 cq=q*.055+(w2.rg-.5)*.5;float c1=textur
  float sp=pow(max(dot(r,uSun),0.),220.);float gl=smoothstep(.55,.75,w3.b)*pow(max(dot(r,uSun),0.),18.);
  float spark=step(.84,w3.b)*step(.52,w2.r)*pow(max(dot(r,uSun),0.),8.)*smoothstep(340.,16.,dist);
  col+=uSunCol*(sp*2.15+gl*.95+spark*1.85);
- float fo=smoothstep(1.7,.0,dep+(w2.g-.5)*2.2+sin(uTime*.9+w1.r*22.)*.35);col=mix(col,vec3(1.,.97,.9)*(uAmbS+uSunCol*.6),fo*.6);
+ float fo=smoothstep(1.7,.0,dep+mix((texture2D(uNoise,q*.0062).g-.5)*3.,(w2.g-.5)*2.2,smoothstep(420.,110.,dist))+sin(uTime*.9+w1.r*22.)*.35*smoothstep(420.,110.,dist));col=mix(col,vec3(1.,.97,.9)*(uAmbS+uSunCol*.6),fo*.6);
  col=mix(col,vec3(1.,.985,.94)*(uAmbS+uSunCol*.62),cap*mix(.80,.42,uNight));
  float foamW=smoothstep(.28,.78,wake)*(.38+.62*smoothstep(.40,.78,w3.r+w2.g*.18));col=mix(col,vec3(1.,.98,.93)*(uAmbS+uSunCol*.72),foamW*skim*.52);col+=vec3(.92,1.,.96)*foamW*skim*.18;
  al=mix(smoothstep(-.1,1.6,dep)*.62+fo*.3,1.,smoothstep(1.,8.,dep));al=max(al,smoothstep(200.,900.,dist)*.95);col*=1.-.45*gliderShade(vW);if(uEye>.01){vec3 te=uEyeP-vW;float dl=length(te);vec3 rr=normalize(vec3(r.x*.55-v.x*.45,r.y,r.z*.55-v.z*.45));float gd=max(dot(rr,te/dl),0.);col+=vec3(1.,.50,.14)*uEye*(pow(gd,60.)*1.5+pow(gd,9.)*.30)*(.35+1.3*smoothstep(.42,.62,w3.r));}`
@@ -123,7 +123,9 @@ for (const [lvl, sc, ro] of [[0, 1, 4], [7, 1.7, 5]]) {
   float fw=furrow(q);col=mix(col,uMistCol*.74+uMistGlow*.22,smoothstep(.25,.9,fw)*.75);col+=(uSunCol*.22+.06)*smoothstep(.02,.16,fw)*(1.-smoothstep(.18,.42,fw))*(.5+nl);col+=uMistGlow*smoothstep(8.,-16.,vH)*.20;
   col*=mix(vec3(1.),vec3(.52,.62,.80),gliderShade(vW));
   float ed=mistR(q+(texture2D(uNoise,q*.006).rg-.5)*120.);
-  al=thick*ed*${lvl ? 'smoothstep(-3.,13.,vH)*.5' : '.97'}*smoothstep(${lvl ? '30.,130.' : '6.,60.'},dist);`
+  al=thick*ed*${lvl ? 'smoothstep(-3.,13.,vH)*.5' : '.97'}*smoothstep(${lvl ? '30.,130.' : '6.,60.'},dist);
+  // a small clearing between the eye and the craft, so you never lose sight of yourself
+  {vec3 cp=uPlayer-cameraPosition;float cl=length(cp);if(cl<45.&&dist<cl+2.)al*=mix(.28,1.,smoothstep(2.5,9.,length(cross(cp,v))));}`
   });
   m.forceSinglePass = true; mistMats.push(m);
   const g = new THREE.PlaneGeometry(1240, 1240, lvl ? 80 : isTouch ? 128 : 184, lvl ? 80 : isTouch ? 128 : 184).rotateX(-Math.PI / 2), ms = new THREE.Mesh(g, m); ms.position.set(0, 0, 60); ms.renderOrder = ro; ms.frustumCulled = false; scene.add(ms); mistMats[mistMats.length - 1].mesh = ms;

@@ -22,7 +22,7 @@ const lens = (() => {
   float depthInk=smoothstep(.07,.20,e/max(nr,1e-5));
   vec3 cx=texture2D(t,v+vec2(o.x,0.)).rgb,cxl=texture2D(t,v-vec2(o.x,0.)).rgb,cy=texture2D(t,v+vec2(0.,o.y)).rgb,cyl=texture2D(t,v-vec2(0.,o.y)).rgb;
   float colorInk=smoothstep(.14,.34,length(cx-cxl)+length(cy-cyl))*smoothstep(170.,46.,zz);
-  float far=smoothstep(420.,88.,zz);float k=max(depthInk,colorInk*.50)*far*(1.-deep*.7)*mix(.22,1.,iv);
+  float far=smoothstep(420.,88.,zz);float k=max(depthInk,colorInk*.50)*far*(1.-deep*.7)*mix(.22,1.,iv)*smoothstep(.04,.18,iv);
   c=mix(c,c*vec3(.22,.16,.18),k*.92);}
  vec3 bl=texture2D(b1,v).rgb*.36+texture2D(b2,v).rgb*.24+texture2D(r,v).rgb;c+=bl*(1.-clamp(c,0.,1.)*.75);
  vec3 x=max(c-.76,0.);c=min(c,vec3(.76))+.24*(1.-exp(-x/.34));

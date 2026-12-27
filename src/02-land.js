@@ -154,7 +154,7 @@ const terrainMat = mat({
   st=mix(st,mix(vec3(.32,.43,.30),vec3(.55,.63,.36),t3.r*1.4-.2),clamp(vine,0.,1.)*.92);float fl=step(.71,t4.g)*step(.5,vine);st=mix(st,vec3(.90,.58,.53),fl*.8*near2);st*=mix(vec3(1.),vec3(.56,.58,.64),smoothstep(60.,240.,dist));rc=mix(rc,st,vil);}
  vec3 c=mix(g,rc,rk);
  // a worn footpath, one plain color with a clean edge
- if(dist<1100.&&rk<.9&&h>0.){float pa=smoothstep(.655,.70,pathOn(vW.xz)+(t3.g-.5)*.05*near)*(1.-rk);c=mix(c,mix(vec3(.70,.60,.50),vec3(.66,.56,.46),b),pa*.9*smoothstep(1100.,700.,dist));}
+ if(dist<1100.&&rk<.9&&h>0.){float pa=smoothstep(.655,.70,pathOn(vW.xz)+(t3.g-.5)*.05*near)*(1.-rk);c=mix(c,mix(vec3(.74,.67,.56),vec3(.70,.64,.51),b)*(.92+.16*t3.g),pa*.8*smoothstep(1100.,700.,dist));}
  // once there is a wind, it crosses the open grass in broad pale bands
  if(uBreeze>.01){vec2 gw=vec2(dot(vW.xz,vec2(.55,-.83)),dot(vW.xz,vec2(.83,.55)));float gb=texture2D(uNoise,gw*vec2(.0062,.0016)-vec2(uTime*.045,0.)).r;c*=1.+(smoothstep(.47,.56,gb)-.35)*.17*uBreeze*(1.-rk)*smoothstep(700.,300.,dist);}
  vec3 sand=mix(vec3(.93,.85,.70),vec3(.88,.72,.63),t2.r);
@@ -164,9 +164,9 @@ const terrainMat = mat({
 
  n=normalize(n+vec3(t2.b-.5,0.,t2.g-.5)*(.06+.89*rk*(1.-.55*smoothstep(350.,900.,dist)))+vec3(t4.b-.5,0.,t4.g-.5)*near2*(.3+.7*rk));
  // light falling through leaves: crisp cream patches where trees throw shade and across bare stone, and thin ink cracks in the rock
- vec4 lx=texture2D(uLeaf,suv*.030),ly=texture2D(uLeaf,suv*.0072+.3);float dn=smoothstep(330.,120.,dist);float dp=mix(.42,smoothstep(.40,.60,lx.a),dn);dp=mix(.5,dp,max(rk,b*.8+.2*dn*b));
+ vec4 lx=texture2D(uLeaf,suv*.030),ly=texture2D(uLeaf,suv*.0072+.3);float dn=smoothstep(330.,120.,dist);float dp=mix(.42,smoothstep(.40,.60,lx.a),dn);dp=mix(.5,dp,(b*.8+.2*dn*b)*(1.-.9*rk)*(1.-.6*uNight));
  float ink=max(lx.b*smoothstep(170.,50.,dist)*.75,ly.b*smoothstep(900.,300.,dist)*.8)*rk*(1.-vil*.7)*(1.-snow);
- c*=mix(1.,mix(.88,1.14,smoothstep(.35,.65,mix(ly.a,lx.a,dn*.65))),rk*(1.-snow)*smoothstep(620.,160.,dist));c=mix(c,INK,ink*.72);
+ c*=mix(1.,mix(.93,1.07,smoothstep(.25,.75,mix(ly.a,lx.a,dn*.65))),rk*(1.-snow)*smoothstep(620.,160.,dist));c=mix(c,INK,ink*.72);
  float sk=sunAt(vW,n);float sh=min(mix(landShade(bk.b),1.,dp*.85),cloudShade(vW.xz))*sk;
  float wd=woodAt(vW.xz);if(wd>.01){c=mix(c,mix(vec3(.13,.19,.17),vec3(.24,.30,.20),smoothstep(.4,.65,t2.r))*(.8+t3.r*.4),wd*.9);sh*=mix(1.,mix(.10,1.5,dp*smoothstep(.45,.6,t2.b)),wd);}
  softEdge=.08*(1.-rk);col=lit(c,n,sh)*mix(vec3(.80,.88,1.02),vec3(1.),sk);if(uNight>.01)col+=vec3(.05,.15,.14)*b*(1.-rk)*uNight*(.2+.8*smoothstep(.42,.66,texture2D(uNoise,vW.xz*.011+uTime*.006).r))*smoothstep(2.,6.,h);
