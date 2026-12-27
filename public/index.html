@@ -741,6 +741,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(5000, 32, 20), mat({
  float ci=texture2D(uNoise,uv*vec2(.02,.09)+uTime*.0006).b*texture2D(uNoise,uv*.012+.3).r;col=mix(col,uCloudL,smoothstep(.26,.46,ci)*.15*fade*(1.-m));
  // the great painted clouds
  {vec4 g=ringAt(d,1.);col=mix(col,g.rgb,g.a);}
+ if(uClipY>-900.)al=0.; // in the mirror, the sky marks itself, so that water can tell it from a lamp
  // rainbow after the rain
  if(uRain*(1.-uNight)>.01){float ang=acos(clamp(dot(d,-uSun*vec3(1.,-.05,1.)/length(uSun*vec3(1.,.05,1.))),-1.,1.));float q=(ang-.68)/.085;vec3 rb=clamp(vec3(1.-abs(q-.85)*2.2,1.-abs(q-.5)*2.4,1.-abs(q-.15)*2.4),0.,1.);col+=rb*.34*uRain*(1.-uNight)*smoothstep(-.02,.1,d.y);}
  vec3 mc=mix(uMistCol,uMistGlow,.45)+uSunCol*pow(s,4.)*.3;col=mix(col,mc,uCamMist*smoothstep(.9,-.1,d.y));col=mix(col,woodMist(d),uWoodA*smoothstep(.85,.05,d.y));col*=mix(vec3(1.),vec3(.13,.18,.23)*(.75+.6*smoothstep(-.3,.9,d.y)),uDeep);`
@@ -773,16 +774,17 @@ const waterMat = mat({
   cap=smoothstep(.60,.80,hgt+(w3.r-.5)*.5)*smoothstep(.50,.60,br)*smoothstep(.40,.75,sea)*smoothstep(.8,3.,dep)*smoothstep(560.,140.,dist);}
  ch*=mix(1.,.20,calm);n=normalize(vec3(wv.x*ch*2.,1.,wv.y*ch*2.));
  float fr=mix(.20,.33,calm)+.62*pow(1.-max(dot(n,v),0.),mix(3.0,1.85,calm));fr=mix(fr,max(fr,.42+.08*calm),uNight);
- vec3 r=reflect(-v,n);r.y=abs(r.y);vec3 rc=skyCol(r);
- vec2 cu=r.xz/(r.y+.10);float ca=texture2D(uNoise,cu*.047+uTime*.0011).r*.68+texture2D(uNoise,cu*.17).g*.32;rc=mix(rc,uCloudL,smoothstep(1.-uCover,1.13-uCover,ca)*.45*smoothstep(.015,.16,r.y));{vec4 g=ringAt(r,0.);rc=mix(rc*.70,g.rgb,g.a*.95);}
+ vec3 r=reflect(-v,n);r.y=abs(r.y);vec3 rc=skyCol(r);float skyL=dot(rc,vec3(.30,.59,.11)),skyC=0.;
+ vec2 cu=r.xz/(r.y+.10);float ca=texture2D(uNoise,cu*.047+uTime*.0011).r*.68+texture2D(uNoise,cu*.17).g*.32;rc=mix(rc,uCloudL,smoothstep(1.-uCover,1.13-uCover,ca)*.45*smoothstep(.015,.16,r.y));{vec4 g=ringAt(r,0.);skyL=max(skyL,dot(g.rgb,vec3(.30,.59,.11))*g.a);skyC=g.a;rc=mix(rc*.70,g.rgb,g.a*.95);}
  vec3 sh=vec3(.31,.61,.58),dp=vec3(.07,.23,.33);vec3 body=mix(sh,dp,smoothstep(0.,13.,dep));
- float lum=dot(uSunCol+uAmbS,vec3(.33));body*=mix(.55,1.,clamp(lum,0.,1.2))*(.6+.4*cloudShade(q));
+ float lum=dot(uSunCol+uAmbS,vec3(.33));body*=mix(.55,1.,clamp(lum,0.,1.2))*(.6+.4*cloudShade(q));body*=mix(vec3(1.),vec3(.66,.90,1.30),uNight*.75); // blue at night, not gray-green
 float nr=smoothstep(320.,30.,dist);{vec2 cq=q*.055+(w2.rg-.5)*.5;float c1=texture2D(uNoise,cq+uTime*.006).r,c2=texture2D(uNoise,cq*1.27-uTime*.007+.37).g;float lace=smoothstep(.045,.0,abs(c1-c2))*smoothstep(11.,1.5,dep)*nr;body+=vec3(.78,.94,.86)*lace*.34*lum;
  float bed=smoothstep(.28,.80,texture2D(uNoise,q*.013+3.1).g);body=mix(body,body*vec3(.80,.92,.90),bed*smoothstep(14.,1.2,dep)*.36);}
  if(uReflectOn>0.){vec4 tw=uTexMat*vec4(vW,1.);vec2 ruv=tw.xy/max(tw.w,1e-4);ruv+=n.xz*mix(.072,.022,calm)*mix(1.15,.55,smoothstep(40.,420.,dist));ruv+=sideW*sin(behind*.72-uTime*8.2)*wake*.020+fwdW*cos(behind*.46-uTime*6.8)*wake*.010;
   float edge=smoothstep(0.,.04,ruv.x)*smoothstep(1.,.96,ruv.x)*smoothstep(0.,.04,ruv.y)*smoothstep(1.,.96,ruv.y);
-  vec3 pr=texture2D(uReflect,clamp(ruv,vec2(.002),vec2(.998))).rgb;pr=mix(pr,pr*vec3(.84,1.03,1.05),.20);
-  float glow=smoothstep(.18,.70,dot(pr,vec3(.30,.59,.11)));pr+=pr*glow*(.18+uNight*1.48);
+  vec4 mir=texture2D(uReflect,clamp(ruv,vec2(.002),vec2(.998)));vec3 pr=mir.rgb;pr=mix(pr,pr*vec3(.84,1.03,1.05),.20);
+  // only lamps are made brighter in the water: what outshines the sky, never the sky itself, or a pale evening turns the sea white
+  float prl=dot(pr,vec3(.30,.59,.11));float glow=smoothstep(.18,.70,prl)*smoothstep(.02,.24,prl-skyL)*smoothstep(.05,.24,pr.r-pr.b)*smoothstep(900.,450.,dist)*mir.a;pr+=pr*glow*(.18+uNight*1.48);pr+=pr*skyC*(1.-mir.a)*uNight*.42*smoothstep(1100.,250.,dist); // moonlit cloud shines softly in the water; the pale horizon does not
   rc=mix(rc,pr,clamp((.80+.08*calm)*edge+uNight*.24,0.,.98)*uReflectOn);}
  body*=1.-.24*paw*sea;col=mix(body,rc,clamp(fr,0.,1.)*.92*(1.-.30*sea));col*=1.+swell*.46;
  float sp=pow(max(dot(r,uSun),0.),220.);float gl=smoothstep(.55,.75,w3.b)*pow(max(dot(r,uSun),0.),18.);
