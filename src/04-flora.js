@@ -78,6 +78,10 @@ const objMat = (o = {}) => mat({
  vec4 tn=texture2D(uNoise,vW.xz*.05+vW.y*.043);c*=1.+(tn.b-.5)*.45;float plaster=texture2D(uNoise,vec2(vW.x*.11+vW.z*.03,vW.y*.19)).r;c*=1.+(plaster-.5)*.24;n=normalize(n+(tn.rgb-.5)*${o.bump ?? '.5'});float shk=1.;${o.f1 || ''}
  col=lit(c,n,vSh*shk*cloudShade(vW.xz));vec3 v=normalize(vW-cameraPosition);float bs=pow(max(dot(v,uSun),0.),3.);
  col+=c*uSunCol*bs*(vK.x>0.?.55:.1);float rim=pow(1.-abs(dot(n,v)),3.);col+=mix(uAmbS,uSunCol,.5+.5*dot(v,uSun))*rim*.22;
+${o.fill ? ` {float dn=dot(n,uSun),sd=max(1.-smoothstep(-.05,.30,dn),1.-smoothstep(.35,.95,vSh*shk*cloudShade(vW.xz))),ds=length(vW-cameraPosition);
+  // shade is never a hole: light from the open sky and from the pale ground and mist below comes back into it, a little more with distance
+  vec3 bl=uAmbS*(.55+.45*n.y)+uHor*(.34+.30*clamp(-n.y*.5+.5,0.,1.))+uMistCol*.45*smoothstep(75.,0.,vW.y-uMist.w-domeY(vW.xz)*.6)*mistR(vW.xz);
+  col+=(c*1.15+vec3(.055,.045,.080))*bl*sd*${o.fill}*mix(.62,1.,smoothstep(60.,420.,ds))*mix(1.,.30,uNight)*(1.-uDeep)*(1.-.6*uCamMist);}` : ''}
  if(vK.y>.001){float gr=abs(dot(n,v));col+=mix(vC*vec3(1.,.60,.30),vC*vec3(1.,.90,.70),smoothstep(.25,.95,gr))*vK.y*(.76+uNight*.62);}${o.leaf || o.cloth ? '' : BELLGLOW}${o.f2 || ''}`
 });
 const [leafMat, woodMat] = [17, 80].map(tall => objMat({ leaf: true, tall, side: 2, bump: '0.', f1: `if(vK.x>.9){float t=(vK.x-.95)*10.;c=tones(c,t+dot(normalize(n),uSun)*.10,vB)*(gl_FrontFacing?1.:.86);n=normalize(mix(n,uSun,.6));al=.25;}else if(vK.x>.1){foliage(c,n,vW,vB);al=.25;}else{vec4 k=cut(vW,n,.16);c=mix(c*vec3(.80,.84,.92),vec3(.93,.82,.64),smoothstep(.4,.6,k.a)*.26*(1.-.6*uNight));c=mix(c,INK,k.b*.7);}` }));
@@ -167,7 +171,7 @@ const SPIRES = [], REEDS = { im: null, L: [], a: null };
   for (let t = 0; t < 4000 && c < 54; t++) { const a = r() * TAU, d = 90 + 290 * Math.sqrt(r()), x = R0[0] + Math.cos(a) * d, z = R0[1] + Math.sin(a) * d; if (SPIRES.some(s => Math.hypot(s.x - x, s.z - z) < 34)) continue; const h = heightAt(x, z); if (h < -2 || blocked(x, z, 6)) continue; const s = .5 + r() * .95; SPIRES.push({ x, z, r: 6 * s + 3, top: h + 110 * s, s }); REEDS.L.push({ x, z, top: h + 110 * s, w: TAU / (2.6 + 1.5 * s), a: 0, b: 0, c: 0, d: 0, va: 0, vb: 0, vc: 0, vd: 0 }); ms.push(M4(x, h - 3, z, s, s * (.9 + r() * .4), s, 0, r() * TAU, 0)); stampShadow(x, z, 24 * s, .45); stampShadow(x, z, 8 * s, .5); c++; }
   REEDS.a = new THREE.InstancedBufferAttribute(new Float32Array(c * 4), 4); REEDS.a.setUsage(THREE.DynamicDrawUsage); sg.setAttribute('aBend', REEDS.a);
   // the whole stem leans, the crown a beat later, and it stays as tall as it was: what goes sideways comes off the height
-  const im = REEDS.im = new THREE.InstancedMesh(sg, objMat({ leaf: true, tall: 115, side: 2, bump: '.35', vd: 'attribute vec4 aBend;', v1: 'float sH=length(M[1].xyz)*110.;float su=clamp((wp.y-M[3].y)/sH,0.,1.12);vec2 so=(aBend.xy*(.55*su*su)+aBend.zw*(.75*su*su*su))*sH;wp.xz+=so;wp.y-=dot(so,so)/(sH*max(su,.15)*1.7);' }), c); ms.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); im.boundingSphere.radius += 40; scene.add(im);
+  const im = REEDS.im = new THREE.InstancedMesh(sg, objMat({ leaf: true, tall: 115, side: 2, bump: '.35', fill: '.30', vd: 'attribute vec4 aBend;', v1: 'float sH=length(M[1].xyz)*110.;float su=clamp((wp.y-M[3].y)/sH,0.,1.12);vec2 so=(aBend.xy*(.55*su*su)+aBend.zw*(.75*su*su*su))*sH;wp.xz+=so;wp.y-=dot(so,so)/(sH*max(su,.15)*1.7);' }), c); ms.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); im.boundingSphere.radius += 40; scene.add(im);
 }
 /* great stone arches over the canyon */
 const ARCHES = [];
