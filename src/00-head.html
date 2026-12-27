@@ -114,6 +114,7 @@ body:has(.act button.on) #endNote{opacity:0;pointer-events:none}
 #btns button:hover{background:rgba(23,63,69,.8)}#btns button[aria-pressed=true]{background:var(--coral)}#snd[aria-pressed=true]{background:rgba(23,63,69,.55)!important}#snd[aria-pressed=false] .wv{display:none}
 #btns svg{width:22px;height:22px;stroke:var(--cream);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #mark{left:0;top:0;pointer-events:none;opacity:0;transition:opacity .3s}#mark:not(.on){opacity:0!important}
+#mark,#arrow{will-change:transform}
 #mark>div{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:2px;white-space:nowrap;font-weight:700;font-size:18px}
 #arrow{width:32px;height:32px;filter:drop-shadow(0 1px 4px rgba(16,42,48,.7))}#mark svg path{fill:#ffd27a;stroke:rgba(23,63,69,.6);stroke-width:1}
 #gust{right:max(22px,4vw);bottom:max(26px,4vh);width:92px;height:92px;border-radius:50%;display:grid;place-items:center;background:rgba(23,63,69,.45);font-weight:700;touch-action:none}

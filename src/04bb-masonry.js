@@ -131,7 +131,7 @@ const castMat = (cut) => new THREE.ShaderMaterial({ side: 2, uniforms: U, vertex
 const castCut = castMat(true), castPlain = castMat(false);
 /* put a finished part of a place in the world. far: only drawn closer than this (small things nobody could see from there) */
 function place(g, o = {}) {
-  const geo = g.build ? g.build() : g, m = new THREE.Mesh(geo, o.mat || archMat); scene.add(m); if (o.cast !== false) { const c = new THREE.Mesh(geo, castCut); CAST.add(c); m.userData.cast = c; } if (o.far) TRIMS.push({ mesh: m, far: o.far * (LITE ? .62 : 1), c: geo.boundingSphere.center, r: geo.boundingSphere.radius }); return m;
+  const geo = g.build ? g.build() : g, m = new THREE.Mesh(geo, o.mat || archMat); m.matrixAutoUpdate = false; scene.add(m); if (o.cast !== false) { const c = new THREE.Mesh(geo, castCut); CAST.add(c); m.userData.cast = c; } if (o.far) TRIMS.push({ mesh: m, far: o.far * (LITE ? .62 : 1), c: geo.boundingSphere.center, r: geo.boundingSphere.radius }); return m;
 }
 const castCloth = m => { if (m) { const c = new THREE.Mesh(m.geometry, castPlain); CAST.add(c); } return m; };
 const SUNR = LITE ? 105 : 170, SUNPX = LITE ? 1024 : 2048;

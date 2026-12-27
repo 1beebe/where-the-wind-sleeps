@@ -149,32 +149,37 @@ const _cam = cam; cam = function (dt) { if (S.stage === 'title') { if (S.t > .4 
   if (S.tremble > .01 && !CALM) { S.tremble *= Math.exp(-dt * 1.1); camera.rotateZ(Math.sin(S.t * 31) * .006 * S.tremble); camera.rotateX(Math.sin(S.t * 27 + 1) * .004 * S.tremble); camera.updateMatrixWorld(); } };
 
 let scale = 1, grass = 1;
-function resize() { const w = innerWidth, h = innerHeight, cap = isTouch ? 1.5 : 2; let r = Math.min(devicePixelRatio || 1, cap); r = Math.min(r, Math.sqrt((isTouch ? 1.25e6 : 3.2e6) / (w * h))) * scale; renderer.setPixelRatio(1); const W = Math.max(2, w * r | 0), H = Math.max(2, h * r | 0), big = isTouch ? Math.max(1, Math.min(Math.min(devicePixelRatio || 1, 2.2) / r, Math.sqrt(2.1e6 / (W * H)))) : 1; { const cw = W * big | 0, ch = H * big | 0; if (!isTouch || Math.abs(canvas.width - cw) > 3 || Math.abs(canvas.height - ch) > 3) renderer.setSize(cw, ch, false); } /* a phone's canvas keeps its size when only the sharpness changes */ camera.aspect = w / h; camera.updateProjectionMatrix(); lens.size(W, H); snapCam = true; if (paused) draw(); }
+function resize() { const w = VIEW.w = innerWidth, h = VIEW.h = innerHeight, cap = isTouch ? 1.5 : 2; let r = Math.min(devicePixelRatio || 1, cap); r = Math.min(r, Math.sqrt((isTouch ? 1.25e6 : 3.2e6) / (w * h))) * scale; renderer.setPixelRatio(1); const W = Math.max(2, w * r | 0), H = Math.max(2, h * r | 0), big = isTouch ? Math.max(1, Math.min(Math.min(devicePixelRatio || 1, 2.2) / r, Math.sqrt(2.1e6 / (W * H)))) : 1; { const cw = W * big | 0, ch = H * big | 0; if (!isTouch || Math.abs(canvas.width - cw) > 3 || Math.abs(canvas.height - ch) > 3) renderer.setSize(cw, ch, false); } /* a phone's canvas keeps its size when only the sharpness changes */ camera.aspect = w / h; camera.updateProjectionMatrix(); lens.size(W, H); snapCam = true; if (paused) draw(); }
 addEventListener('resize', resize); canvas.addEventListener('webglcontextlost', () => { save(); hint('The picture was lost. Reload to carry on from here.', 60); }); if (isTouch) grass = .5;
 function density() { const hi = clamp((230 - P.alt || 0) / 110); grassNear.geometry.instanceCount = Math.round(grassNear.userData.max * grass * (P.alt < 90 || cine ? 1 : .0)); grassFar.geometry.instanceCount = Math.round(grassFar.userData.max * grass * Math.max(hi, cine ? 1 : 0)); flowers.geometry.instanceCount = Math.round(flowers.userData.max * grass * (P.alt < 150 || cine ? 1 : 0)); }
 /* ===== pace: how finely the picture is drawn, so that flight stays even =====
    each level: sharpness, share of the grass, brushwork. Level 0 is the full picture. Grass thins or fills in slowly.
    Sharpness means remaking the picture's buffers, so it waits for a cut, a rest or a stretch of calm flight. */
 const LEVELS = [[1, 1, 1], [.86, 1, 1], [.79, .6, 1], [.68, .6, 1], [.60, .42, 1], [.60, .42, 0], [.49, .42, 0], [.42, .42, 0]];
-const Q = { ms: [], t: 0, level: 0, want: 0, bad: 0, good: 0, since: 0, hold: 40, up: -1 };
+const Q = { ms: [], t: 0, level: 0, want: 0, bad: 0, good: 0, since: 0, hold: 40, up: -1, mist: 0, floor: 0, keep: false, near: false };
 const grassFull = grass; let grassTo = grass;
 function setLevel(n) { const [s, g, p] = LEVELS[Q.level = n]; scale = s; grassTo = grassFull * g; paintOn = p; }
 function measure(ms) {
   if (TEST || document.hidden || ms > 400 || vis.fade < .9 || (S.stage === 'title' && filmWarmed < FILMWARM.length)) return;
-  grass += (grassTo - grass) * (1 - Math.exp(-ms / 1400)); Q.ms.push(ms); Q.t += ms; Q.since += ms / 1000;
+  grass += (grassTo - grass) * (1 - Math.exp(-ms / 1400)); Q.ms.push(ms); Q.t += ms; if (!cine && (crossing() || S.skim > .3)) Q.near = true; Q.since += ms / 1000;
   if (Q.ms.length >= 30 && Q.t > 700) judge(Q.ms);
   if (Q.want !== Q.level) paceTo(Q.want);
 }
 function judge(ms) {
   // the two longest frames are left out: one hiccup is not a slow picture, and drawing less would not cure it
-  const n = ms.length - 2, a = ms.sort((x, y) => x - y).slice(0, n).reduce((x, y) => x + y) / n, s = Q.t / 1000; Q.ms = []; Q.t = 0;
-  if (a > 20.5) {
+  const n = ms.length - 2, a = ms.sort((x, y) => x - y).slice(0, n).reduce((x, y) => x + y) / n, s = Q.t / 1000, one = BEAT.half ? BEAT.tick * 2 : BEAT.tick, late = one > 12 && one < 18 ? ms.filter(x => x > one * 1.5).length / ms.length : 0, near = Q.near; Q.ms = []; Q.t = 0; Q.near = false;
+  // the average can look fine while every tenth picture comes late, and that is what the hand feels
+  const slow = a > 20.5 || late > .08;
+  // the mist is the heaviest thing to draw, but a crossing is over before it can be answered. So stutters there are counted up, and the
+  // answer comes in the next calm air and lasts for this visit
+  if (near && slow && ++Q.mist >= 3 && Q.want === Q.level && Q.level < 3) { Q.mist = 0; Q.keep = true; Q.want = Q.floor = Q.level + 1; Q.wait = 0; Q.good = 0; grassTo = grassFull * LEVELS[Q.want][1]; return; }
+  if (slow) {
     Q.good = 0; Q.bad += a > 28 ? 2 : 1; Q.late = a > 28;
     if (Q.bad >= 4 && Q.want === Q.level && Q.level < LEVELS.length - 1) { Q.bad = 0; if (Q.up >= 0 && Q.since < 25) Q.hold = Math.min(640, Q.hold * 4); /* the finer picture was too much, so leave it longer before trying again */ Q.up = -1; Q.want = Q.level + 1; Q.wait = 0; grassTo = grassFull * LEVELS[Q.want][1]; }
   } else {
-    Q.bad = 0; if (Q.want > Q.level) { Q.want = Q.level; grassTo = grassFull * LEVELS[Q.level][1]; } // it passed before anything had to change
-    if (a < 18.5) Q.good += s; else Q.good = 0;
-    if (Q.good > Q.hold && Q.want === Q.level && Q.level > 0) { Q.good = 0; Q.want = Q.level - 1; Q.wait = 0; }
+    Q.bad = 0; if (Q.want > Q.level && !Q.keep) { Q.want = Q.level; grassTo = grassFull * LEVELS[Q.level][1]; } // it passed before anything had to change
+    if (a < 18.5 && late < .03) Q.good += s; else Q.good = 0;
+    if (Q.good > Q.hold && Q.want === Q.level && Q.level > Q.floor) { Q.good = 0; Q.want = Q.level - 1; Q.wait = 0; }
   }
 }
 // calm flight: nearly straight, no gust, and never while crossing the mist
@@ -183,7 +188,7 @@ const calmAir = () => !cine && !crossing() && Math.abs(P.turn || 0) < .12 && !in
 function paceTo(n) {
   const down = n > Q.level; Q.wait = (Q.wait || 0) + 1;
   if (!(paceCut || R.ph === 'sit' || S.stage === 'title' || (Q.wait > 20 && calmAir()) || (down && Q.late && Q.wait > 240 && !cine && !crossing()))) return; // badly slow for some seconds: do not wait any longer
-  Q.up = down ? -1 : n; Q.since = 0; Q.bad = 0; Q.ms = []; Q.t = 0; setLevel(n); const s = snapCam; resize(); snapCam = s; try { localStorage.setItem('wind-pace', n); } catch { }
+  Q.keep = false; Q.up = down ? -1 : n; Q.since = 0; Q.bad = 0; Q.ms = []; Q.t = 0; setLevel(n); const s = snapCam; resize(); snapCam = s; try { localStorage.setItem('wind-pace', n); } catch { }
 }
 let paceCut = false; const _cam2 = cam, _pp = new V3(), _pd = new V3(), _pe = new V3();
 cam = function (dt) { _pp.copy(camera.position); camera.getWorldDirection(_pd); _cam2(dt); paceCut = camera.position.distanceToSquared(_pp) > 400 || camera.getWorldDirection(_pe).dot(_pd) < .966; }; // the view jumped: a new shot

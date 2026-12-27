@@ -115,6 +115,7 @@ body:has(.act button.on) #endNote{opacity:0;pointer-events:none}
 #btns button:hover{background:rgba(23,63,69,.8)}#btns button[aria-pressed=true]{background:var(--coral)}#snd[aria-pressed=true]{background:rgba(23,63,69,.55)!important}#snd[aria-pressed=false] .wv{display:none}
 #btns svg{width:22px;height:22px;stroke:var(--cream);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #mark{left:0;top:0;pointer-events:none;opacity:0;transition:opacity .3s}#mark:not(.on){opacity:0!important}
+#mark,#arrow{will-change:transform}
 #mark>div{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:2px;white-space:nowrap;font-weight:700;font-size:18px}
 #arrow{width:32px;height:32px;filter:drop-shadow(0 1px 4px rgba(16,42,48,.7))}#mark svg path{fill:#ffd27a;stroke:rgba(23,63,69,.6);stroke-width:1}
 #gust{right:max(22px,4vw);bottom:max(26px,4vh);width:92px;height:92px;border-radius:50%;display:grid;place-items:center;background:rgba(23,63,69,.45);font-weight:700;touch-action:none}
@@ -228,7 +229,8 @@ const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: TEST });
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 renderer.info.autoReset = false;
-const scene = new THREE.Scene();
+const scene = new THREE.Scene(); scene.matrixAutoUpdate = false; // it never moves; if it were placed again every picture, everything in it would be too
+const VIEW = { w: innerWidth, h: innerHeight }; // kept by resize(): asking the window for its size can make the page lay itself out
 const camera = new THREE.PerspectiveCamera(62, 1, .5, 6000);
 
 /* ===== uniforms every material shares ===== */
@@ -794,9 +796,9 @@ float nr=smoothstep(320.,30.,dist);{vec2 cq=q*.055+(w2.rg-.5)*.5;float c1=textur
 const water = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000, 24, 24).rotateX(-Math.PI / 2), waterMat); water.renderOrder = 1; scene.add(water);
 
 /* the furrow you cut in the mist, which slowly heals */
-const FN = 256, FUR = new Uint8Array(FN * FN), furTex = new THREE.DataTexture(FUR, FN, FN, THREE.RedFormat); furTex.magFilter = furTex.minFilter = THREE.LinearFilter; furTex.needsUpdate = true; U.uFurrow.value = furTex; let furLive = 0, furT = 0;
-function cutMist(x, z, r, a) { const cx = (x / 1240 + .5) * FN - .5, cz = ((z - 60) / 1240 + .5) * FN - .5, R = r / 1240 * FN; if (cx < R || cz < R || cx > FN - R - 1 || cz > FN - R - 1) return; for (let j = Math.ceil(cz - R); j <= cz + R; j++) for (let i = Math.ceil(cx - R); i <= cx + R; i++) { const d = Math.hypot(i - cx, j - cz) / R; if (d < 1) { const v = 255 * a * Math.pow(1 - d, .8); if (v > FUR[j * FN + i]) FUR[j * FN + i] = v; } } furLive = 12; }
-function healMist(dt) { if (furLive <= 0) return; furLive -= dt; furT += dt; if (furT < .066) return; const k = Math.exp(-furT * .30), s = furT > .05 ? 1 : 0; for (let i = 0; i < FUR.length; i++) if (FUR[i]) FUR[i] = Math.max(0, FUR[i] * k - s | 0); furT = 0; furTex.needsUpdate = true; }
+const FN = 256, FUR = new Uint8Array(FN * FN), furTex = new THREE.DataTexture(FUR, FN, FN, THREE.RedFormat); furTex.magFilter = furTex.minFilter = THREE.LinearFilter; furTex.needsUpdate = true; U.uFurrow.value = furTex; let furLive = 0, furT = 0, furA = FN, furB = -1;
+function cutMist(x, z, r, a) { const cx = (x / 1240 + .5) * FN - .5, cz = ((z - 60) / 1240 + .5) * FN - .5, R = r / 1240 * FN; if (cx < R || cz < R || cx > FN - R - 1 || cz > FN - R - 1) return; furA = Math.min(furA, Math.ceil(cz - R)); furB = Math.max(furB, Math.floor(cz + R)); for (let j = Math.ceil(cz - R); j <= cz + R; j++) for (let i = Math.ceil(cx - R); i <= cx + R; i++) { const d = Math.hypot(i - cx, j - cz) / R; if (d < 1) { const v = 255 * a * Math.pow(1 - d, .8); if (v > FUR[j * FN + i]) FUR[j * FN + i] = v; } } furLive = 12; }
+function healMist(dt) { if (furLive <= 0) return; furLive -= dt; furT += dt; if (furT < .066) return; const k = Math.exp(-furT * .30), s = furT > .05 ? 1 : 0; let a = FN, b = -1; for (let j = furA; j <= furB; j++) { let some = 0; for (let i = j * FN, e = i + FN; i < e; i++) if (FUR[i]) some |= FUR[i] = Math.max(0, FUR[i] * k - s | 0); if (some) { a = Math.min(a, j); b = j; } } furA = a; furB = b; furT = 0; furTex.needsUpdate = true; }
 
 /* sea of mist: a rolling surface with a softer veil above it */
 const mistMats = [];
@@ -811,10 +813,13 @@ for (const [lvl, sc, ro] of [[0, 1, 4], [7, 1.7, 5]]) {
   #define HV(P) (textureLod(uNoise,(P)*.0011*${sc.toFixed(1)}+uTime*.0022,1.).r*52.+textureLod(uNoise,(P)*.0043+vec2(-uTime*.004,uTime*.003),1.5).g*20.+textureLod(uNoise,(P)*.013+uTime*.004,2.).r*8.+furrowH(P)*1.5+domeY(P))
   float h0=HV(q);vA=h0;wn=vec3(h0-HV(q+oo),ee*.9,h0-HV(q+oo.yx));` : ''}`,
     f: `vec2 q=vW.xz;float dist=length(vW-cameraPosition);if(dist<${lvl ? '31.' : '6.5'})discard;
+  // how much mist there is comes first: where it is too thin to see, none of the light on it is worked out
+  float g=bake(q).a*80.-40.;float thick=smoothstep(-2.,16.,vW.y-max(g,-39.));
+  al=thick*${lvl ? 'smoothstep(-3.,13.,vH)*.5' : '.97'}*smoothstep(${lvl ? '30.,130.' : '6.,60.'},dist);if(al<.003)discard;
+  al*=mistR(q+(texture2D(uNoise,q*.006).rg-.5)*120.);if(al<.003)discard;
   float e=6.;vec2 o=vec2(e,0.);
   #define HM(P) (texture2D(uNoise,(P)*.0011*${sc.toFixed(1)}+uTime*.0022).r*52.+texture2D(uNoise,(P)*.0043+vec2(-uTime*.004,uTime*.003)).g*20.+texture2D(uNoise,(P)*.013+uTime*.004).r*8.+texture2D(uNoise,(P)*.034-uTime*.006).g*2.6+furrowH(P)*1.5+domeY(P))
   ${LITE ? 'vec4 rp=texture2D(uNoise,q*.021+uTime*.004);float a=vA+(rp.g-.5)*5.;n=normalize(normalize(vN)+vec3(rp.b-.5,0.,rp.r-.5)*.8*smoothstep(700.,60.,dist));' : 'float a=HM(q);n=normalize(vec3(a-HM(q+o),e*.9,a-HM(q+o.yx)));'}
-  float g=bake(q).a*80.-40.;float thick=smoothstep(-2.,16.,vW.y-max(g,-39.));
   float nl=clamp(dot(n,uSun)*.5+.5,0.,1.);vec3 v=normalize(vW-cameraPosition);
   float big=smoothstep(-20.,16.,vH);float ton=smoothstep(.30,.92,nl)*.62+big*.38+(texture2D(uNoise,q*.0027+.4).g-.5)*.35;ton=mix(ton,.55+(ton-.55)*.30+(vH-uDome*.5)*.002,smoothstep(220.,620.,dist));vec3 shd=mix(uMistCol,uCloudD,.72)*.72+uMistGlow*.06;col=mix(shd,uMistCol*1.05+uSunCol*.07,smoothstep(.28,.74,ton));col=mix(col,uMistCol*1.04,smoothstep(500.,1100.,dist)*.5);col+=uSunCol*pow(max(dot(v,uSun),0.),6.)*.15*nl;
   if(dist<420.${LITE && lvl ? '&&false' : ''}){float nr=smoothstep(420.,60.,dist);vec4 sw=texture2D(uNoise,q*.0125+vec2(uTime*.003,0.));float lv=a*.115+(sw.r-.5)*3.;float fr=fract(lv);float br=smoothstep(.42,.6,sw.g);float cr=smoothstep(.0,.08,fr)*smoothstep(.62,.10,fr);
@@ -831,8 +836,6 @@ for (const [lvl, sc, ro] of [[0, 1, 4], [7, 1.7, 5]]) {
   vec3 dk=mix(shd*vec3(.26,.32,.52),shd*vec3(.70,.78,.96),smoothstep(.80,.30,up)),hc=mix(dk,uMistCol,fold*.05);hc=mix(hc,uMistCol*1.02+uSunCol*.12,lt*(.62+.38*fold));hc+=(uSunCol*.40+uMistCol*.10)*smoothstep(.86,1.,edge);col=mix(col,hc,hk);}col*=mix(vec3(1.),vec3(.66,.72,.88),smoothstep(1.,20.,uHump.w)*smoothstep(60.,170.,dist)*(1.-hk)*(.55+.45*fold0));}
   float fw=furrow(q);col=mix(col,uMistCol*.74+uMistGlow*.22,smoothstep(.25,.9,fw)*.75);col+=(uSunCol*.22+.06)*smoothstep(.02,.16,fw)*(1.-smoothstep(.18,.42,fw))*(.5+nl);col+=uMistGlow*smoothstep(8.,-16.,vH)*.20;
   col*=mix(vec3(1.),vec3(.52,.62,.80),gliderShade(vW));
-  float ed=mistR(q+(texture2D(uNoise,q*.006).rg-.5)*120.);
-  al=thick*ed*${lvl ? 'smoothstep(-3.,13.,vH)*.5' : '.97'}*smoothstep(${lvl ? '30.,130.' : '6.,60.'},dist);
   // a small clearing between the eye and the craft, so you never lose sight of yourself
   {vec3 cp=uPlayer-cameraPosition;float cl=length(cp);if(cl<45.&&dist<cl+16.)al*=mix(mix(.28,1.,smoothstep(cl+2.,cl+16.,dist)),1.,smoothstep(2.5,9.,length(cross(cp,v))));}`
   });
@@ -1095,7 +1098,7 @@ const TREES = treeSet(0), TREES1 = treeSet(1), TREES2 = treeSet(2), treeCells = 
   }
   ISLES.forEach(([ix, iz, ir], n) => { for (let i = 0; i < 13; i++) { const a = r() * TAU, d = ir * (.06 + .46 * Math.sqrt(r())), x = ix + Math.cos(a) * d, z = iz + Math.sin(a) * d, h = heightAt(x, z); if (h < 3) continue; const t = i === 0 ? 1 : i % 3 ? 0 : 2, s = .55 + r() * .75, k = `${t}|isle${n}`; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(M4(x, h - .5, z, s, s * 1.05, s, 0, r() * TAU, 0)); stampShadow(x, z, 6 * s, .5); } });
   { const x = OPEN[0][0] - 62, z = OPEN[0][1] - 40, h = heightAt(x, z); cells.set('0|open|0', [M4(x, h - .8, z, 3.1, 2.7, 3.1, 0, 1.1, 0)]); stampShadow(x, z, 24, .5); } // the one tree everybody steers by
-  for (const [k, a] of cells) { const t = +k.split('|')[0], im = new THREE.InstancedMesh(TREES[t], leafMat, a.length); a.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); scene.add(im); treeCells.push({ im, t, c: im.boundingSphere.center, r: im.boundingSphere.radius }); }
+  for (const [k, a] of cells) { const t = +k.split('|')[0], im = new THREE.InstancedMesh(TREES[t], leafMat, a.length); a.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); im.matrixAutoUpdate = false; scene.add(im); treeCells.push({ im, t, c: im.boundingSphere.center, r: im.boundingSphere.radius }); }
 }
 function updateTrees(q) { for (const o of treeCells) { const d = (o.c.distanceTo(camera.position) - o.r) / q; o.im.geometry = (d < 25 ? TREES2 : d < 270 ? TREES1 : TREES)[o.t]; } }
 /* reedspires: hollow reeds as tall as cathedrals */
@@ -1125,7 +1128,7 @@ const SPIRES = [], REEDS = { im: null, L: [], a: null };
   for (let k = 0, i0 = 0; k < 8; k++) {
     const own = wedge.filter(w => w[0] === k), n = own.length; if (!n) continue; const g = new THREE.BufferGeometry(); g.setIndex(sg.index); for (const a in sg.attributes) g.setAttribute(a, sg.attributes[a]);
     const at = new THREE.InstancedBufferAttribute(REEDS.a.subarray(i0 * 4, (i0 + n) * 4), 4); at.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aBend', at); REEDS.at.push(at); i0 += n;
-    const im = new THREE.InstancedMesh(g, reedMat, n); own.forEach((w, i) => im.setMatrixAt(i, ms[w[1]])); im.computeBoundingSphere(); im.boundingSphere.radius += 40; scene.add(im); REEDS.im.push(im);
+    const im = new THREE.InstancedMesh(g, reedMat, n); own.forEach((w, i) => im.setMatrixAt(i, ms[w[1]])); im.computeBoundingSphere(); im.boundingSphere.radius += 40; im.matrixAutoUpdate = false; scene.add(im); REEDS.im.push(im);
   }
 }
 /* great stone arches over the canyon */
@@ -1160,7 +1163,7 @@ const ARCHES = [];
   for (let t = 0; t < 26000 && P.length < 620; t++) { const x = (r() - .5) * 2200, z = (r() - .5) * 2200, h = heightAt(x, z); if (h > -.9 || h < -4.5 || noise(x * .021 + 9, z * .021) < .12 || Math.hypot(x - 130, z - 720) < 230) continue; for (let q = 0; q < 3 && P.length < 620; q++) { const X = x + (r() - .5) * 26, Z = z + (r() - .5) * 26; if (heightAt(X, Z) > -.7) continue; const s = .7 + r() * .9; P.push(M4(X, .05, Z, s, s, s, 0, r() * TAU, 0)); } }
   const pg = g.build(), pm = objMat({ side: 2, bump: '.25', v1: 'wp.y+=sin(uTime*1.1+wp.x*.2+wp.z*.17)*.10;' }), beds = new Map(); // by stretch of water, so only the rafts in view are drawn
   for (const m of P) { const k = Math.floor(m.elements[12] / 320) + '|' + Math.floor(m.elements[14] / 320); if (!beds.has(k)) beds.set(k, []); beds.get(k).push(m); }
-  for (const a of beds.values()) { const im = new THREE.InstancedMesh(pg, pm, a.length); a.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); im.boundingSphere.radius += 1; im.renderOrder = 2; scene.add(im); }
+  for (const a of beds.values()) { const im = new THREE.InstancedMesh(pg, pm, a.length); a.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); im.boundingSphere.radius += 1; im.renderOrder = 2; im.matrixAutoUpdate = false; scene.add(im); }
 }
 /* ===== the Hush: a wood nobody cuts. Great dark trunks, all leaning the same way, with mist asleep on the floor ===== */
 const HUSH = { trees: [], lamps: [], far: [], eyes: [] };
@@ -1190,7 +1193,7 @@ const HUSH = { trees: [], lamps: [], far: [], eyes: [] };
     const a = r() * TAU, d = 182 * Math.sqrt(r()), x = WOOD.x + Math.cos(a) * d, z = WOOD.z + Math.sin(a) * d, lane = segDist(x, z, LANE); if (lane < 21 || HUSH.trees.some(q => Math.hypot(q.x - x, q.z - z) < 17) || RIVERS.some(R => R.P.some(q => Math.hypot(q.x - x, q.z - z) < 20))) continue;
     const h = heightAt(x, z), s = .72 + r() * .5; if (h > 46) continue; HUSH.trees.push({ x, z, r: 4.2 * s, top: h + 62 * s }); SPIRES.push({ x, z, r: 4.2 * s, top: h + 62 * s }); sets[Math.min(3, (r() * 4.2) | 0)][x < WOOD.x - 50 ? 0 : x < WOOD.x + 55 ? 1 : 2].push(M4(x, h - 1, z, s, s, s, 0, -.64 + (r() - .5) * .5, 0)); stampShadow(x, z, 15 * s, .5);
   }
-  sets.forEach((cells, k) => cells.forEach(l => { if (!l.length) return; const im = new THREE.InstancedMesh(kinds[k], woodMat, l.length); l.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); im.boundingSphere.radius += 12; scene.add(im); }));
+  sets.forEach((cells, k) => cells.forEach(l => { if (!l.length) return; const im = new THREE.InstancedMesh(kinds[k], woodMat, l.length); l.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); im.boundingSphere.radius += 12; im.matrixAutoUpdate = false; scene.add(im); }));
   // lanterns somebody hung along the way, on bent poles
   const g = new GB(), c = new THREE.CatmullRomCurve3(LANE.map(([x, z]) => new V3(x, 0, z)));
   [.11, .26, .42, .57, .67, .75, .83, .91].forEach((t, i) => { const p = c.getPointAt(t), v = c.getTangentAt(t), sd = i & 1 ? 1 : -1, x = p.x - v.z * 9 * sd, z = p.z + v.x * 9 * sd, h = heightAt(x, z), tx = p.x - v.z * 5.2 * sd, tz = p.z + v.x * 5.2 * sd; limb(g, [[x, h - 1, z], [x, h + 8, z], [lerp(x, tx, .4), h + 13.5, lerp(z, tz, .4)], [tx, h + 13, tz]], .34, .12, 5);
@@ -1334,7 +1337,7 @@ const castMat = (cut) => new THREE.ShaderMaterial({ side: 2, uniforms: U, vertex
 const castCut = castMat(true), castPlain = castMat(false);
 /* put a finished part of a place in the world. far: only drawn closer than this (small things nobody could see from there) */
 function place(g, o = {}) {
-  const geo = g.build ? g.build() : g, m = new THREE.Mesh(geo, o.mat || archMat); scene.add(m); if (o.cast !== false) { const c = new THREE.Mesh(geo, castCut); CAST.add(c); m.userData.cast = c; } if (o.far) TRIMS.push({ mesh: m, far: o.far * (LITE ? .62 : 1), c: geo.boundingSphere.center, r: geo.boundingSphere.radius }); return m;
+  const geo = g.build ? g.build() : g, m = new THREE.Mesh(geo, o.mat || archMat); m.matrixAutoUpdate = false; scene.add(m); if (o.cast !== false) { const c = new THREE.Mesh(geo, castCut); CAST.add(c); m.userData.cast = c; } if (o.far) TRIMS.push({ mesh: m, far: o.far * (LITE ? .62 : 1), c: geo.boundingSphere.center, r: geo.boundingSphere.radius }); return m;
 }
 const castCloth = m => { if (m) { const c = new THREE.Mesh(m.geometry, castPlain); CAST.add(c); } return m; };
 const SUNR = LITE ? 105 : 170, SUNPX = LITE ? 1024 : 2048;
@@ -2127,7 +2130,7 @@ const lens = (() => {
   return {
     out, size(w, h) { W = w; Hh = h; main.setSize(w, h); if (fin) fin.setSize(w, h); const q = (s) => [Math.max(2, w / s | 0), Math.max(2, h / s | 0)]; a.setSize(...q(4)); b.setSize(...q(4)); ry.setSize(...q(4)); c.setSize(...q(12)); d.setSize(...q(12)); out.uniforms.asp.value = w / h; out.uniforms.paint.value = QS.has('nopaint') ? 0 : paintOn * clamp(h / 820, .7, 2); out.uniforms.ink.value = QS.has('noink') ? 0 : clamp(h / 900, .8, 1.8); glows.u.uPx.value = h / (2 * Math.tan(camera.fov * Math.PI / 360)); if (typeof sizeReflect === 'function') sizeReflect(w, h); },
     render(t) {
-      renderer.info.reset(); renderSun(); if (typeof renderReflect === 'function') renderReflect(); renderer.setRenderTarget(main); renderer.render(scene, camera);
+      renderer.info.reset(); scene.matrixWorldAutoUpdate = true; scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; /* once, for the mirror and the picture both */ renderSun(); if (typeof renderReflect === 'function') renderReflect(); renderer.setRenderTarget(main); renderer.render(scene, camera); scene.matrixWorldAutoUpdate = true;
       go(bright, main, a, W, Hh); sp.copy(U.uSun.value).multiplyScalar(1000).add(camera.position).project(camera); const front = camera.getWorldDirection(new V3()).dot(U.uSun.value); rays.uniforms.sun.value.set(sp.x * .5 + .5, sp.y * .5 + .5, smooth(.15, .75, front) * (1 - U.uCamMist.value * .8)); go(rays, a, ry, a.width, a.height);
       blur.uniforms.dir.value.set(1, 0); go(blur, a, b, a.width, a.height); blur.uniforms.dir.value.set(0, 1); go(blur, b, a, a.width, a.height);
       blur.uniforms.dir.value.set(1.4, 0); go(blur, a, c, c.width, c.height); blur.uniforms.dir.value.set(0, 1.4); go(blur, c, d, c.width, c.height); blur.uniforms.dir.value.set(2.6, 0); go(blur, d, c, c.width, c.height); blur.uniforms.dir.value.set(0, 2.6); go(blur, c, d, c.width, c.height);
@@ -2656,7 +2659,7 @@ function lights(dt) {
   // spray, dust and petals when you skim
   if (P.alt < 9 && !cine && !R.on && Math.random() < dt * 14 && sparks.length < 380) { const wet = heightAt(P.p.x, P.p.z) < .5, b = MASK[clamp(((P.p.z / SIZE + .5) * MASKN) | 0, 0, 255) * MASKN + clamp(((P.p.x / SIZE + .5) * MASKN) | 0, 0, 255)] > 120, sd = Math.random() < .5 ? -1 : 1; right.set(Math.cos(P.yaw), 0, -Math.sin(P.yaw)); sparks.push({ p: P.p.clone().addScaledVector(right, sd * (1 + Math.random() * 5)).setY(groundAt(P.p.x, P.p.z) + .4), v: new V3(right.x * sd * 5 + fwd.x * 8, 4 + Math.random() * 6, right.z * sd * 5 + fwd.z * 8), c: wet ? [.7, .95, 1] : b ? [[1, .55, .45], [1, .85, .45], [.75, .7, 1]][(Math.random() * 3) | 0] : [.9, .72, .45], t: 0, l: .9 + Math.random() * .8, s: wet ? 1.1 : .8 }); }
   // cutting through mist and cloud as if it were water
-  const mr = Math.hypot(P.p.x, P.p.z - 60), inM = smooth(480, 380, mr) * (vis.hole < 40 ? 1 : 0) * vis.mist, top = mistTop(P.p.x, P.p.z), dy = P.p.y - top, near = inM * (dy > 0 ? smooth(62, 14, dy) : smooth(24, 5, -dy)), ahead = Math.max(0, dy) * 1.7; // skimming counts from well above, and the wake opens ahead where you can see it
+  const mr = Math.hypot(P.p.x, P.p.z - 60), inM = smooth(480, 380, mr) * (vis.hole < 40 ? 1 : 0) * vis.mist, top = mistTop(P.p.x, P.p.z), dy = P.p.y - top, near = inM * (dy > 0 ? smooth(62, 14, dy) : smooth(24, 5, -dy)), ahead = Math.max(0, dy) * 1.7; S.skim = near; // skimming counts from well above, and the wake opens ahead where you can see it
   right.set(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
   if (near > .05 && !cine) { cutMist(P.p.x + fwd.x * (6 + ahead), P.p.z + fwd.z * (6 + ahead), 17 + P.sp * .12, near); S.breath = Math.min(1, S.breath + dt * .2); }
   healMist(dt); S.air = (S.air || 0) + (cine || S.stage === 'title' ? 0 : dt); S.cl = (S.cl || 0) + dt; let cl = 0; if (S.cl > .1) { S.cl = 0; S.inC = P.p.y > 30 && !cine && S.air > 6 ? inCloud(P.p, t) : 0; } cl = S.inC || 0;
@@ -2741,10 +2744,17 @@ function step(dt) {
 }
 let hudT = 0;
 function nearestLight() { let best = null, bd = 1e9; for (const s of SEEDS) { if (S.seeds.has(s.i)) continue; const d = s.p.distanceTo(P.p); if (d < bd) { bd = d; best = s.p; } } return best; }
+/* how high and how low the marker may sit, clear of whatever notices are up. Asking the page where they are makes it lay itself out again, so it is asked a few times a second, not for every picture */
+const ROOM = { t: -1, a: 0, b: 0, w: 0, h: 0, lab: '' };
+function markRoom(m, w, h, lab) {
+  if (S.t - ROOM.t < .2 && S.t >= ROOM.t && ROOM.w === w && ROOM.h === h && ROOM.lab === lab) return;
+  let minY = h > w ? 190 : 90, maxY = h > w ? h * .66 : h - 170; if (h > w) { const mh = Math.max(29, (m.firstElementChild.getBoundingClientRect().height || 58) / 2); minY = 112 + mh; const lift = el => { if (!el) return; const r = el.getBoundingClientRect(); if (r.height > 1 && r.width > 1) minY = Math.max(minY, r.bottom + 12 + mh); }; lift($('me')); if ($('hint').classList.contains('on')) lift($('hint')); if ($('teach').classList.contains('on')) lift($('teach')); if (document.body.classList.contains('learning')) lift($('noteach')); if ($('card').classList.contains('on')) lift($('card')); maxY = h * .62; if ($('line').classList.contains('on')) { const lr = $('line').getBoundingClientRect(); if (lr.height > 1) { if (lr.top < h * .5) minY = Math.max(minY, lr.bottom + 12 + mh); else maxY = Math.min(maxY, lr.top - 12 - mh); } } const actOn = document.querySelector('.act button.on'); if (actOn) { const ar = actOn.getBoundingClientRect(); if (ar.height > 1) maxY = Math.min(maxY, ar.top - 12 - mh); } if (maxY < minY) maxY = minY; }
+  Object.assign(ROOM, { t: S.t, a: minY, b: maxY, w, h, lab });
+}
 function hud(tg) {
   const wander = !cine && STAGES[S.stage] && S.stage !== 'launch' && S.stage !== 'title' && (S.t - (S.litT || 0) > 18) && !G2.goal && !FEST.far;
   if (wander) { const n = nearestLight(); if (n) tg = n; }
-  const m = $('mark'), gl = (G2.goal && !!G2.t) || wander; if (tg && !document.body.classList.contains('photo')) { tmp.copy(tg); if (gl) tmp.y += S.stage === 'canyon' ? 0 : 11; tmp.project(camera); const front = tmp.z < 1, w = innerWidth, h = innerHeight; let x = (tmp.x * .5 + .5) * w, y = (-tmp.y * .5 + .5) * h; if (!front) { x = w - x; y = h * .6; } const lab = wander ? 'A light nearby' : STAGES[S.stage].label ? STAGES[S.stage].label() : '', half = lab.length * 4.7 + 10, pad = 34, off = !front || x < pad || x > w - pad || y < 80 || y > (h > w ? h * .72 : h - 150); if (!front) x = x < w / 2 ? pad : w - pad; const cx = clamp(x, pad, w - pad); $('markL').textContent = lab; let minY = h > w ? 190 : 90, maxY = h > w ? h * .66 : h - 170; if (h > w) { const mh = Math.max(29, (m.firstElementChild.getBoundingClientRect().height || 58) / 2); minY = 112 + mh; const lift = el => { if (!el) return; const r = el.getBoundingClientRect(); if (r.height > 1 && r.width > 1) minY = Math.max(minY, r.bottom + 12 + mh); }; lift($('me')); if ($('hint').classList.contains('on')) lift($('hint')); if ($('teach').classList.contains('on')) lift($('teach')); if (document.body.classList.contains('learning')) lift($('noteach')); if ($('card').classList.contains('on')) lift($('card')); maxY = h * .62; if ($('line').classList.contains('on')) { const lr = $('line').getBoundingClientRect(); if (lr.height > 1) { if (lr.top < h * .5) minY = Math.max(minY, lr.bottom + 12 + mh); else maxY = Math.min(maxY, lr.top - 12 - mh); } } const actOn = document.querySelector('.act button.on'); if (actOn) { const ar = actOn.getBoundingClientRect(); if (ar.height > 1) maxY = Math.min(maxY, ar.top - 12 - mh); } if (maxY < minY) maxY = minY; } const cy = clamp(y, minY, maxY); m.style.transform = `translate(${cx}px,${cy}px)`; m.classList.add('on'); m.classList.toggle('wander', !!wander); const d = Math.hypot(tg.x - P.p.x, tg.z - P.p.z); m.style.opacity = off ? 1 : gl ? smooth(14, 30, d) : smooth(40, 120, d); $('arrow').style.transform = off ? `rotate(${Math.atan2(y - h / 2, x - w / 2) + Math.PI / 2}rad)` : 'rotate(180deg)'; $('markL').style.transform = `translateX(${clamp(cx, half, w - half) - cx}px)`; } else { m.classList.remove('on'); m.classList.remove('wander'); }
+  const m = $('mark'), gl = (G2.goal && !!G2.t) || wander; if (tg && !document.body.classList.contains('photo')) { tmp.copy(tg); if (gl) tmp.y += S.stage === 'canyon' ? 0 : 11; tmp.project(camera); const front = tmp.z < 1, w = VIEW.w, h = VIEW.h; let x = (tmp.x * .5 + .5) * w, y = (-tmp.y * .5 + .5) * h; if (!front) { x = w - x; y = h * .6; } const lab = wander ? 'A light nearby' : STAGES[S.stage].label ? STAGES[S.stage].label() : '', half = lab.length * 4.7 + 10, pad = 34, off = !front || x < pad || x > w - pad || y < 80 || y > (h > w ? h * .72 : h - 150); if (!front) x = x < w / 2 ? pad : w - pad; const cx = clamp(x, pad, w - pad); if ($('markL').textContent !== lab) $('markL').textContent = lab; markRoom(m, w, h, lab); const cy = clamp(y, ROOM.a, ROOM.b); m.style.transform = `translate(${cx}px,${cy}px)`; m.classList.add('on'); m.classList.toggle('wander', !!wander); const d = Math.hypot(tg.x - P.p.x, tg.z - P.p.z); m.style.opacity = off ? 1 : gl ? smooth(14, 30, d) : smooth(40, 120, d); $('arrow').style.transform = off ? `rotate(${Math.atan2(y - h / 2, x - w / 2) + Math.PI / 2}rad)` : 'rotate(180deg)'; $('markL').style.transform = `translateX(${clamp(cx, half, w - half) - cx}px)`; } else { m.classList.remove('on'); m.classList.remove('wander'); }
   if (S.t - hudT > .25 || S.t < hudT) { hudT = S.t; spreadHud(); $('gustR').style.strokeDashoffset = 100 - S.breath * 100; }
 }
 /* ===== the wind goes home: one long breath, seen from inside the wind ===== */
@@ -3396,32 +3406,37 @@ const _cam = cam; cam = function (dt) { if (S.stage === 'title') { if (S.t > .4 
   if (S.tremble > .01 && !CALM) { S.tremble *= Math.exp(-dt * 1.1); camera.rotateZ(Math.sin(S.t * 31) * .006 * S.tremble); camera.rotateX(Math.sin(S.t * 27 + 1) * .004 * S.tremble); camera.updateMatrixWorld(); } };
 
 let scale = 1, grass = 1;
-function resize() { const w = innerWidth, h = innerHeight, cap = isTouch ? 1.5 : 2; let r = Math.min(devicePixelRatio || 1, cap); r = Math.min(r, Math.sqrt((isTouch ? 1.25e6 : 3.2e6) / (w * h))) * scale; renderer.setPixelRatio(1); const W = Math.max(2, w * r | 0), H = Math.max(2, h * r | 0), big = isTouch ? Math.max(1, Math.min(Math.min(devicePixelRatio || 1, 2.2) / r, Math.sqrt(2.1e6 / (W * H)))) : 1; { const cw = W * big | 0, ch = H * big | 0; if (!isTouch || Math.abs(canvas.width - cw) > 3 || Math.abs(canvas.height - ch) > 3) renderer.setSize(cw, ch, false); } /* a phone's canvas keeps its size when only the sharpness changes */ camera.aspect = w / h; camera.updateProjectionMatrix(); lens.size(W, H); snapCam = true; if (paused) draw(); }
+function resize() { const w = VIEW.w = innerWidth, h = VIEW.h = innerHeight, cap = isTouch ? 1.5 : 2; let r = Math.min(devicePixelRatio || 1, cap); r = Math.min(r, Math.sqrt((isTouch ? 1.25e6 : 3.2e6) / (w * h))) * scale; renderer.setPixelRatio(1); const W = Math.max(2, w * r | 0), H = Math.max(2, h * r | 0), big = isTouch ? Math.max(1, Math.min(Math.min(devicePixelRatio || 1, 2.2) / r, Math.sqrt(2.1e6 / (W * H)))) : 1; { const cw = W * big | 0, ch = H * big | 0; if (!isTouch || Math.abs(canvas.width - cw) > 3 || Math.abs(canvas.height - ch) > 3) renderer.setSize(cw, ch, false); } /* a phone's canvas keeps its size when only the sharpness changes */ camera.aspect = w / h; camera.updateProjectionMatrix(); lens.size(W, H); snapCam = true; if (paused) draw(); }
 addEventListener('resize', resize); canvas.addEventListener('webglcontextlost', () => { save(); hint('The picture was lost. Reload to carry on from here.', 60); }); if (isTouch) grass = .5;
 function density() { const hi = clamp((230 - P.alt || 0) / 110); grassNear.geometry.instanceCount = Math.round(grassNear.userData.max * grass * (P.alt < 90 || cine ? 1 : .0)); grassFar.geometry.instanceCount = Math.round(grassFar.userData.max * grass * Math.max(hi, cine ? 1 : 0)); flowers.geometry.instanceCount = Math.round(flowers.userData.max * grass * (P.alt < 150 || cine ? 1 : 0)); }
 /* ===== pace: how finely the picture is drawn, so that flight stays even =====
    each level: sharpness, share of the grass, brushwork. Level 0 is the full picture. Grass thins or fills in slowly.
    Sharpness means remaking the picture's buffers, so it waits for a cut, a rest or a stretch of calm flight. */
 const LEVELS = [[1, 1, 1], [.86, 1, 1], [.79, .6, 1], [.68, .6, 1], [.60, .42, 1], [.60, .42, 0], [.49, .42, 0], [.42, .42, 0]];
-const Q = { ms: [], t: 0, level: 0, want: 0, bad: 0, good: 0, since: 0, hold: 40, up: -1 };
+const Q = { ms: [], t: 0, level: 0, want: 0, bad: 0, good: 0, since: 0, hold: 40, up: -1, mist: 0, floor: 0, keep: false, near: false };
 const grassFull = grass; let grassTo = grass;
 function setLevel(n) { const [s, g, p] = LEVELS[Q.level = n]; scale = s; grassTo = grassFull * g; paintOn = p; }
 function measure(ms) {
   if (TEST || document.hidden || ms > 400 || vis.fade < .9 || (S.stage === 'title' && filmWarmed < FILMWARM.length)) return;
-  grass += (grassTo - grass) * (1 - Math.exp(-ms / 1400)); Q.ms.push(ms); Q.t += ms; Q.since += ms / 1000;
+  grass += (grassTo - grass) * (1 - Math.exp(-ms / 1400)); Q.ms.push(ms); Q.t += ms; if (!cine && (crossing() || S.skim > .3)) Q.near = true; Q.since += ms / 1000;
   if (Q.ms.length >= 30 && Q.t > 700) judge(Q.ms);
   if (Q.want !== Q.level) paceTo(Q.want);
 }
 function judge(ms) {
   // the two longest frames are left out: one hiccup is not a slow picture, and drawing less would not cure it
-  const n = ms.length - 2, a = ms.sort((x, y) => x - y).slice(0, n).reduce((x, y) => x + y) / n, s = Q.t / 1000; Q.ms = []; Q.t = 0;
-  if (a > 20.5) {
+  const n = ms.length - 2, a = ms.sort((x, y) => x - y).slice(0, n).reduce((x, y) => x + y) / n, s = Q.t / 1000, one = BEAT.half ? BEAT.tick * 2 : BEAT.tick, late = one > 12 && one < 18 ? ms.filter(x => x > one * 1.5).length / ms.length : 0, near = Q.near; Q.ms = []; Q.t = 0; Q.near = false;
+  // the average can look fine while every tenth picture comes late, and that is what the hand feels
+  const slow = a > 20.5 || late > .08;
+  // the mist is the heaviest thing to draw, but a crossing is over before it can be answered. So stutters there are counted up, and the
+  // answer comes in the next calm air and lasts for this visit
+  if (near && slow && ++Q.mist >= 3 && Q.want === Q.level && Q.level < 3) { Q.mist = 0; Q.keep = true; Q.want = Q.floor = Q.level + 1; Q.wait = 0; Q.good = 0; grassTo = grassFull * LEVELS[Q.want][1]; return; }
+  if (slow) {
     Q.good = 0; Q.bad += a > 28 ? 2 : 1; Q.late = a > 28;
     if (Q.bad >= 4 && Q.want === Q.level && Q.level < LEVELS.length - 1) { Q.bad = 0; if (Q.up >= 0 && Q.since < 25) Q.hold = Math.min(640, Q.hold * 4); /* the finer picture was too much, so leave it longer before trying again */ Q.up = -1; Q.want = Q.level + 1; Q.wait = 0; grassTo = grassFull * LEVELS[Q.want][1]; }
   } else {
-    Q.bad = 0; if (Q.want > Q.level) { Q.want = Q.level; grassTo = grassFull * LEVELS[Q.level][1]; } // it passed before anything had to change
-    if (a < 18.5) Q.good += s; else Q.good = 0;
-    if (Q.good > Q.hold && Q.want === Q.level && Q.level > 0) { Q.good = 0; Q.want = Q.level - 1; Q.wait = 0; }
+    Q.bad = 0; if (Q.want > Q.level && !Q.keep) { Q.want = Q.level; grassTo = grassFull * LEVELS[Q.level][1]; } // it passed before anything had to change
+    if (a < 18.5 && late < .03) Q.good += s; else Q.good = 0;
+    if (Q.good > Q.hold && Q.want === Q.level && Q.level > Q.floor) { Q.good = 0; Q.want = Q.level - 1; Q.wait = 0; }
   }
 }
 // calm flight: nearly straight, no gust, and never while crossing the mist
@@ -3430,7 +3445,7 @@ const calmAir = () => !cine && !crossing() && Math.abs(P.turn || 0) < .12 && !in
 function paceTo(n) {
   const down = n > Q.level; Q.wait = (Q.wait || 0) + 1;
   if (!(paceCut || R.ph === 'sit' || S.stage === 'title' || (Q.wait > 20 && calmAir()) || (down && Q.late && Q.wait > 240 && !cine && !crossing()))) return; // badly slow for some seconds: do not wait any longer
-  Q.up = down ? -1 : n; Q.since = 0; Q.bad = 0; Q.ms = []; Q.t = 0; setLevel(n); const s = snapCam; resize(); snapCam = s; try { localStorage.setItem('wind-pace', n); } catch { }
+  Q.keep = false; Q.up = down ? -1 : n; Q.since = 0; Q.bad = 0; Q.ms = []; Q.t = 0; setLevel(n); const s = snapCam; resize(); snapCam = s; try { localStorage.setItem('wind-pace', n); } catch { }
 }
 let paceCut = false; const _cam2 = cam, _pp = new V3(), _pd = new V3(), _pe = new V3();
 cam = function (dt) { _pp.copy(camera.position); camera.getWorldDirection(_pd); _cam2(dt); paceCut = camera.position.distanceToSquared(_pp) > 400 || camera.getWorldDirection(_pe).dot(_pd) < .966; }; // the view jumped: a new shot

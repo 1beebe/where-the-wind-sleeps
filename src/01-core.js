@@ -33,7 +33,8 @@ const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: TEST });
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 renderer.info.autoReset = false;
-const scene = new THREE.Scene();
+const scene = new THREE.Scene(); scene.matrixAutoUpdate = false; // it never moves; if it were placed again every picture, everything in it would be too
+const VIEW = { w: innerWidth, h: innerHeight }; // kept by resize(): asking the window for its size can make the page lay itself out
 const camera = new THREE.PerspectiveCamera(62, 1, .5, 6000);
 
 /* ===== uniforms every material shares ===== */

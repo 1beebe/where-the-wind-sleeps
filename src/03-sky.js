@@ -91,9 +91,9 @@ float nr=smoothstep(320.,30.,dist);{vec2 cq=q*.055+(w2.rg-.5)*.5;float c1=textur
 const water = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000, 24, 24).rotateX(-Math.PI / 2), waterMat); water.renderOrder = 1; scene.add(water);
 
 /* the furrow you cut in the mist, which slowly heals */
-const FN = 256, FUR = new Uint8Array(FN * FN), furTex = new THREE.DataTexture(FUR, FN, FN, THREE.RedFormat); furTex.magFilter = furTex.minFilter = THREE.LinearFilter; furTex.needsUpdate = true; U.uFurrow.value = furTex; let furLive = 0, furT = 0;
-function cutMist(x, z, r, a) { const cx = (x / 1240 + .5) * FN - .5, cz = ((z - 60) / 1240 + .5) * FN - .5, R = r / 1240 * FN; if (cx < R || cz < R || cx > FN - R - 1 || cz > FN - R - 1) return; for (let j = Math.ceil(cz - R); j <= cz + R; j++) for (let i = Math.ceil(cx - R); i <= cx + R; i++) { const d = Math.hypot(i - cx, j - cz) / R; if (d < 1) { const v = 255 * a * Math.pow(1 - d, .8); if (v > FUR[j * FN + i]) FUR[j * FN + i] = v; } } furLive = 12; }
-function healMist(dt) { if (furLive <= 0) return; furLive -= dt; furT += dt; if (furT < .066) return; const k = Math.exp(-furT * .30), s = furT > .05 ? 1 : 0; for (let i = 0; i < FUR.length; i++) if (FUR[i]) FUR[i] = Math.max(0, FUR[i] * k - s | 0); furT = 0; furTex.needsUpdate = true; }
+const FN = 256, FUR = new Uint8Array(FN * FN), furTex = new THREE.DataTexture(FUR, FN, FN, THREE.RedFormat); furTex.magFilter = furTex.minFilter = THREE.LinearFilter; furTex.needsUpdate = true; U.uFurrow.value = furTex; let furLive = 0, furT = 0, furA = FN, furB = -1;
+function cutMist(x, z, r, a) { const cx = (x / 1240 + .5) * FN - .5, cz = ((z - 60) / 1240 + .5) * FN - .5, R = r / 1240 * FN; if (cx < R || cz < R || cx > FN - R - 1 || cz > FN - R - 1) return; furA = Math.min(furA, Math.ceil(cz - R)); furB = Math.max(furB, Math.floor(cz + R)); for (let j = Math.ceil(cz - R); j <= cz + R; j++) for (let i = Math.ceil(cx - R); i <= cx + R; i++) { const d = Math.hypot(i - cx, j - cz) / R; if (d < 1) { const v = 255 * a * Math.pow(1 - d, .8); if (v > FUR[j * FN + i]) FUR[j * FN + i] = v; } } furLive = 12; }
+function healMist(dt) { if (furLive <= 0) return; furLive -= dt; furT += dt; if (furT < .066) return; const k = Math.exp(-furT * .30), s = furT > .05 ? 1 : 0; let a = FN, b = -1; for (let j = furA; j <= furB; j++) { let some = 0; for (let i = j * FN, e = i + FN; i < e; i++) if (FUR[i]) some |= FUR[i] = Math.max(0, FUR[i] * k - s | 0); if (some) { a = Math.min(a, j); b = j; } } furA = a; furB = b; furT = 0; furTex.needsUpdate = true; }
 
 /* sea of mist: a rolling surface with a softer veil above it */
 const mistMats = [];
@@ -108,10 +108,13 @@ for (const [lvl, sc, ro] of [[0, 1, 4], [7, 1.7, 5]]) {
   #define HV(P) (textureLod(uNoise,(P)*.0011*${sc.toFixed(1)}+uTime*.0022,1.).r*52.+textureLod(uNoise,(P)*.0043+vec2(-uTime*.004,uTime*.003),1.5).g*20.+textureLod(uNoise,(P)*.013+uTime*.004,2.).r*8.+furrowH(P)*1.5+domeY(P))
   float h0=HV(q);vA=h0;wn=vec3(h0-HV(q+oo),ee*.9,h0-HV(q+oo.yx));` : ''}`,
     f: `vec2 q=vW.xz;float dist=length(vW-cameraPosition);if(dist<${lvl ? '31.' : '6.5'})discard;
+  // how much mist there is comes first: where it is too thin to see, none of the light on it is worked out
+  float g=bake(q).a*80.-40.;float thick=smoothstep(-2.,16.,vW.y-max(g,-39.));
+  al=thick*${lvl ? 'smoothstep(-3.,13.,vH)*.5' : '.97'}*smoothstep(${lvl ? '30.,130.' : '6.,60.'},dist);if(al<.003)discard;
+  al*=mistR(q+(texture2D(uNoise,q*.006).rg-.5)*120.);if(al<.003)discard;
   float e=6.;vec2 o=vec2(e,0.);
   #define HM(P) (texture2D(uNoise,(P)*.0011*${sc.toFixed(1)}+uTime*.0022).r*52.+texture2D(uNoise,(P)*.0043+vec2(-uTime*.004,uTime*.003)).g*20.+texture2D(uNoise,(P)*.013+uTime*.004).r*8.+texture2D(uNoise,(P)*.034-uTime*.006).g*2.6+furrowH(P)*1.5+domeY(P))
   ${LITE ? 'vec4 rp=texture2D(uNoise,q*.021+uTime*.004);float a=vA+(rp.g-.5)*5.;n=normalize(normalize(vN)+vec3(rp.b-.5,0.,rp.r-.5)*.8*smoothstep(700.,60.,dist));' : 'float a=HM(q);n=normalize(vec3(a-HM(q+o),e*.9,a-HM(q+o.yx)));'}
-  float g=bake(q).a*80.-40.;float thick=smoothstep(-2.,16.,vW.y-max(g,-39.));
   float nl=clamp(dot(n,uSun)*.5+.5,0.,1.);vec3 v=normalize(vW-cameraPosition);
   float big=smoothstep(-20.,16.,vH);float ton=smoothstep(.30,.92,nl)*.62+big*.38+(texture2D(uNoise,q*.0027+.4).g-.5)*.35;ton=mix(ton,.55+(ton-.55)*.30+(vH-uDome*.5)*.002,smoothstep(220.,620.,dist));vec3 shd=mix(uMistCol,uCloudD,.72)*.72+uMistGlow*.06;col=mix(shd,uMistCol*1.05+uSunCol*.07,smoothstep(.28,.74,ton));col=mix(col,uMistCol*1.04,smoothstep(500.,1100.,dist)*.5);col+=uSunCol*pow(max(dot(v,uSun),0.),6.)*.15*nl;
   if(dist<420.${LITE && lvl ? '&&false' : ''}){float nr=smoothstep(420.,60.,dist);vec4 sw=texture2D(uNoise,q*.0125+vec2(uTime*.003,0.));float lv=a*.115+(sw.r-.5)*3.;float fr=fract(lv);float br=smoothstep(.42,.6,sw.g);float cr=smoothstep(.0,.08,fr)*smoothstep(.62,.10,fr);
@@ -128,8 +131,6 @@ for (const [lvl, sc, ro] of [[0, 1, 4], [7, 1.7, 5]]) {
   vec3 dk=mix(shd*vec3(.26,.32,.52),shd*vec3(.70,.78,.96),smoothstep(.80,.30,up)),hc=mix(dk,uMistCol,fold*.05);hc=mix(hc,uMistCol*1.02+uSunCol*.12,lt*(.62+.38*fold));hc+=(uSunCol*.40+uMistCol*.10)*smoothstep(.86,1.,edge);col=mix(col,hc,hk);}col*=mix(vec3(1.),vec3(.66,.72,.88),smoothstep(1.,20.,uHump.w)*smoothstep(60.,170.,dist)*(1.-hk)*(.55+.45*fold0));}
   float fw=furrow(q);col=mix(col,uMistCol*.74+uMistGlow*.22,smoothstep(.25,.9,fw)*.75);col+=(uSunCol*.22+.06)*smoothstep(.02,.16,fw)*(1.-smoothstep(.18,.42,fw))*(.5+nl);col+=uMistGlow*smoothstep(8.,-16.,vH)*.20;
   col*=mix(vec3(1.),vec3(.52,.62,.80),gliderShade(vW));
-  float ed=mistR(q+(texture2D(uNoise,q*.006).rg-.5)*120.);
-  al=thick*ed*${lvl ? 'smoothstep(-3.,13.,vH)*.5' : '.97'}*smoothstep(${lvl ? '30.,130.' : '6.,60.'},dist);
   // a small clearing between the eye and the craft, so you never lose sight of yourself
   {vec3 cp=uPlayer-cameraPosition;float cl=length(cp);if(cl<45.&&dist<cl+16.)al*=mix(mix(.28,1.,smoothstep(cl+2.,cl+16.,dist)),1.,smoothstep(2.5,9.,length(cross(cp,v))));}`
   });

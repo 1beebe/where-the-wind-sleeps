@@ -146,7 +146,7 @@ const TREES = treeSet(0), TREES1 = treeSet(1), TREES2 = treeSet(2), treeCells = 
   }
   ISLES.forEach(([ix, iz, ir], n) => { for (let i = 0; i < 13; i++) { const a = r() * TAU, d = ir * (.06 + .46 * Math.sqrt(r())), x = ix + Math.cos(a) * d, z = iz + Math.sin(a) * d, h = heightAt(x, z); if (h < 3) continue; const t = i === 0 ? 1 : i % 3 ? 0 : 2, s = .55 + r() * .75, k = `${t}|isle${n}`; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(M4(x, h - .5, z, s, s * 1.05, s, 0, r() * TAU, 0)); stampShadow(x, z, 6 * s, .5); } });
   { const x = OPEN[0][0] - 62, z = OPEN[0][1] - 40, h = heightAt(x, z); cells.set('0|open|0', [M4(x, h - .8, z, 3.1, 2.7, 3.1, 0, 1.1, 0)]); stampShadow(x, z, 24, .5); } // the one tree everybody steers by
-  for (const [k, a] of cells) { const t = +k.split('|')[0], im = new THREE.InstancedMesh(TREES[t], leafMat, a.length); a.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); scene.add(im); treeCells.push({ im, t, c: im.boundingSphere.center, r: im.boundingSphere.radius }); }
+  for (const [k, a] of cells) { const t = +k.split('|')[0], im = new THREE.InstancedMesh(TREES[t], leafMat, a.length); a.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); im.matrixAutoUpdate = false; scene.add(im); treeCells.push({ im, t, c: im.boundingSphere.center, r: im.boundingSphere.radius }); }
 }
 function updateTrees(q) { for (const o of treeCells) { const d = (o.c.distanceTo(camera.position) - o.r) / q; o.im.geometry = (d < 25 ? TREES2 : d < 270 ? TREES1 : TREES)[o.t]; } }
 /* reedspires: hollow reeds as tall as cathedrals */
@@ -176,7 +176,7 @@ const SPIRES = [], REEDS = { im: null, L: [], a: null };
   for (let k = 0, i0 = 0; k < 8; k++) {
     const own = wedge.filter(w => w[0] === k), n = own.length; if (!n) continue; const g = new THREE.BufferGeometry(); g.setIndex(sg.index); for (const a in sg.attributes) g.setAttribute(a, sg.attributes[a]);
     const at = new THREE.InstancedBufferAttribute(REEDS.a.subarray(i0 * 4, (i0 + n) * 4), 4); at.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aBend', at); REEDS.at.push(at); i0 += n;
-    const im = new THREE.InstancedMesh(g, reedMat, n); own.forEach((w, i) => im.setMatrixAt(i, ms[w[1]])); im.computeBoundingSphere(); im.boundingSphere.radius += 40; scene.add(im); REEDS.im.push(im);
+    const im = new THREE.InstancedMesh(g, reedMat, n); own.forEach((w, i) => im.setMatrixAt(i, ms[w[1]])); im.computeBoundingSphere(); im.boundingSphere.radius += 40; im.matrixAutoUpdate = false; scene.add(im); REEDS.im.push(im);
   }
 }
 /* great stone arches over the canyon */
@@ -211,5 +211,5 @@ const ARCHES = [];
   for (let t = 0; t < 26000 && P.length < 620; t++) { const x = (r() - .5) * 2200, z = (r() - .5) * 2200, h = heightAt(x, z); if (h > -.9 || h < -4.5 || noise(x * .021 + 9, z * .021) < .12 || Math.hypot(x - 130, z - 720) < 230) continue; for (let q = 0; q < 3 && P.length < 620; q++) { const X = x + (r() - .5) * 26, Z = z + (r() - .5) * 26; if (heightAt(X, Z) > -.7) continue; const s = .7 + r() * .9; P.push(M4(X, .05, Z, s, s, s, 0, r() * TAU, 0)); } }
   const pg = g.build(), pm = objMat({ side: 2, bump: '.25', v1: 'wp.y+=sin(uTime*1.1+wp.x*.2+wp.z*.17)*.10;' }), beds = new Map(); // by stretch of water, so only the rafts in view are drawn
   for (const m of P) { const k = Math.floor(m.elements[12] / 320) + '|' + Math.floor(m.elements[14] / 320); if (!beds.has(k)) beds.set(k, []); beds.get(k).push(m); }
-  for (const a of beds.values()) { const im = new THREE.InstancedMesh(pg, pm, a.length); a.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); im.boundingSphere.radius += 1; im.renderOrder = 2; scene.add(im); }
+  for (const a of beds.values()) { const im = new THREE.InstancedMesh(pg, pm, a.length); a.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); im.boundingSphere.radius += 1; im.renderOrder = 2; im.matrixAutoUpdate = false; scene.add(im); }
 }
