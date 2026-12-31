@@ -16,7 +16,8 @@ swap(r"https://fonts\.googleapis\.com/css2\?[^\"]+", "./fonts/fonts.css")
 desc = re.search(r'<meta name="claude:search" content="([^"]*)">', s)
 if desc:
     s = s.replace(desc[0], f'<meta name="description" content="{desc[1]}">\n<meta name="theme-color" content="#e9b98d">')
-left = re.findall(r"(?:src|href)=\"https?://[^\"]+|\"https?://[^\"]+\.js", s)
+# a link a player can click loads nothing by itself, so <a> tags are left out of this check
+left = re.findall(r"(?:src|href)=\"https?://[^\"]+|\"https?://[^\"]+\.js", re.sub(r"<a\s[^>]*>", "", s))
 if left:
     sys.exit(f"The page still loads from other sites: {left}. Nothing was written.")
 open(sys.argv[2], "w", encoding="utf-8").write(s)

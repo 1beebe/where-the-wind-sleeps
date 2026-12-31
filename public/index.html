@@ -39,6 +39,13 @@ h1 svg{position:absolute;left:0;top:0;width:4.1em;height:3em;overflow:visible;po
 .big{background:var(--coral);color:#fff8ea;font-weight:700;font-size:20px;padding:14px 30px 15px;border-radius:40px 14px 40px 14px;box-shadow:0 8px 26px rgba(80,30,20,.32);transition:transform .2s}
 .big:hover{transform:translateY(-2px)}.big.alt{background:var(--ink)}
 .row small{font-size:15px;opacity:.95;flex-basis:100%}
+.link{font-size:15px;font-weight:500;min-height:44px;padding:0 4px;margin:-8px 0 -8px -4px;text-decoration:underline;text-decoration-color:rgba(255,243,220,.5);text-underline-offset:4px}
+/* a page about the person who made it */
+#about{width:min(90vw,480px);max-height:88vh;margin:auto;overflow:auto;border:0;padding:26px 26px 24px;border-radius:30px 11px 30px 11px;background:linear-gradient(180deg,#f6e6c4,#ead3a4);color:#3a2a1c;box-shadow:0 18px 50px rgba(16,32,28,.4);font-size:18px;line-height:1.45}
+#about::backdrop{background:rgba(12,38,44,.5)}
+#about h2{outline:0;margin:0 0 12px;font:400 clamp(30px,6vw,40px)/1.05 var(--title)}#about p{margin:0 0 14px;text-wrap:pretty}
+#about .row{margin-top:20px}#about a{color:#7a3d1a;font-weight:700;text-underline-offset:4px;padding:12px 4px}#about a:focus-visible{outline:3px solid #8a4a22;outline-offset:1px}
+#about button{background:#3a2a1c;color:#f6e6c4;font-weight:700;padding:11px 22px 12px;border-radius:26px 9px 26px 9px}
 #load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:linear-gradient(#5f9fa8,#f3c595 62%,#e39a77);transition:opacity 1.2s;pointer-events:none;opacity:0;padding:24px;z-index:5}
 .loading #load{opacity:1}#load b{font:400 clamp(38px,8vw,64px)/1 var(--title)}#load span{margin-top:14px}
 /* words */
@@ -166,6 +173,7 @@ body:has(.act button.on) #endNote{opacity:0;pointer-events:none}
 <button type="button" id="pic"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4Z"/><circle cx="12" cy="13" r="3.4"/></svg><span>Photo mode</span></button>
 <button type="button" id="snd2" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9Z"/><path class="wv" d="M16 9a4 4 0 0 1 0 6"/></svg><span>Sound</span></button>
 <button type="button" id="replayL"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 5v5h5"/></svg><span>Replay First Flight</span></button>
+<button type="button" id="aboutS"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.01"/></svg><span>About this game</span></button>
 <button type="button" id="noteOpen"><svg viewBox="0 0 24 24"><path d="M5 6h14v10H8l-3 3Z"/></svg><span>Leave feedback</span></button>
 </div>
 <div id="noteForm">
@@ -190,7 +198,15 @@ body:has(.act button.on) #endNote{opacity:0;pointer-events:none}
 </section>
 <section id="start" class="ui"><h1 aria-label="Where the Wind Sleeps"><b class="w1" aria-hidden="true"><i style="--i:0">W</i><i style="--i:1">h</i><i style="--i:2">e</i><i style="--i:3">r</i><i style="--i:4">e</i> <i style="--i:6">t</i><i style="--i:7">h</i><i style="--i:8">e</i></b><b class="w2" aria-hidden="true"><i style="--i:5">W</i><i style="--i:6">i</i><i style="--i:7">n</i><i style="--i:8">d</i></b><b class="w3" aria-hidden="true"><i style="--i:10;--y:0em;--r:0deg">S</i><i style="--i:11;--y:0.01em;--r:1deg">l</i><i style="--i:12;--y:0.025em;--r:2deg">e</i><i style="--i:13;--y:0.045em;--r:3deg">e</i><i style="--i:14;--y:0.07em;--r:5deg">p</i><i style="--i:15;--y:0.1em;--r:8deg">s</i></b>
 <svg viewBox="0 0 410 300" aria-hidden="true"><path id="thr" pathLength="1" d="M-60 172C-20 150 14 196 52 190C96 183 74 128 42 146C12 164 40 236 98 262C168 292 262 282 330 268C372 259 392 236 376 222C362 210 346 230 362 246C376 260 400 262 420 254"/><path id="ndl" d="M418 257.500L468 236.500C473 234.600 475 238.600 470.500 240.600L419.500 259.500ZM460 240.700L467 237.800"/></svg></h1>
-<div><p class="soft">A valley has lost its wind.</p><div class="row"><button id="go" class="big">Take flight</button><button id="cont" class="big alt" hidden>Continue your flight</button><small class="soft">You can’t crash. You can’t lose.</small></div></div></section>
+<div><p class="soft">A valley has lost its wind.</p><div class="row"><button id="go" class="big">Take flight</button><button id="cont" class="big alt" hidden>Continue your flight</button><small class="soft">You can’t crash. You can’t lose.</small><button type="button" id="aboutT" class="link soft">About this game</button></div></div></section>
+<dialog id="about" aria-labelledby="aboutH">
+<h2 id="aboutH" tabindex="-1" autofocus>About this game</h2>
+<p>I’m Ligaya Beebe. I run L. Beebe, LLC, where I help <span style="white-space:nowrap">non-technical</span> teams learn to use AI.</p>
+<p>I kept seeing beautiful worlds that people were building with AI, and I loved the world building. I wanted to gather up that inspiration and try my hand at making something cool of my own.</p>
+<p>This valley is what came of it, made with AI over Christmas 2026.</p>
+<p>The main artistic influence is Studio Ghibli, especially <i>Nausicaä of the Valley of the Wind</i> and <i>Porco Rosso</i>. The world, characters and music here are original, and the game isn’t affiliated with the studio.</p>
+<div class="row"><button type="button" id="aboutX">Close</button><a href="https://lbeebe.com/" target="_blank" rel="noopener">Visit lbeebe.com</a></div>
+</dialog>
 <div id="load"><b>Where the Wind Sleeps</b><span id="loadS">Growing the valley…</span></div>
 <script>if(matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1)document.body.classList.add('touch');addEventListener('error',function(e){var l=document.getElementById('loadS');if(document.body.classList.contains('loading')&&l)l.textContent='This device could not draw the valley. Try Chrome or Safari on a newer phone or a computer.'},true)</script>
 <script type="module">
@@ -3303,6 +3319,7 @@ const body = document.body; let paused = false, letGo = () => { };
   // a Mac never says that a key was let go while Command is down, as when taking a screenshot, and the lost key would go on steering against the next one
   addEventListener('keyup', e => { if (e.key === 'Meta') { keys.clear(); mix(); } });
   addEventListener('keydown', e => {
+    if ($('about').open) return; // Escape closes that page and nothing behind it
     if (e.metaKey || e.key === 'Meta') { if (keys.size) { keys.clear(); mix(); } return; }
     if (e.code === 'ControlLeft' || e.code === 'ControlRight') return;
     if (e.target && e.target.closest && e.target.closest('textarea, input, [contenteditable]')) return;
@@ -3397,6 +3414,9 @@ function pause(v) {
   if (v === paused || (v && /title|loading/.test(body.className))) return; paused = v; body.classList.toggle('paused', v); sound.pause(v); letGo(); last = performance.now();
   if (v) { save(); renderJournal(); showTab(true); track('journal_open'); $('restP').textContent = STAGES[S.stage] && S.stage !== 'launch' && load() ? 'You can close this and carry on from here later, on this device.' : ''; $('onB').focus({ preventScroll: true }); } else document.activeElement?.blur();
 }
+// the page about who made this, from the title or from the journal's settings
+$('aboutT').onclick = $('aboutS').onclick = () => $('about').showModal();
+$('aboutX').onclick = () => $('about').close(); $('about').onclick = e => { if (e.target !== $('about')) return; const r = $('about').getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $('about').close(); };
 $('pause').onclick = () => pause(true); $('onB').onclick = () => pause(false);
 $('skip').onclick = () => { if (cine && (cine.skip || cine.btn)) { sayQ = []; sayT = .3; endCine(); } };
 $('noteach').onclick = () => { if (document.body.classList.contains('learning') || S.stage === 'launch') { L.skipped = true; track('first_flight_skip', { step: LESSON[L.i] ? LESSON[L.i].k : L.i }); finishLesson(); } $('noteach').blur(); };

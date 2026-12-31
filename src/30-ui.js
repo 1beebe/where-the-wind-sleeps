@@ -16,6 +16,7 @@ const body = document.body; let paused = false, letGo = () => { };
   // a Mac never says that a key was let go while Command is down, as when taking a screenshot, and the lost key would go on steering against the next one
   addEventListener('keyup', e => { if (e.key === 'Meta') { keys.clear(); mix(); } });
   addEventListener('keydown', e => {
+    if ($('about').open) return; // Escape closes that page and nothing behind it
     if (e.metaKey || e.key === 'Meta') { if (keys.size) { keys.clear(); mix(); } return; }
     if (e.code === 'ControlLeft' || e.code === 'ControlRight') return;
     if (e.target && e.target.closest && e.target.closest('textarea, input, [contenteditable]')) return;
@@ -110,6 +111,9 @@ function pause(v) {
   if (v === paused || (v && /title|loading/.test(body.className))) return; paused = v; body.classList.toggle('paused', v); sound.pause(v); letGo(); last = performance.now();
   if (v) { save(); renderJournal(); showTab(true); track('journal_open'); $('restP').textContent = STAGES[S.stage] && S.stage !== 'launch' && load() ? 'You can close this and carry on from here later, on this device.' : ''; $('onB').focus({ preventScroll: true }); } else document.activeElement?.blur();
 }
+// the page about who made this, from the title or from the journal's settings
+$('aboutT').onclick = $('aboutS').onclick = () => $('about').showModal();
+$('aboutX').onclick = () => $('about').close(); $('about').onclick = e => { if (e.target !== $('about')) return; const r = $('about').getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $('about').close(); };
 $('pause').onclick = () => pause(true); $('onB').onclick = () => pause(false);
 $('skip').onclick = () => { if (cine && (cine.skip || cine.btn)) { sayQ = []; sayT = .3; endCine(); } };
 $('noteach').onclick = () => { if (document.body.classList.contains('learning') || S.stage === 'launch') { L.skipped = true; track('first_flight_skip', { step: LESSON[L.i] ? LESSON[L.i].k : L.i }); finishLesson(); } $('noteach').blur(); };
