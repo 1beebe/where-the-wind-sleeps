@@ -146,7 +146,7 @@ const terrainMat = mat({
  vec3 dry=mix(vec3(.78,.73,.60),vec3(.69,.665,.57),t1.r*1.5-.25);dry=mix(dry,vec3(.84,.785,.65),smoothstep(.5,.7,t2.r)*.4);
  vec3 lush=mix(vec3(.20,.40,.36),vec3(.38,.55,.36),smoothstep(.32,.68,t1.g));lush=mix(lush,vec3(.56,.65,.42),smoothstep(.52,.72,t2.r)*.4);
  lush=mix(lush,vec3(.80,.66,.58),smoothstep(.60,.70,t1.b)*.2*smoothstep(.4,.6,t2.b));
- vec3 g=mix(dry,lush,b);g*=1.+(t3.r-.5)*.14*near+(t3.b-.5)*.10*near;
+ lush=mix(vec3(dot(lush,vec3(.36))),lush,.86);vec3 g=mix(dry,lush,b);if(rk<.99&&dist<1100.){float sp=sweepAt(vW.xz);g*=mix(vec3(1.),mix(vec3(.92,.92,.95),vec3(1.24,1.12,.96),sp),smoothstep(1100.,500.,dist));}g*=1.+(t3.r-.5)*.14*near+(t3.b-.5)*.10*near;
  ${LITE ? '' : `if(near>0.){float brush=texture2D(uNoise,vec2(suv.x*.07+t2.r*.04,suv.y*.28)).g;g*=1.+(brush-.5)*.20*near;
  float blades=texture2D(uNoise,vec2(suv.x*.42,suv.y*.09+t3.g*.08)).r;g*=1.+(blades-.5)*.12*near2;}`}
  vec3 rc0=rockCol(vW,t1.r);rc0=mix(rc0,mix(vec3(.58,.56,.59),vec3(.78,.55,.46),smoothstep(-330.,-520.,vW.x)*smoothstep(480.,300.,abs(vW.z))),smoothstep(450.,1300.,dist)*.65);vec3 rc=rc0*(1.+(t2.b-.5)*.45);rc=mix(rc,rc*vec3(.84,.95,.88)+vec3(-.01,.04,.02),b*.35);

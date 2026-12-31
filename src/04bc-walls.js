@@ -10,5 +10,5 @@
       const end = run < 2 ? .55 : 1, F = M4(X, (h0 + h1) / 2, Z, 1, 1, 1, 0, -Math.atan2(dz, dx), Math.atan2(h1 - h0, l)); g.tag(TY.stone, r()).box(F, 0, .35 * end, 0, l + .5, 1.9 * end, .95, stone[(r() * 3) | 0]);
     }
   });
-  const m = new THREE.Mesh(g.build(), archMat); m.frustumCulled = false; scene.add(m);
+  const m = new THREE.Mesh(g.build(), archOf({ fill: '.55' })); m.frustumCulled = false; scene.add(m);
 }

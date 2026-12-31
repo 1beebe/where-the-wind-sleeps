@@ -82,6 +82,8 @@ float cloudShade(vec2 p){float n=textureLod(uNoise,p*.00060+uTime*.0014+vec2(.45
 float landShade(float s){return smoothstep(.20,.72,s);}
 // where the country is kept open for sailing, the ground cover stays low as well
 float openAt(vec2 p){return max(smoothstep(205.,140.,length(p-vec2(-318.,545.))),smoothstep(120.,80.,length(p-vec2(335.,445.))));}
+// the lie of the grass: long broad sweeps, taller and paler, with short plain green between them
+float sweepAt(vec2 p){return smoothstep(.40,.60,textureLod(uNoise,vec2(dot(p,vec2(.83,.55))*.0021,dot(p,vec2(-.55,.83))*.0074)+.21,1.5).g);}
 float pathOn(vec2 p){return texture2D(uPath,p/SIZE+.5).r;}
 float bloomAt(vec2 p){return texture2D(uMask,p/SIZE+.5).r;}
 // the light and love you have spread, as pools of color lying on the land. Only seen at night

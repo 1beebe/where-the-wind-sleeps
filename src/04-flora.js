@@ -1,13 +1,13 @@
 /* ===== grass and flowers that travel with you, trees that stay ===== */
 const GRASS_VS = (L, far) => `
- attribute vec4 iO;varying float vT;varying float vB;varying vec3 vC;varying float vS;`;
-function patch(geo, count, L, body, frag, seed, size, rush) { // rush: smears along the line of flight when you pass close and fast
+ attribute vec4 iO;varying float vT;varying float vB;varying vec3 vC;varying float vS;varying vec3 vG;`;
+function patch(geo, count, L, body, frag, seed, size, rush, gather = '', ink = .22) { // rush: smears along the line of flight when you pass close and fast
   const r = rng(seed), g = new THREE.InstancedBufferGeometry(); g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]);
   const o = new Float32Array(count * 4); for (let i = 0; i < count; i++) { o[i * 4] = r() * L; o[i * 4 + 1] = r() * L; o[i * 4 + 2] = r(); o[i * 4 + 3] = r(); }
   g.setAttribute('iO', new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = count;
   const m = mat({
-    side: 2, vd: 'precision highp sampler2DShadow;uniform sampler2DShadow uSunMap;uniform mat4 uSunM;uniform float uSunOn;\n' + GRASS_VS(), fd: 'varying float vT;varying float vB;varying vec3 vC;varying float vS;',
-    v1: `vec2 q=iO.xy+floor((uFocus.xz-iO.xy)/${L.toFixed(1)}+.5)*${L.toFixed(1)};float h=hTex(q);vec4 bk=bake(q);
+    side: 2, vd: 'precision highp sampler2DShadow;uniform sampler2DShadow uSunMap;uniform mat4 uSunM;uniform float uSunOn;\n' + GRASS_VS(), fd: 'varying float vT;varying float vB;varying vec3 vC;varying float vS;varying vec3 vG;',
+    v1: `vec2 q=iO.xy+floor((uFocus.xz-iO.xy)/${L.toFixed(1)}+.5)*${L.toFixed(1)};${gather}float h=hTex(q);vec4 bk=bake(q);
  float ny2=1.-dot(bk.rg*2.-1.,bk.rg*2.-1.);vec4 tn=texture2D(uNoise,q*.023);
  float bl=smoothstep(.12,.62,bloomAt(q)+(tn.r-.5)*.5);vB=bl;vS=min(landShade(bk.b),cloudShade(q));
  // blades stand in the same tower shadow as the ground under them, or the shadow fills with bright flecks
@@ -20,7 +20,7 @@ function patch(geo, count, L, body, frag, seed, size, rush) { // rush: smears al
  vec2 pd=q-uPlayer.xz;float pl=length(pd);float push=smoothstep(26.,2.,pl)*smoothstep(24.,4.,uPlayer.y-h)*(1.-uMow);{float wa=smoothstep(205.,150.,length(q-vec2(-590.,-385.)));bl=mix(bl,.62,wa);vB=bl;vS*=mix(1.,.34,wa);}vS*=1.-.75*gliderShade(vec3(q.x,h+.3,q.y));float pu=pulseAt(q);vS+=pu*.9;bend+=pu*1.1;
  lp.xz+=(wd*bend*1.3+normalize(pd+.001)*push*2.1)*lp.y*lp.y*${size};lp.y*=1.-push*.45;
  float cn=distance(vec3(q.x,h+1.,q.y),cameraPosition);lp*=smoothstep(${rush ? '5.,15.' : '4.,16.'},cn);${rush ? 'vec2 rd=normalize(uPlayer.xz-cameraPosition.xz+.001);lp.xz+=rd*dot(lp.xz,rd)*smoothstep(60.,12.,cn)*smoothstep(26.,64.,uSpeed)*2.2;' : ''}wp=vec3(q.x,h-.1,q.y)+lp;wn=normalize(vec3(bk.r*2.-1.,1.4,bk.g*2.-1.));`,
-    f: frag + 'al=.22;'
+    f: frag + `al=${ink};`
   });
   const ms = new THREE.Mesh(g, m); ms.frustumCulled = false; scene.add(ms); ms.userData.max = count; return ms;
 }
@@ -30,19 +30,25 @@ const tuft = (() => { // five blades
   for (let q = 0; q < p.length; q++) n.push(q % 3 == 1 ? 1 : 0);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(i); return g;
 })();
-const grassFrag = `vec3 tip=mix(vec3(.83,.78,.62),mix(vec3(.45,.61,.42),vec3(.62,.71,.48),vC.x),vB);vec3 rt=mix(vec3(.73,.69,.57),vec3(.24,.43,.37),vB);
- vec3 c=mix(rt,tip,vT);col=lit(c,n,vS);float bk=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),2.5);col+=c*uSunCol*bk*.75*vT*vS;if(uNight>.01)col+=vec3(.09,.25,.23)*vB*vT*vT*uNight*(.22+.8*smoothstep(.42,.66,texture2D(uNoise,vW.xz*.011+uTime*.006).r));`;
-const grassNear = patch(tuft, 9000, 190, `float s=ok*mix(1.,smoothstep(30.,46.,length(q-uMowAt)),uMow)*(1.0+iO.w*1.3)*mix(.75,1.25,bl)*step(.25,tn.g+iO.w*.4);lp*=vec3(1.5,1.25,1.5)*s;vT=clamp(p.y*1.1,0.,1.);vC=vec3(smoothstep(.45,.65,tn.r));`, grassFrag, 11, '.22');
-const grassFar = patch(tuft, 9000, 560, `float s=ok*mix(1.,smoothstep(44.,80.,length(q-uMowAt)),uMow)*(1.6+iO.w*1.6)*mix(.7,1.2,bl)*step(.35,tn.g+iO.w*.4);lp*=vec3(3.2,1.35,3.2)*s;vT=clamp(p.y*1.1,0.,1.);vC=vec3(smoothstep(.45,.65,tn.r));`, grassFrag, 12, '.12');
-const grassRest = patch(tuft, isTouch ? 6000 : 9000, 84, `float s=ok*uMow*(.42+iO.w*.5)*smoothstep(60.,40.,length(q-uMowAt))*mix(.75,1.15,bl);lp*=vec3(1.05,1.15,1.05)*s;vT=clamp(p.y*1.1,0.,1.);vC=vec3(smoothstep(.45,.65,tn.r));`, grassFrag, 13, '.30'); grassRest.visible = false;
+// grass wears the color of the ground it grows from and only its tips catch more light, so a hillside reads as one broad shape
+const groundCol = `{vec4 g1=texture2D(uNoise,q*.0045);vec3 dy=mix(vec3(.78,.73,.60),vec3(.69,.665,.57),g1.r*1.5-.25);dy=mix(dy,vec3(.84,.785,.65),smoothstep(.5,.7,tn.r)*.4);
+ vec3 lu=mix(vec3(.20,.40,.36),vec3(.38,.55,.36),smoothstep(.32,.68,g1.g));lu=mix(lu,vec3(.56,.65,.42),smoothstep(.52,.72,tn.r)*.4);lu=mix(lu,vec3(.80,.66,.58),smoothstep(.60,.70,g1.b)*.2*smoothstep(.4,.6,tn.b));lu=mix(vec3(dot(lu,vec3(.36))),lu,.86);vG=mix(dy,lu,bl);}`;
+const grassFrag = `softEdge=.08;n=normalize(n);vec3 c=vG*mix(vec3(.97),mix(vec3(1.10,1.08,1.02),vec3(1.42,1.26,1.02),vC.x),vT);
+ col=lit(c,n,vS);float bk=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),2.5);col+=c*uSunCol*bk*.38*vT*vS;if(uNight>.01)col+=mix(vec3(.05,.15,.14),vec3(.08,.22,.20),vT*vT)*vB*uNight*(.22+.8*smoothstep(.42,.66,texture2D(uNoise,vW.xz*.011+uTime*.006).r));`;
+const lie = k => `lp.xz+=vec2(.83,.55)*lp.y*${k};vT=clamp(p.y*1.1,0.,1.);${groundCol}`;
+const grassNear = patch(tuft, isTouch ? 7500 : 9000, 190, `float sw=sweepAt(q);float s=ok*mix(1.,smoothstep(30.,46.,length(q-uMowAt)),uMow)*(.9+iO.w*.7)*mix(.75,1.15,bl)*smoothstep(.10,.55,sw+(iO.z-.5)*.25);lp*=vec3(1.25,1.1,1.25)*s;vC=vec3(sw);${lie('.55')}`, grassFrag, 11, '.22', false, '', .05);
+const grassFar = patch(tuft, isTouch ? 7000 : 9000, 560, `float sw=sweepAt(q);float s=ok*mix(1.,smoothstep(44.,80.,length(q-uMowAt)),uMow)*(1.3+iO.w*.8)*mix(.7,1.1,bl)*smoothstep(.25,.65,sw+(iO.z-.5)*.2)*smoothstep(50.,95.,d);lp*=vec3(2.6,1.05,2.6)*s;vC=vec3(sw);${lie('.7')}`, grassFrag, 12, '.12', false, '', .05);
+const grassRest = patch(tuft, isTouch ? 6000 : 9000, 84, `float s=ok*uMow*(.42+iO.w*.5)*smoothstep(60.,40.,length(q-uMowAt))*mix(.75,1.15,bl);lp*=vec3(1.05,1.15,1.05)*s;vC=vec3(sweepAt(q));${lie('.2')}`, grassFrag, 13, '.30', false, '', .12); grassRest.visible = false;
 const blossom = (() => { // stem and a cupped ring of petals
   const g = new GB(); const st = new THREE.CylinderGeometry(.03, .04, 1, 3, 1).translate(0, .5, 0); g.add(st, null, new V3(0, 0, 0));
   const pt = new THREE.BufferGeometry(); const p = [], ix = []; for (let k = 0; k < 6; k++) { const a = k / 6 * TAU, b = a + .52, c = a - .52, q = p.length / 3; p.push(0, .96, 0, Math.cos(c) * .3, 1.08, Math.sin(c) * .3, Math.cos(b) * .3, 1.08, Math.sin(b) * .3, Math.cos(a) * .52, 1.2, Math.sin(a) * .52); ix.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } pt.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); pt.setIndex(ix); pt.computeVertexNormals();
   g.add(pt, null, new V3(1, 0, 0), [0, 0], (x, y, z) => ({ c: new V3(1, Math.hypot(x, z) * 1.9, 0) })); return g.build();
 })();
 // flowers come up in drifts of one color with plain grass between them, never as confetti
-const flowers = patch(blossom, 4000, 330, `float gr=smoothstep(.35+iO.w*.4,.75+iO.w*.4,bl);gr=gr*(1.+.6*sin(gr*3.14159))*smoothstep(150.,205.,length(q-vec2(-590.,-385.)));float s=ok*gr*smoothstep(.470,.540,texture2D(uNoise,q*.0085+.37).b)*(1.18+iO.w*1.36)*(1.-openAt(q)*step(.4,iO.z))*mix(1.,mix(.36,1.,smoothstep(25.,60.,length(q-uMowAt))),uMow);lp*=vec3(s,s*1.22,s);vT=aC.x;float hu=fract(texture2D(uNoise,q*.0021+.7).g*3.);vC=hu<.3?vec3(.94,.48,.42):hu<.55?vec3(.96,.80,.42):hu<.8?vec3(.98,.93,.88):vec3(.64,.56,.86);vC=mix(vC*1.0,vec3(1.,.95,.7),(1.-aC.y)*.7*aC.x);`,
-  `vec3 c=mix(vec3(.25,.5,.3),vC,vT);col=lit(c,n,vS)+c*.16;float bk=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),2.5);col+=c*uSunCol*bk*.5;`, 21, '.12', true);
+// each square of land may hold one drift: its flowers are drawn in toward a middle, dense there and loose at the rim, all of one color
+const flowers = patch(blossom, 4000, 330, `float gr=smoothstep(.35,.80,bl)*smoothstep(150.,205.,length(q-vec2(-590.,-385.)));float s=ok*gr*dk*(1.25+iO.w*1.15)*(1.-.75*openAt(q)*step(.5,iO.z))*mix(1.,mix(.36,1.,smoothstep(25.,60.,length(q-uMowAt))),uMow);lp*=vec3(s,s*1.15,s);vT=aC.x;float hu=dh.x;vC=hu<.3?vec3(.94,.48,.42):hu<.55?vec3(.96,.80,.42):hu<.8?vec3(.98,.93,.88):vec3(.64,.56,.86);vC=mix(vC*1.0,vec3(1.,.95,.7),(1.-aC.y)*.7*aC.x);`,
+  `vec3 c=mix(vec3(.25,.5,.3),vC,vT);col=lit(c,n,vS)+c*.16;float bk=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),2.5);col+=c*uSunCol*bk*.5;`, 21, '.12', true,
+  `vec2 dc=floor(q/55.),dh=fract(sin(vec2(dot(dc,vec2(12.9,78.2)),dot(dc,vec2(39.3,11.1))))*4375.5);vec2 dq=q-(dc+.5)*55.;float da=dh.y*3.14,dl=length(dq)/27.5;dq=vec2(cos(da)*dq.x-sin(da)*dq.y,sin(da)*dq.x+cos(da)*dq.y)*mix(.20,.50,min(dl,1.))*vec2(1.5,.60);q=(dc+.5)*55.+(dh-.5)*16.+dq+(texture2D(uNoise,q*.02).rg-.5)*14.;vec2 dw=abs(iO.xy+floor((uFocus.xz-iO.xy)/330.+.5)*330.-uFocus.xz);float dk=smoothstep(163.,125.,max(dw.x,dw.y))*step(.36,fract(dh.x*7.+dh.y*3.))*smoothstep(1.35,.7,dl);`, .14);
 flowers.material.vertexShader = flowers.material.vertexShader.replace('varying vec3 vC;', 'varying vec3 vC;attribute vec3 aC;');
 
 /* sprays of big two-tone leaves on dark stems, close to you */
@@ -53,7 +59,7 @@ const spray = (() => {
     const s = new THREE.BufferGeometry(), sp = []; for (let i = 0; i < 3; i++) { const p = at(i / 3), q = at((i + 1) / 3); sp.push(p[0] - dz * .02, p[1], p[2] + dx * .02, p[0] + dz * .02, p[1], p[2] - dx * .02, ...q); } s.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); s.setIndex([0, 1, 2, 3, 4, 5, 6, 7, 8]); s.computeVertexNormals(); g.add(s, null, new V3(0, 0, 0)); }
   return g.build();
 })();
-const sprays = patch(spray, isTouch ? 300 : 420, 150, `float s=ok*(1.-openAt(q))*smoothstep(.3,.6,bl)*smoothstep(.46,.60,tn.r+iO.w*.12)*mix(1.,smoothstep(16.,30.,length(q-uMowAt)),uMow)*(2.8+iO.w*2.6);lp*=s;vT=aC.x;vC=vec3(aC.y,aC.z,iO.z);`,
+const sprays = patch(spray, isTouch ? 150 : 210, 150, `float s=ok*(1.-openAt(q))*smoothstep(.3,.6,bl)*smoothstep(.54,.64,tn.r+iO.w*.10)*mix(1.,smoothstep(16.,30.,length(q-uMowAt)),uMow)*(2.8+iO.w*2.6);lp*=s;vT=aC.x;vC=vec3(aC.y,aC.z,iO.z);`,
   `float t=vC.y*.6+vC.z*.5;vec3 hi=mix(vec3(.20,.40,.34),mix(vec3(.36,.55,.34),vec3(.50,.64,.36),step(.72,t)),step(.34,t));vec3 c=mix(hi*vec3(.62,.74,.86),hi,step(.5,vC.x));c=mix(INK*1.3,c,step(.5,vT));col=lit(c,normalize(n+uSun),vS);`, 31, '.12');
 sprays.material.vertexShader = sprays.material.vertexShader.replace('varying vec3 vC;', 'varying vec3 vC;attribute vec3 aC;');
 
