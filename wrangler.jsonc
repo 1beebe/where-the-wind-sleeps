@@ -1,18 +1,18 @@
 {
   // Static game files live in public/. The Worker handles /api/event and /api/feedback.
   "$schema": "https://unpkg.com/wrangler@latest/config-schema.json",
-  "name": "wind",
+  "name": "where-the-wind-sleeps-copy",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./public", "binding": "ASSETS" },
   "d1_databases": [
-    { "binding": "DB", "database_name": "wind-telemetry", "database_id": "87b2b295-9cf0-4bdf-b1db-30afebfcd285" }
+    { "binding": "DB", "database_name": "wind-telemetry", "database_id": "YOUR-D1-DATABASE-ID" }
   ],
   // Per visitor, per minute. Counts are kept separately in each Cloudflare location.
   "ratelimits": [
     { "name": "EVENT_LIMIT", "namespace_id": "760141", "simple": { "limit": 120, "period": 60 } },
     { "name": "NOTE_LIMIT", "namespace_id": "760142", "simple": { "limit": 6, "period": 60 } }
   ],
-  "routes": [{ "pattern": "wind.lbeebe.com", "custom_domain": true }],
+  // No address here on purpose: the live site is published from another repository.
   "previews": {}
 }
