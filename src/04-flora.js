@@ -41,7 +41,7 @@ const blossom = (() => { // stem and a cupped ring of petals
   g.add(pt, null, new V3(1, 0, 0), [0, 0], (x, y, z) => ({ c: new V3(1, Math.hypot(x, z) * 1.9, 0) })); return g.build();
 })();
 // flowers come up in drifts of one color with plain grass between them, never as confetti
-const flowers = patch(blossom, 2600, 330, `float gr=smoothstep(.35+iO.w*.4,.75+iO.w*.4,bl);gr=gr*(1.+.6*sin(gr*3.14159))*smoothstep(150.,205.,length(q-vec2(-590.,-385.)));float s=ok*gr*smoothstep(.50,.57,texture2D(uNoise,q*.0085+.37).b)*(1.1+iO.w*1.3)*(1.-openAt(q)*step(.4,iO.z))*mix(1.,mix(.36,1.,smoothstep(25.,60.,length(q-uMowAt))),uMow);lp*=s;vT=aC.x;float hu=fract(texture2D(uNoise,q*.0021+.7).g*3.);vC=hu<.3?vec3(.94,.48,.42):hu<.55?vec3(.96,.80,.42):hu<.8?vec3(.98,.93,.88):vec3(.64,.56,.86);vC=mix(vC*1.0,vec3(1.,.95,.7),(1.-aC.y)*.7*aC.x);`,
+const flowers = patch(blossom, 4000, 330, `float gr=smoothstep(.35+iO.w*.4,.75+iO.w*.4,bl);gr=gr*(1.+.6*sin(gr*3.14159))*smoothstep(150.,205.,length(q-vec2(-590.,-385.)));float s=ok*gr*smoothstep(.470,.540,texture2D(uNoise,q*.0085+.37).b)*(1.18+iO.w*1.36)*(1.-openAt(q)*step(.4,iO.z))*mix(1.,mix(.36,1.,smoothstep(25.,60.,length(q-uMowAt))),uMow);lp*=vec3(s,s*1.22,s);vT=aC.x;float hu=fract(texture2D(uNoise,q*.0021+.7).g*3.);vC=hu<.3?vec3(.94,.48,.42):hu<.55?vec3(.96,.80,.42):hu<.8?vec3(.98,.93,.88):vec3(.64,.56,.86);vC=mix(vC*1.0,vec3(1.,.95,.7),(1.-aC.y)*.7*aC.x);`,
   `vec3 c=mix(vec3(.25,.5,.3),vC,vT);col=lit(c,n,vS)+c*.16;float bk=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),2.5);col+=c*uSunCol*bk*.5;`, 21, '.12', true);
 flowers.material.vertexShader = flowers.material.vertexShader.replace('varying vec3 vC;', 'varying vec3 vC;attribute vec3 aC;');
 
