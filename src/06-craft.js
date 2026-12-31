@@ -10,7 +10,7 @@ function mender(g, x, y, z, k) {
   g.add(new THREE.CapsuleGeometry(.125 * k, .86 * k, 4, 10), at(0, -.42, -.46, 1, 1, 1, 0, 0, Math.PI / 2 - .12), hex(0xf1e6cf)); for (const s of [-1, 1]) g.add(new THREE.TorusGeometry(.132 * k, .025 * k, 5, 12), at(s * .26, -.42 + s * .03, -.46, 1, 1, 1, 0, Math.PI / 2), hex(0x3a3f78));
 }
 let pilot = null; const craft = new THREE.Group(); craft.rotation.order = 'YXZ'; scene.add(craft);
-const craftU = { uFlex: { value: 0 }, uTurn: { value: 0 }, uGust: { value: 0 } };
+const craftU = { uFlex: { value: 0 }, uTurn: { value: 0 }, uGust: { value: 0 }, uLift: { value: 0 } };
 {
   // sails: two leaf-shaped wings, ribbed cloth
   const p = [], c = [], k = [], ix = [], S = 22, C = 9; const sand = hex(0xffd27a), coral = hex(0xf2664e), rose = hex(0xc93f5a), cream = hex(0xfff0d4), teal = hex(0x1f8f8c);
@@ -25,10 +25,16 @@ const craftU = { uFlex: { value: 0 }, uTurn: { value: 0 }, uGust: { value: 0 } }
   { const b = p.length / 3; for (let i = 0; i <= 6; i++) for (let j = 0; j <= 3; j++) { const u = i / 6, v = j / 3; p.push(0, .2 + v * 1.5 * Math.sin(Math.PI * (.18 + u * .72)), -2.1 - u * 1.9 - v * .5); const q = cloths[(i >> 1) % 3 * 2]; c.push(q.x, q.y, q.z); k.push(.02, v); } for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) { const a = b + i * 4 + j; ix.push(a, a + 4, a + 1, a + 4, a + 5, a + 1); } }
   const g = new THREE.BufferGeometry(), f = (a, s) => new THREE.Float32BufferAttribute(a, s); g.setAttribute('position', f(p, 3)); g.setAttribute('aC', f(c, 3)); g.setAttribute('aK', f(k, 2)); g.setIndex(ix); g.computeVertexNormals();
   const m = mat({
-    side: 2, uniforms: craftU, vd: 'attribute vec3 aC;attribute vec2 aK;varying vec3 vC;varying vec2 vK;uniform float uFlex,uTurn,uGust;', fd: 'varying vec3 vC;varying vec2 vK;',
+    side: 2, uniforms: craftU, vd: 'attribute vec3 aC;attribute vec2 aK;varying vec3 vC;varying vec2 vK;uniform float uFlex,uTurn,uGust;', fd: 'varying vec3 vC;varying vec2 vK;uniform float uLift;',
     v0: `vC=aC;vK=aK;float s=aK.x;float sg=sign(p.x);p.y+=uFlex*s*s*1.5+sg*uTurn*s*s*.7+sin(uTime*7.-s*5.-aK.y*4.)*.05*s*(.5+uGust)*(.3+aK.y);p.y+=sin(uTime*1.5)*.09*s*s;p.z-=uGust*s*s*1.1;`,
     f: `if(!gl_FrontFacing)n=-n;vec3 c=vC;float rib=abs(fract(vK.x*5.+vK.y*vK.y*1.5)-.5);float seam=smoothstep(.03,.0,abs(vK.y-.5))*step(.05,vK.x);c*=1.-seam*.22;float r1=smoothstep(.44,.49,rib);c*=1.-r1*.28;c*=1.+.10*smoothstep(.2,.0,rib);c*=1.+(texture2D(uNoise,vK*vec2(1.3,.5)).b-.5)*.3;
- col=lit(c,n,1.);vec3 v=normalize(vW-cameraPosition);float tr=max(dot(-n,uSun),0.)*.5+.5*pow(max(dot(v,uSun),0.),2.);col+=c*c*uSunCol*tr*.7*(1.-r1*.6);col+=c*.05+(c*.9+vec3(.03,.02,.045))*(uAmbS*.6+uHor*.4)*.34*(1.-smoothstep(-.05,.35,dot(n,uSun)))*(1.-uNight*.7)*(1.-uDeep); /* sky light in the shaded sail */{float L=max(col.r,max(col.g,col.b));col*=1./(1.+max(L-.66,0.)*1.0);col=mix(col,col*vec3(1.,.94,.82),smoothstep(.55,.95,L)*.6);col*=mix(vec3(.74,.71,.77),vec3(1.),uNight);}` // the medium shape: a little darker than the day behind it
+ col=lit(c,n,1.);vec3 v=normalize(vW-cameraPosition);float tr=max(dot(-n,uSun),0.)*.5+.5*pow(max(dot(v,uSun),0.),2.);
+ // the dye holds sunlight back but does not stop it: with the sun behind them the panels light up each in its own dye, rose, violet or amber, the ribs and seams stay dark
+ vec3 hu=c/max(max(c.r,max(c.g,c.b)),.01);vec3 th=mix(hu*vec3(.66,.34,.44)+vec3(.05,.01,.0),vec3(1.05,.62,.27),smoothstep(.22,.45,c.g))*(.75+.5*texture2D(uNoise,vK*vec2(.9,.35)+.3).r);float vein=(1.-r1*.75)*(1.-seam*.6)*mix(.35,1.,smoothstep(.06,.16,vK.y));
+ tr=max(tr,pow(max(dot(v,uSun),0.),3.)*.95);col+=th*uSunCol*tr*1.02*mix(.6,1.25,vK.y*.6+vK.x*.4)*vein*(1.-uNight*.6)*(1.-.55*uCamMist);
+ // over dark country a little more light finds them: along the rim first, then through the cloth. At night it is the lantern's
+ float rim=max(smoothstep(.12,.0,vK.y),smoothstep(.86,1.,vK.y))*.8+smoothstep(.86,1.,vK.x)*.6;vec3 ll=mix(uSunCol*.55+uAmbS*.45,vec3(1.,.62,.30)*exp(-vK.x*1.9)*1.1+uAmbS*.5,uNight);
+ col+=uLift*ll*(th*.42*vein+c*.35+vec3(.80,.62,.46)*min(rim,1.)*.36);col+=c*.05+(c*.9+vec3(.03,.02,.045))*(uAmbS*.6+uHor*.4)*.34*(1.-smoothstep(-.05,.35,dot(n,uSun)))*(1.-uNight*.7)*(1.-uDeep); /* sky light in the shaded sail */{float L=max(col.r,max(col.g,col.b));col*=1./(1.+max(L-.66,0.)*1.0);col=mix(col,col*vec3(1.,.94,.82),smoothstep(.55,.95,L)*.6);col*=mix(vec3(.74,.71,.77),vec3(1.),max(uNight,uLift*.6));}` // the medium shape: a little darker than the day behind it
   });
   const wing = new THREE.Mesh(g, m); wing.frustumCulled = false; craft.add(wing);
   // hull, pilot, lantern
