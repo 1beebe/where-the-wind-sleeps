@@ -4,13 +4,13 @@ A calm 3D flying game for phone or computer, served at https://wind.lbeebe.com.
 
 ## How I made this
 
-I'm not a gamer. I kept seeing beautiful worlds people were building with AI, skateboarding downhill, biking downhill, and I loved the world building. I wanted to try my hand at it.
+I'm not a game dev or even really much of a gamer. I kept seeing beautiful worlds people were building with AI, skateboarding downhill, biking through upsidedown cities;  I loved the world building. All of the labs somehow had all these usage reset or 2X usage specials during the holidays.
 
-So on Christmas Eve 2026 I asked Claude for a stunning 3D game I could play in a browser, inspired by *Nausicaä of the Valley of the Wind*, and told it I'd need help making it fun. I tried the first version that night and couldn't figure out how to get the notes. Then I went to bed, and it kept working.
+So on Christmas Eve 2026 I asked Claude for a stunning 3D game I could play in a browser, inspired by *Nausicaä of the Valley of the Wind*. I told it I'd need help making it fun (because I'm not much of a gamer, see note above). I tried the first version that night and couldn't figure out how to fly to the notes. Then I went to bed, and Claude Code kept working.
 
-From there I directed, a lot of it from my phone. I'd play, say what bothered me, and play again. The haze washed everything out. There were too many giants. The valley could talk a touch less. My Grok agent took a pass at the visuals too.
+From there I directed, a lot of it from my phone. I'd play, say what bothered me, share some inspo screenshots, and play again. The haze washed everything out. There were too many giants. The valley could talk a touch less. My Grok agent took a pass at the visuals too. Some of my family members played and provided feedback/direction, too.
 
-A few ideas held it together: the hero of the game is the scenery, the valley is a character as much as a setting, and every view needs something big, something medium and something small.
+A few ideas held it together: the hero of the game is the scenery, the valley is a character as much as a setting, and every view needs some kind of compositional rule (e.g. something big, something medium and something small).
 
 There are no image or sound files in here. The valley and its music are all drawn and played by code. Have a look around.
 
