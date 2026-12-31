@@ -251,7 +251,9 @@ function autoAim() {
   t = s.target(); return t;
 }
 const tmp = new V3(), fwd = new V3(), right = new V3();
+let keyEase = 0; // 1 while arrow keys steer and for a moment after: a key has no travel, so the craft has to answer at once
 function flight(dt) {
+  keyEase = input.keys ? 1 : Math.max(0, keyEase - dt * 1.6); const keyed = keyEase > 0;
   let ix = input.x, iy = climbIn(), gust = input.gust, flare = input.flare;
   if (readEase > 0 && !input.held) { ix *= .12; iy *= .08; }
   if (input.level && !input.held) { ix *= .2; iy *= .05; P.roll = damp(P.roll, 0, 3.4, dt); P.pitch = damp(P.pitch, 0, 2.6, dt); if (Math.abs(P.roll) < .02 && Math.abs(P.pitch) < .03) input.level = false; }
@@ -261,17 +263,17 @@ function flight(dt) {
   }
   else if (G2.t) { // a light hand on the lines: soft near a light, firmer if you have been circling, always yours if you push
     const act = Math.min(1, Math.hypot(ix, iy)), k = G2.goal ? Math.max(S.stage === 'launch' ? 0 : smooth(150, 60, G2.d) * .4, smooth(4, 13, G2.help) * .92) * (1 - Math.min(1, act * 1.6) * .92 * (1 - .4 * smooth(16, 28, G2.help))) : smooth(8, 15, G2.help) * .75 * (1 - Math.min(1, act * 2.5) * (1 - .6 * smooth(22, 34, G2.help)));
-    if (k > .01) { const [x, y] = steer(G2.t); ix = lerp(ix, x, k); iy = lerp(iy, y, k); }
+    if (k > .01) { const [x, y] = steer(G2.t); if (!(input.keys && ix * x < 0)) ix = lerp(ix, x, k); iy = lerp(iy, y, k); }
   }
-  if (S.stage === 'launch' && !S.auto && !cine && !G2.t) { const act = Math.min(1, Math.hypot(ix, iy) * 3), out = smooth(330, 520, Math.hypot(P.p.x - 40, P.p.z + 400)), k = Math.max(.75 * (1 - act), out * .8), [x, y] = steer(loiter()); ix = lerp(ix, x, k); iy = lerp(iy, y, k * .8); }
-  P.ix = damp(P.ix, ix, input.held ? 11 : 5, dt); P.iy = damp(P.iy, iy, 4.2, dt);
+  if (S.stage === 'launch' && !S.auto && !cine && !G2.t) { const act = Math.min(1, Math.hypot(ix, iy) * 3), out = smooth(330, 520, Math.hypot(P.p.x - 40, P.p.z + 400)), k = Math.max(.75 * (1 - act), out * .8), [x, y] = steer(loiter()); ix = lerp(ix, x, input.keys && ix * x < 0 ? k * .45 : k); iy = lerp(iy, y, k * .8); }
+  P.ix = damp(P.ix, ix, keyed ? 20 : input.held ? 11 : 5, dt); P.iy = damp(P.iy, iy, 4.2, dt);
   S.breath = clamp(S.breath + dt * (gust ? -.22 : .10 + (P.alt < 14 ? .25 : 0) + (P.stream > .3 ? .3 : 0))); if (gust && S.breath <= 0) P.winded = true; if (S.breath > .25) P.winded = false; const gOn = gust && !P.winded; if (gOn && P.gust < .1) { P.kick = 1; sound.gust(); burst(P.p, 14, [1, .95, .8], 16, .8); ripple(P.p.x, P.p.z, 1); } P.gust = damp(P.gust, gOn ? 1 : 0, 4, dt);
   // look ahead: the air turns you from walls before you reach them
-  let turn = -P.ix * 1.18 * (1 - .85 * smooth(1130, 1260, Math.hypot(P.p.x, P.p.z * (P.p.z > 0 ? .86 : 1)))); const look = P.sp * .95, gh = groundAt(P.p.x, P.p.z), at = (a, l) => groundAt(P.p.x + Math.sin(P.yaw + a) * l, P.p.z + Math.cos(P.yaw + a) * l), yL = P.p.y + Math.sin(P.pitch) * look * .6;
-  const f = at(0, look); if (f > yL - 1) { const L = at(.5, look), R = at(-.5, look), k = clamp((f - yL + 8) / 22); turn += clamp((R - L) / 16, -1, 1) * 1.15 * k; }
+  let turn = -P.ix * (1.18 + .10 * keyEase) * (1 - .85 * smooth(1130, 1260, Math.hypot(P.p.x, P.p.z * (P.p.z > 0 ? .86 : 1)))); const look = P.sp * .95, gh = groundAt(P.p.x, P.p.z), at = (a, l) => groundAt(P.p.x + Math.sin(P.yaw + a) * l, P.p.z + Math.cos(P.yaw + a) * l), yL = P.p.y + Math.sin(P.pitch) * look * .6;
+  const f = at(0, look); if (f > yL - 1) { const L = at(.5, look), R = at(-.5, look), k = clamp((f - yL + 8) / 22); const w = clamp((R - L) / 16, -1, 1) * 1.15 * k; turn += w * (input.keys && w * ix > 0 ? .4 : 1); }
   turn += streetTurn(P.p, P.yaw, P.sp);
   let edge = Math.max(0, Math.hypot(P.p.x, P.p.z * (P.p.z > 0 ? .86 : 1)) - 1090) / 90; if (edge > 0) { let a = Math.atan2(-P.p.x, -P.p.z) - P.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); turn += clamp(a, -1, 1) * Math.min(edge, 1.6); first('edge', () => say('Not that way yet. Lean back into me.')); }
-  P.turn = damp(P.turn || 0, turn, input.held ? 7.5 : 5, dt); P.yaw += P.turn * dt * (1 - .18 * smooth(50, 100, P.sp));
+  P.turn = damp(P.turn || 0, turn, keyed ? 11 : input.held ? 7.5 : 5, dt); P.yaw += P.turn * dt * (1 - .18 * smooth(50, 100, P.sp));
   let pt = P.iy * (P.iy > 0 ? .62 : .72); if (P.p.y > 300) pt = Math.min(pt, (330 - P.p.y) / 50); const near = Math.max(at(0, P.sp * .28), gh); const clear = near + 4.2 - P.p.y; if (clear > -5) pt = Math.max(pt, clamp((clear + 5) * .075, 0, .75));
   const flareWant = !gust && (flare || climbIn() > .82); P.flare = damp(P.flare || 0, flareWant ? 1 : 0, 3.1, dt); const diveKeep = smooth(-.04, -.30, P.pitch), flareK = (P.flare || 0) * (1 - diveKeep * .88); if (flareK > .04) pt = Math.max(pt, .10 * flareK); P.pitch = damp(P.pitch, pt, 2.7, dt);
   // dives give more than climbs take; a held flare eases you into a slow float without stalling
@@ -283,7 +285,7 @@ function flight(dt) {
   fwd.set(Math.sin(P.yaw) * Math.cos(P.pitch), Math.sin(P.pitch), Math.cos(P.yaw) * Math.cos(P.pitch)); P.p.addScaledVector(fwd, P.sp * dt); P.float = damp(P.float || 0, P.lift || 0, 2, dt); P.lift = damp(P.lift || 0, 0, 1.2, dt); P.p.y += P.float * dt;
   for (const q of SPIRES) { if (P.p.y > q.top) continue; const dx = P.p.x - q.x, dz = P.p.z - q.z, d = Math.hypot(dx, dz), R = q.r + 3; if (d < R && d > .01) { P.p.x += dx / d * (R - d) * Math.min(1, dt * 9); P.p.z += dz / d * (R - d) * Math.min(1, dt * 9); let a = Math.atan2(dx, dz) - P.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); P.yaw += clamp(a, -1, 1) * dt * 1.4; } }
   const g2 = groundAt(P.p.x, P.p.z); P.alt = P.p.y - g2; if (P.alt < 2.6 && !boarding()) { P.p.y = damp(P.p.y, g2 + 2.7, 9, dt); if (P.p.y < g2 + 1.3) P.p.y = g2 + 1.3; P.alt = P.p.y - g2; }
-  P.roll = damp(P.roll, -P.turn * .82, 3.4, dt); if (P.spin > 0) P.spin = Math.max(0, P.spin - dt / 1.05); P.vy = fwd.y * P.sp;
+  P.roll = damp(P.roll, -P.turn * .82, 3.4 + 2.2 * keyEase, dt); if (P.spin > 0) P.spin = Math.max(0, P.spin - dt / 1.05); P.vy = fwd.y * P.sp;
   // the valley notices how you fly
   if (!cine) {
     if (P.pitch < -.22) { P.dive = Math.min(1.5, P.dive + dt * 1.6); P.low = 99; } else P.dive = Math.max(0, P.dive - dt * .55); P.low = Math.min(P.low, P.alt);
@@ -384,7 +386,7 @@ function cam(dt) {
   const asp = camera.aspect, tall = asp < 1; let fov;
   if (cine) { cine.t += dt; cine.cam(cine.t, cine.dur, camP, camL); if (cine.t < dt * 1.5 || cine.cut || cine.hard) { camera.position.copy(camP); lookP.copy(camL); cine.cut = false; S.cutT = S.t; } else { camera.position.lerp(camP, 1 - Math.exp(-dt * 3)); lookP.lerp(camL, 1 - Math.exp(-dt * 3)); } fov = cine.fov || (tall ? 72 : 52); camera.up.copy(UP); if (cine.roll) { right.set(lookP.z - camera.position.z, 0, camera.position.x - lookP.x).normalize(); camera.up.set(0, Math.cos(cine.roll), 0).addScaledVector(right, -Math.sin(cine.roll)); } snapCam = true; if (cine.t >= cine.dur) endCine(); }
   else {
-    if (snapCam) { cYaw.v = P.yaw; cPit.v = P.pitch; } let a = P.yaw - cYaw.v; a = Math.atan2(Math.sin(a), Math.cos(a)); cYaw.v += a * (1 - Math.exp(-dt * 3.3)); cPit.v = damp(cPit.v, P.pitch, 3, dt); const k = smooth(30, 82, P.sp); P.kick = damp(P.kick || 0, 0, 2.6, dt);
+    if (snapCam) { cYaw.v = P.yaw; cPit.v = P.pitch; } let a = P.yaw - cYaw.v; a = Math.atan2(Math.sin(a), Math.cos(a)); cYaw.v += a * (1 - Math.exp(-dt * (3.3 + 1.9 * keyEase))); cPit.v = damp(cPit.v, P.pitch, 3, dt); const k = smooth(30, 82, P.sp); P.kick = damp(P.kick || 0, 0, 2.6, dt);
     const D = lerp(tall ? 16 : 13, (tall ? 25 : 17) + k * 5 - P.kick * 3.5, S.stage === 'launch' && !L.replay ? smooth(.2, 2.8, S.st) : 1), hh = 5.6 + (P.alt > 60 ? 1 : 0) - cPit.v * 3.5; const s = Math.sin(cYaw.v), c = Math.cos(cYaw.v), cp = Math.cos(cPit.v * .7), sp = Math.sin(cPit.v * .7); camP.set(P.p.x - s * D * cp, P.p.y - sp * D + hh, P.p.z - c * D * cp); if (!boarding()) camP.y = Math.max(camP.y, groundAt(camP.x, camP.z) + 1.8); if (snapCam) camera.position.copy(camP); else { camera.position.x = damp(camera.position.x, camP.x, 14, dt); camera.position.z = damp(camera.position.z, camP.z, 14, dt); camera.position.y = damp(camera.position.y, camP.y, 9, dt); }
     camL.set(P.p.x + s * 34 * cp, P.p.y + sp * 34 + (tall ? 2 : .2), P.p.z + c * 34 * cp); lookP.copy(camL); snapCam = false; const ro = CALM ? 0 : P.roll * .22; right.set(Math.cos(P.yaw), 0, -Math.sin(P.yaw)); camera.up.set(0, Math.cos(ro), 0).addScaledVector(right, -Math.sin(ro)); fov = (tall ? 74 : 60) + k * 21 + P.kick * 5;
   }

@@ -8,16 +8,20 @@ const body = document.body; let paused = false, letGo = () => { };
     if (keySteer) { x = (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0); y = (keys.has('u') ? 1 : 0) - (keys.has('d') ? 1 : 0); mouse.on = false; }
     else if (stick) { x = stick.x; y = stick.y; }
     else if (mouseDrag && mouse.on) { x = mouse.x; y = mouse.y; }
-    input.x = x; input.y = y; input.gust = keys.has('g') || gustPtr !== null; input.flare = keys.has('f') || flarePtr !== null; input.held = !!(stick || mouseDrag || keySteer);
+    input.x = x; input.y = y; input.gust = keys.has('g') || gustPtr !== null; input.flare = keys.has('f') || flarePtr !== null; input.held = !!(stick || mouseDrag || keySteer); input.keys = keySteer;
     $('flare').classList.toggle('on', !!input.flare);
   }
   const K = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 'g', ShiftLeft: 'f', ShiftRight: 'f' };
+  const AGAINST = { l: 'r', r: 'l', u: 'd', d: 'u' };
+  // a Mac never says that a key was let go while Command is down, as when taking a screenshot, and the lost key would go on steering against the next one
+  addEventListener('keyup', e => { if (e.key === 'Meta') { keys.clear(); mix(); } });
   addEventListener('keydown', e => {
+    if (e.metaKey || e.key === 'Meta') { if (keys.size) { keys.clear(); mix(); } return; }
     if (e.code === 'ControlLeft' || e.code === 'ControlRight') return;
     if (e.target && e.target.closest && e.target.closest('textarea, input, [contenteditable]')) return;
     if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat && !body.classList.contains('photo')) { pause(!paused); return; }
     if (paused) return;
-    if (K[e.code] && !(e.target.closest && e.target.closest('button') && e.code === 'Space' && !playing())) { keys.add(K[e.code]); mix(); if (playing()) e.preventDefault(); }
+    if (K[e.code] && !(e.target.closest && e.target.closest('button') && e.code === 'Space' && !playing())) { const k = K[e.code]; if (AGAINST[k]) keys.delete(AGAINST[k]); if (!e.shiftKey) keys.delete('f'); keys.add(k); mix(); if (playing()) e.preventDefault(); }
     if (e.repeat) return;
     if (e.code === 'KeyF') $('auto').click(); if (e.code === 'KeyI') setInvert(!invert); if (e.code === 'KeyM') $('snd').click(); if (e.code === 'KeyH') photo(!body.classList.contains('photo')); if (e.code === 'Escape' && body.classList.contains('photo')) photo(false); if ((e.code === 'Enter' || e.code === 'Space') && cine && cine.skip) skip();
   });
@@ -219,7 +223,7 @@ function stride(ms) {
 function frame(now) { requestAnimationFrame(frame); if (beat(now)) return; const ms = now - last; last = now; if (document.hidden || paused || held) return; const d = Math.min(.05, Math.max(.001, stride(ms) / 1000)), late = Math.min(.5, ms / 1000) - d; if (late > 0) { sayT -= late; if (hintT > .1) hintT = Math.max(.1, hintT - late); } step(d); measure(ms); clockFrame(ms); draw(); }
 setInterval(keepAwake, 1500); document.addEventListener('visibilitychange', () => { keepAwake(); if (document.hidden) holdSim(); else releaseSim(); }); addEventListener('pagehide', save); setInterval(() => { if (!TEST) save(); }, 15000);
 window.claude?.hot?.snapshot?.(() => (STAGES[S.stage] ? snapshot() : null));
-if (TEST) { window.G = { sense: lens.sense, craftU, U, BEAT, beat, stride, Q, judge, paceTo, setLevel, get scale() { return scale; }, get grass() { return grass; }, SEEN, AWAKE, keepAwake, BELLS, REEDS, HUTS, SPIRES, RIDE, BOATS, WHARF, FEST, CITY, groundAt, THINGS, AFFIRM, touch, spread, moonFull, nextLight, restoreSpread, saveSpread, DAYLEN, MOODS, pause, get paused() { return paused; }, get last() { return last; }, get held() { return held; }, HUSH, STAIR, TOWN, stairV, get invert() { return invert; }, teach, setInvert, cam: camera, snapshot, CITY, renderer, shotCam(e, l) { camera.position.copy(e); camera.up.set(0, 1, 0); camera.lookAt(l); camera.updateMatrixWorld(); draw(); }, yardScene, towerScene, RESTS, R, W, FOLK, YARD, startRest, endRest, startWalk, grow, snapMood: () => updateMood(0, true), G2, L, finishLesson, replayFirstFlight, JOURNAL, get mossa() { return mossa; }, SECRETS, RIVERS, S, P, U, vis, input, step, draw, go, begin, restore, STAGES, get cine() { return cine; }, bloomPct, skip, heightAt, BEASTS, moodWord, setMood, sound, MILLS, valleyBreeze, craft, puffs, info: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls }), run(n, dt = 1 / 30) { for (let i = 0; i < n; i++) step(dt); draw(); } }; }
+if (TEST) { window.G = { sense: lens.sense, craftU, U, camera, BEAT, beat, stride, Q, judge, paceTo, setLevel, get scale() { return scale; }, get grass() { return grass; }, SEEN, AWAKE, keepAwake, BELLS, REEDS, HUTS, SPIRES, RIDE, BOATS, WHARF, FEST, CITY, groundAt, THINGS, AFFIRM, touch, spread, moonFull, nextLight, restoreSpread, saveSpread, DAYLEN, MOODS, pause, get paused() { return paused; }, get last() { return last; }, get held() { return held; }, HUSH, STAIR, TOWN, stairV, get invert() { return invert; }, teach, setInvert, cam: camera, snapshot, CITY, renderer, shotCam(e, l) { camera.position.copy(e); camera.up.set(0, 1, 0); camera.lookAt(l); camera.updateMatrixWorld(); draw(); }, yardScene, towerScene, RESTS, R, W, FOLK, YARD, startRest, endRest, startWalk, grow, snapMood: () => updateMood(0, true), G2, L, finishLesson, replayFirstFlight, JOURNAL, get mossa() { return mossa; }, SECRETS, RIVERS, S, P, U, vis, input, step, draw, go, begin, restore, STAGES, get cine() { return cine; }, bloomPct, skip, heightAt, BEASTS, moodWord, setMood, sound, MILLS, valleyBreeze, craft, puffs, info: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls }), run(n, dt = 1 / 30) { for (let i = 0; i < n; i++) step(dt); draw(); } }; }
 step(.016); draw(); body.classList.remove('loading'); body.classList.add('title');
 if (!TEST) requestAnimationFrame(t => { last = t; frame(t); }); else vis.fade = 1;
 window.__ready = true;
